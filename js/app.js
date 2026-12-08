@@ -166,6 +166,7 @@ function openModuleDetail(modId) {
 
     const bodyEl = document.getElementById('module-detail-body');
     bodyEl.innerHTML = `
+        <!-- A. WORD BANK -->
         <div id="sec-wordbank" class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
             <h2 class="font-serif font-bold text-xl text-resort-charcoal">A. Word Bank (Kosakata Kunci)</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -184,6 +185,7 @@ function openModuleDetail(modId) {
             </div>
         </div>
 
+        <!-- B. KEY PHRASES -->
         <div id="sec-phrases" class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
             <h2 class="font-serif font-bold text-xl text-resort-charcoal">B. Key Phrases (Kalimat Praktis)</h2>
             <div class="space-y-3">
@@ -201,14 +203,72 @@ function openModuleDetail(modId) {
                 `).join('')}
             </div>
         </div>
+
+        <!-- C. SENTENCE BUILDER (CARA SUSUN KALIMAT) -->
+        <div id="sec-builder" class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
+            <h2 class="font-serif font-bold text-xl text-resort-charcoal">C. Cara Susun Kalimat (Sentence Builder)</h2>
+            <div class="space-y-4">
+                ${(mod.sentenceBuilder || []).map(sb => `
+                    <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+                        <h3 class="font-bold text-sm sm:text-base text-amber-950">${sb.title}</h3>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${(sb.formula || []).map(part => `
+                                <span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold ${part.fixed ? 'bg-resort-emerald text-white' : 'bg-white border-2 border-dashed border-amber-400 text-amber-950'}">
+                                    ${part.text}
+                                </span>
+                            `).join('')}
+                        </div>
+                        <p class="text-xs sm:text-sm text-stone-700 bg-white/80 p-3 rounded-xl border border-amber-200/70">
+                            <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> <b>Tips:</b> ${sb.tip}
+                        </p>
+                        <div class="pt-1 space-y-1">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Contoh Kalimat:</span>
+                            <p class="font-bold text-sm text-resort-charcoal">${sb.exampleEn}</p>
+                            <p class="text-xs text-stone-600">${sb.exampleId}</p>
+                            <div class="flex gap-2 pt-1.5">
+                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <!-- D. QUICK RESPONSES (CARA MEMBALAS) -->
+        <div id="sec-reply" class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
+            <h2 class="font-serif font-bold text-xl text-resort-charcoal">D. Cara Membalas (Quick Responses)</h2>
+            <div class="space-y-4">
+                ${(mod.quickResponses || []).map(qr => `
+                    <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+                        <div class="text-xs sm:text-sm font-semibold text-stone-700 bg-white p-3 rounded-xl border border-stone-200">
+                            ${qr.guest}
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-resort-emerald block mb-1">Balasan Staf:</span>
+                            <p class="font-bold text-sm sm:text-base text-resort-charcoal">${qr.staff}</p>
+                            <p class="text-xs text-stone-600 mt-0.5">${qr.id}</p>
+                        </div>
+                        ${qr.formula ? `
+                            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                ${qr.formula.map(part => `
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${part.fixed ? 'bg-resort-emerald text-white' : 'bg-white border border-emerald-400 text-emerald-950'}">
+                                        ${part.text}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        <p class="text-xs text-stone-600"><i class="fa-solid fa-circle-info text-resort-emerald mr-1"></i> ${qr.tip}</p>
+                        <div class="flex gap-2 pt-1">
+                            <button onclick="speakText('${qr.staff.replace(/'/g, "\\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                            <button onclick="speakText('${qr.staff.replace(/'/g, "\\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
     `;
     window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function openTrackPage(trackType) {
-    document.getElementById('tab-module-detail')?.classList.add('hidden');
-    document.getElementById('tab-learn')?.classList.remove('hidden');
-    initModulesPage(trackType || activeMainPage);
 }
 
 // --- SISTEM KUIS INTERAKTIF ---
@@ -374,7 +434,22 @@ function selectHandbookModule(idx) {
     const mod = modulesData[idx];
     const content = document.getElementById('handbook-content');
     if (!mod || !content) return;
-    content.innerHTML = (mod.keyPhrases || []).map(p => `
+
+    const builderHtml = (mod.sentenceBuilder || []).map(sb => `
+        <div class="resort-card rounded-3xl p-5 bg-amber-50/50 border-amber-200 space-y-2.5">
+            <span class="text-[11px] font-bold uppercase text-amber-800"><i class="fa-solid fa-puzzle-piece mr-1"></i> Rumus Susun Kalimat: ${sb.title}</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+                ${(sb.formula || []).map(part => `
+                    <span class="px-3 py-1 rounded-xl text-xs font-bold ${part.fixed ? 'bg-resort-emerald text-white' : 'bg-white border border-dashed border-amber-400 text-amber-950'}">
+                        ${part.text}
+                    </span>
+                `).join('')}
+            </div>
+            <p class="text-xs text-stone-700"><b>Contoh:</b> ${sb.exampleEn} — <i>${sb.exampleId}</i></p>
+        </div>
+    `).join('');
+
+    const phrasesHtml = (mod.keyPhrases || []).map(p => `
         <div class="resort-card rounded-3xl p-5 space-y-2">
             <span class="text-[11px] font-bold uppercase text-resort-gold">${p.situation}</span>
             <h3 class="font-bold text-base sm:text-lg text-resort-charcoal">${p.en}</h3>
@@ -386,6 +461,8 @@ function selectHandbookModule(idx) {
             </div>
         </div>
     `).join('');
+
+    content.innerHTML = builderHtml + phrasesHtml;
 }
 
 // --- WORD BANK & FLASHCARD ---
