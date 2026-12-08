@@ -80,7 +80,7 @@ const trackMeta = {
                 ]
             },
             {
-                id: "h1", track: "hosp", code: "Hospitality • 01", shortTitle: "First Impression",
+                id: "h1", track: "lvl1", code: "Hospitality • 01", shortTitle: "First Impression",
                 title: "First Impression & Asking Permission",
                 icon: "fa-handshake",
                 goal: "Menyambut tamu dengan hangat, meminta izin cek barang, dan mengetuk kamar dengan sopan.",
