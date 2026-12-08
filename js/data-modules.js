@@ -47,7 +47,8 @@ const modulesData = [
         ],
         keyPhrases: [
             { situation: "Perkenalan di lobi / resepsionis", en: "Good morning, Sir. Welcome to Kaura. My name is David from Front Office.", id: "Selamat pagi, Pak. Selamat datang di Kaura. Nama saya David dari Front Office." },
-            { situation: "Perkenalan staf Housekeeping", en: "Good morning, Madam. My name is Emma, I am your room attendant today.", id: "Selamat pagi, Bu. Nama saya Emma, saya petugas kamar Anda hari ini." }
+            { situation: "Perkenalan staf Housekeeping", en: "Good morning, Madam. My name is Emma, I am your room attendant today.", id: "Selamat pagi, Bu. Nama saya Emma, saya petugas kamar Anda hari ini." },
+            { situation: "Perkenalan staf Security", en: "Good morning, Sir. My name is Alex, May I check your trunk please, it is our standar procedure. Thank you..", id: "Selamat pagi, Bu. Nama saya Emma, saya petugas kamar Anda hari ini." }
         ],
         quickResponses: [
             {
