@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roleplay Lapangan — Kaura Learning Centre</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
+
+    <!-- HEADER & SIDE DRAWER MENU (OTOMATIS DARI js/layout.js) -->
+    <div id="app-layout"></div>
+
+    <!-- KONTEN HALAMAN -->
+    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
+        <section id="tab-roleplay" class="tab-content">
+            <div class="mb-5">
+                <span class="text-xs font-bold uppercase tracking-widest text-resort-gold">Real-World Scenarios</span>
+                <h2 class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal mt-1">Simulasi Obrolan Lapangan</h2>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5" id="roleplay-container"></div>
+        </section>
+    </main>
+
+    <!-- MODAL KUIS & NOTIFIKASI GLOBAL -->
+    <div id="app-modals"></div>
+
+    <!-- MODUL JAVASCRIPT TERPUSAT -->
+    <script type="module" src="js/analytics.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/data-modules.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        renderKauraLayout("Roleplay (15)", "fa-comments");
+        initRoleplayPage();
+    </script>
+</body>
+</html>

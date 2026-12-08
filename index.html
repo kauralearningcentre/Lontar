@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospitality Module — Kaura Learning Centre</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
+
+    <!-- HEADER & SIDE DRAWER MENU (OTOMATIS DARI js/layout.js) -->
+    <div id="app-layout"></div>
+
+    <!-- KONTEN HALAMAN -->
+    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
+        
+        <section id="tab-learn" class="tab-content">
+            <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-5 sm:p-9 mb-6 shadow-md border border-emerald-900">
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+                    <div class="lg:col-span-2">
+                        <span id="hero-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                            <i class="fa-solid fa-bell-concierge"></i> Kaura Learning Centre • Hospitality Module
+                        </span>
+                        <h1 id="hero-title" class="font-serif font-bold text-2xl sm:text-4xl mt-3 leading-snug text-white">
+                            Hospitality Module: Standar Pelayanan Tamu
+                        </h1>
+                        <p id="hero-desc" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-xl leading-relaxed">
+                            Bahasa Inggris praktis untuk menyambut tamu, menawarkan bantuan, menjelaskan fasilitas, dan memberikan pelayanan terbaik dengan ramah.
+                        </p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-50 mb-2">
+                            <span id="track-progress-label">Progres Hospitality</span>
+                            <span id="overall-progress-text" class="text-amber-300">0/9 Modul</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden mb-3">
+                            <div id="overall-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+                <div id="general-subfilter-bar" class="hidden flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                    <button onclick="setTrackFilter('gen-all')" id="track-btn-gen-all" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-resort-emerald text-white whitespace-nowrap shrink-0">Semua Tahap General</button>
+                    <button onclick="setTrackFilter('lvl1')" id="track-btn-lvl1" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 1: Kickstart</button>
+                    <button onclick="setTrackFilter('lvl2')" id="track-btn-lvl2" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 2: Everyday Talk</button>
+                    <button onclick="setTrackFilter('lvl3')" id="track-btn-lvl3" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 3: Story & Plans</button>
+                    <button onclick="setTrackFilter('lvl4')" id="track-btn-lvl4" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 4: Pro Fluency</button>
+                </div>
+
+                <div id="hosp-sub-label" class="flex items-center gap-2 text-xs sm:text-sm font-bold text-resort-charcoal">
+                    <i class="fa-solid fa-bell-concierge text-resort-gold"></i>
+                    <span>Daftar Materi Pelayanan Hotel & Resort</span>
+                </div>
+
+                <div class="relative w-full md:w-64 shrink-0 md:ml-auto">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+                    <input type="text" id="module-search-input" onkeyup="renderLearningPath()" placeholder="Cari topik modul..." class="w-full pl-9 pr-3.5 py-2.5 bg-white border border-stone-300 rounded-full text-xs font-semibold text-resort-charcoal focus:outline-none focus:border-resort-emerald">
+                </div>
+            </div>
+
+            <div id="learning-path" class="space-y-8"></div>
+        </section>
+
+        <section id="tab-module-detail" class="tab-content hidden">
+            <div class="flex items-center justify-between gap-2.5 mb-5">
+                <button onclick="openTrackPage(activeMainPage)" class="btn-pill inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
+                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                    <span>Kembali ke Daftar Modul</span>
+                </button>
+            </div>
+            <div class="bg-resort-emerald text-white rounded-3xl p-5 sm:p-8 mb-6 shadow-md">
+                <span id="detail-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full">Module</span>
+                <h1 id="detail-title" class="font-serif font-bold text-2xl sm:text-3xl mt-2.5 text-white">Judul Modul</h1>
+                <p id="detail-goal" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-2xl">Goal modul...</p>
+                <button id="detail-start-quiz-btn" class="btn-pill mt-4 bg-amber-400 text-resort-charcoal font-bold text-xs sm:text-sm uppercase px-6 py-3 rounded-full shadow-sm hover:bg-amber-300">
+                    <i class="fa-solid fa-play mr-1"></i> Mulai Kuis
+                </button>
+            </div>
+            <div id="module-detail-body" class="space-y-6"></div>
+            <div class="mt-8 pt-6 border-t border-stone-200 flex justify-end">
+                <button id="detail-bottom-quiz-btn" class="btn-pill px-8 py-3.5 rounded-full bg-resort-emerald text-white font-bold text-xs sm:text-sm uppercase">
+                    Uji Pemahaman (Kuis)
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL KUIS & NOTIFIKASI GLOBAL -->
+    <div id="app-modals"></div>
+
+    <!-- MODUL JAVASCRIPT TERPUSAT -->
+    <script type="module" src="js/analytics.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/data-modules.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        renderKauraLayout("Hospitality Module", "fa-bell-concierge");
+        initModulesPage('hosp');
+    </script>
+</body>
+</html>
