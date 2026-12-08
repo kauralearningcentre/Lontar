@@ -80,7 +80,7 @@ const trackMeta = {
                 ]
             },
             {
-                id: "h1", track: "lvl1", code: "Hospitality • 01", shortTitle: "First Impression",
+                id: "h1", track: "hosp", code: "Hospitality • 01", shortTitle: "First Impression",
                 title: "First Impression & Asking Permission",
                 icon: "fa-handshake",
                 goal: "Menyambut tamu dengan hangat, meminta izin cek barang, dan mengetuk kamar dengan sopan.",
@@ -467,7 +467,8 @@ const trackMeta = {
                     { type: "mcq", question: "Istilah \"Safety box\" di kamar berfungsi untuk...", options: ["Menyimpan pakaian kotor", "Menyimpan paspor dan barang berharga", "Menyimpan makanan"], answer: 1 },
                     { type: "wordbank", question: "Susun kalimat menenangkan tamu berikut:", words: ["Do", "not", "worry,", "Sir.", "I", "will", "radio", "our", "team", "right", "away."], answerText: "Do not worry, Sir. I will radio our team right away." }
                 ]
-            },
+            }
+      ];
 
 const roleplayChallenges = [
     {
