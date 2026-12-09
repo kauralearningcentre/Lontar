@@ -2436,16 +2436,395 @@ const trackMeta = {
             }
         ];
 
-const roleplayChallenges = [
-    {
-        id: "rp-hosp-1",
-        tag: "Hospitality • Check-Out Emergency",
-        title: "Tamu Terburu-buru & Paspor Tertinggal",
-        desc: "Menangani tamu yang terburu-buru ke bandara lalu sadar paspornya tertinggal di brankas.",
-        dialogue: [
-            { role: "Staff", en: "Good morning, Sir! Are you checking out today? How was your stay at Kaura?", id: "Selamat pagi, Pak! Apakah check-out hari ini? Bagaimana menginapnya di Kaura?" },
-            { role: "Guest", en: "It was wonderful, thank you! Can you help put my bags in the taxi? I am in a hurry for my flight.", id: "Sangat menyenangkan, terima kasih! Bisa bantu masukkan tas saya ke taksi? Saya sedang terburu-buru mengejar pesawat." }
-        ]
-    }
-    // Tambahkan sisa skenario roleplay dari file aslimu ke dalam array roleplayChallenges ini!
-];
+ const roleplayChallenges = [
+            {
+                id: "rp-hosp-1",
+                tag: "Hospitality • Check-Out Emergency",
+                title: "Tamu Terburu-buru & Paspor Tertinggal",
+                desc: "Menangani tamu yang terburu-buru ke bandara lalu sadar paspornya tertinggal di brankas.",
+                dialogue: [
+                    { role: "Staff", en: "Good morning, Sir! Are you checking out today? How was your stay at Kaura?", id: "Selamat pagi, Pak! Apakah check-out hari ini? Bagaimana menginapnya di Kaura?" },
+                    { role: "Guest", en: "It was wonderful, thank you! Can you help put my bags in the taxi? I am in a hurry for my flight.", id: "Sangat menyenangkan, terima kasih! Bisa bantu masukkan tas saya ke taksi? Saya sedang terburu-buru mengejar pesawat." },
+                    { role: "Staff", en: "Certainly, Sir. Let me load your luggage. Before I close the trunk, please double-check that you have your passport and phone with you.", id: "Tentu, Pak. Biar saya masukkan kopernya. Sebelum bagasi ditutup, mohon periksa kembali paspor dan ponsel Anda." },
+                    { role: "Guest", en: "Oh no! I left my passport inside the safety box in Room 302!", id: "Oh tidak! Paspor saya tertinggal di dalam brankas di Kamar 302!" },
+                    { role: "Staff", en: "Do not worry, Sir. Please wait here by the taxi. I will radio our Housekeeping and Front Office team to bring it down right away.", id: "Jangan khawatir, Pak. Silakan tunggu di dekat taksi. Saya akan menghubungi tim Housekeeping dan Front Office lewat radio untuk membawanya turun sekarang juga." },
+                    { role: "Guest", en: "Thank you so much, you saved my flight!", id: "Terima kasih banyak, Anda menyelamatkan penerbangan saya!" }
+                ]
+            },
+            {
+                id: "rp-hosp-2",
+                tag: "Hospitality • Morning Care & Bali Guide",
+                title: "Sapaan Pagi, Keluhan AC & Wisata Terdekat",
+                desc: "Menggabungkan obrolan pagi, solusi cepat keluhan AC, dan rekomendasi sunset di sekitar sini.",
+                dialogue: [
+                    { role: "Staff", en: "Good morning, Madam! Did you sleep well last night?", id: "Selamat pagi, Bu! Apakah tidurnya nyenyak semalam?" },
+                    { role: "Guest", en: "Good morning! Actually, the AC was a bit noisy, so it was hard to sleep.", id: "Selamat pagi! Sebenarnya, AC-nya agak berisik, jadi agak sulit tidur." },
+                    { role: "Staff", en: "I am very sorry to hear that, Madam. Let me have our Engineering team check and fix it right away while you are out.", id: "Mohon maaf mendengarnya, Bu. Biar tim Engineering kami periksa dan perbaiki sekarang juga selagi Anda keluar." },
+                    { role: "Guest", en: "That would be great, thank you. Do you have any recommendations for a nice beach and sunset spot nearby?", id: "Itu bagus sekali, terima kasih. Apakah ada rekomendasi pantai dan tempat melihat sunset di dekat sini?" },
+                    { role: "Staff", en: "For white sand, I recommend Virgin Beach, only 15 minutes away. And for sunset, you can visit Bukit Asah!", id: "Untuk pasir putih, saya rekomendasikan Virgin Beach, hanya 15 menit dari sini. Dan untuk sunset, Anda bisa ke Bukit Asah!" }
+                ]
+            },
+            {
+                id: "rp-hosp-3",
+                tag: "Hospitality • Turndown & Culture",
+                title: "Layanan Malam & Etika Pura Bali",
+                desc: "Menawarkan anti-nyamuk elektrik dan menjelaskan aturan sarung/selendang sebelum ke Pura.",
+                dialogue: [
+                    { role: "Staff", speakerGender: "female", en: "Housekeeping! Good evening. My name is Emma. May I come in for the turndown service?", id: "Housekeeping! Selamat malam. Nama saya Emma. Boleh saya masuk untuk layanan turndown?" },
+                    { role: "Guest", speakerGender: "male", en: "Yes, please come in. Also, we want to visit a local temple tomorrow. What should we wear?", id: "Ya, silakan masuk. Juga, kami ingin mengunjungi pura lokal besok. Apa yang harus kami pakai?" },
+                    { role: "Staff", speakerGender: "female", en: "To enter a temple, you need to wear a sarong and a sash around your waist. You can borrow them for free at our Front Office.", id: "Untuk masuk pura, Anda harus memakai kain sarung dan selendang di pinggang. Anda bisa meminjamnya gratis di Front Office kami." },
+                    { role: "Guest", speakerGender: "male", en: "That is great to know! Thank you for the helpful advice.", id: "Bagus sekali mengetahuinya! Terima kasih atas saran yang sangat membantu." }
+                ]
+            },
+            {
+                id: "rp-gen-1",
+                tag: "General English • Everyday Life",
+                title: "Memesan Makanan & Menanyakan Arah",
+                desc: "Praktik memesan makanan tanpa pedas dan menanyakan lokasi apotek terdekat.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "female", en: "Good afternoon! I would like to order fried rice, not spicy please. For dine in.", id: "Selamat siang! Saya mau pesan nasi goreng, tolong tidak pedas. Untuk makan di tempat." },
+                    { role: "Staff", speakerGender: "male", en: "Certainly! Would you like anything to drink?", id: "Tentu! Apakah Anda mau minum sesuatu?" },
+                    { role: "Guest", speakerGender: "female", en: "Just orange juice with no ice, please. Also, where is the nearest pharmacy?", id: "Jus jeruk tanpa es saja, tolong. Juga, di mana apotek terdekat?" },
+                    { role: "Staff", speakerGender: "male", en: "Go straight ahead, then turn left at the traffic light. The pharmacy is across from the bank.", id: "Jalan lurus ke depan, lalu belok kiri di lampu merah. Apoteknya berada di seberang bank." }
+                ]
+            },
+            {
+                id: "rp-gen-2",
+                tag: "General English • Survival & Fluency",
+                title: "Trik Saat Tidak Paham & Masalah Macet",
+                desc: "Menangani keterlambatan jadwal dengan bahasa Inggris natural.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "male", en: "Hello, I am calling because I am running late. I am stuck in traffic right now.", id: "Halo, saya menelepon karena saya terlambat. Saya terjebak macet sekarang." },
+                    { role: "Staff", speakerGender: "female", en: "I am sorry, the line is a bit noisy. Could you please speak a little slower?", id: "Maaf, sambungannya agak berisik. Bisakah Anda berbicara sedikit lebih pelan?" },
+                    { role: "Guest", speakerGender: "male", en: "No problem. Can we reschedule our pick-up time to 3 PM?", id: "Tidak masalah. Bisakah kita ubah jadwal penjemputan ke jam 3 sore?" },
+                    { role: "Staff", speakerGender: "female", en: "Do you mean 3 PM today? Of course! Excuse me for a moment, I will be right back to confirm with our driver.", id: "Apakah maksud Anda jam 3 sore hari ini? Tentu saja! Permisi sebentar, saya akan segera kembali untuk konfirmasi ke sopir kami." },
+                    { role: "Guest", speakerGender: "male", en: "Thank you in advance for your help!", id: "Terima kasih sebelumnya atas bantuan Anda!" }
+                ]
+            },
+            {
+                id: "rp-hosp-4",
+                tag: "Hospitality • Arrival & Security",
+                title: "Menyambut Kedatangan & Cek Kendaraan",
+                desc: "Perkenalan ramah di gerbang/lobi sambil meminta izin memeriksa bagasi sesuai prosedur standar.",
+                dialogue: [
+                    { role: "Staff", speakerGender: "male", en: "Good afternoon, Sir. Welcome to Kaura. My name is Leo from Security. Are you checking in today?", id: "Selamat siang, Pak. Selamat datang di Kaura. Nama saya Leo dari Security. Apakah Anda ingin check-in hari ini?" },
+                    { role: "Guest", speakerGender: "male", en: "Good afternoon, Leo! Yes, we have a reservation under Mr. Miller.", id: "Selamat siang, Leo! Ya, kami punya reservasi atas nama Bapak Miller." },
+                    { role: "Staff", speakerGender: "male", en: "Pleasure to meet you, Mr. Miller. Excuse me, Sir. May I check your trunk, please? It is our standard procedure.", id: "Senang bertemu Anda, Pak Miller. Permisi Pak. Boleh saya periksa bagasi mobil Anda? Ini prosedur standar kami." },
+                    { role: "Guest", speakerGender: "male", en: "Sure, go ahead. Here you go.", id: "Tentu, silakan. Ini dia." },
+                    { role: "Staff", speakerGender: "male", en: "Thank you very much, Sir. Everything is clear. Please drive straight ahead to the lobby drop-off area.", id: "Terima kasih banyak, Pak. Semuanya aman. Silakan jalan lurus ke depan menuju area drop-off lobi." }
+                ]
+            },
+            {
+                id: "rp-hosp-5",
+                tag: "Hospitality • Housekeeping & Amenities",
+                title: "Permintaan Handuk, Boks Bayi & Extra Bed",
+                desc: "Melayani permintaan perlengkapan kamar tambahan serta mengonfirmasi fasilitas gratis dan berbayar.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "female", en: "Excuse me, could we have two extra towels and a baby cot in our room?", id: "Permisi, bisakah kami minta dua handuk tambahan dan boks bayi di kamar kami?" },
+                    { role: "Staff", speakerGender: "female", en: "Certainly, Madam. Both extra towels and the baby cot are complimentary.", id: "Tentu, Bu. Handuk tambahan maupun boks bayi keduanya gratis." },
+                    { role: "Guest", speakerGender: "female", en: "That is wonderful! How about an extra bed for our older son?", id: "Wah bagus sekali! Bagaimana dengan kasur tambahan untuk putra sulung kami?" },
+                    { role: "Staff", speakerGender: "female", en: "For an extra bed, there is an extra charge of 350,000 Rupiah per night, including breakfast. I will bring everything in 10 minutes.", id: "Untuk kasur tambahan, ada biaya tambahan Rp350.000 per malam, sudah termasuk sarapan. Saya akan bawakan semuanya dalam 10 menit." }
+                ]
+            },
+            {
+                id: "rp-hosp-6",
+                tag: "Hospitality • Polite Warning & Area Control",
+                title: "Menegur Area Bebas Rokok & Parkir Drop-Off",
+                desc: "Mengarahkan tamu ke area merokok dan mengatur kendaraan di area khusus menurunkan tamu dengan halus.",
+                dialogue: [
+                    { role: "Staff", speakerGender: "male", en: "Excuse me, Sir. I am very sorry, this terrace is a non-smoking area. The smoking area is over there near the garden.", id: "Permisi, Pak. Mohon maaf sekali, teras ini area bebas rokok. Area merokok ada di sebelah sana dekat taman." },
+                    { role: "Guest", speakerGender: "male", en: "Oh, I am sorry! I did not see the sign. Also, can my driver park the car right here?", id: "Oh, maafkan saya! Saya tidak melihat tandanya. Juga, apakah sopir saya boleh parkir mobil di sini?" },
+                    { role: "Staff", speakerGender: "male", en: "Thank you for understanding, Sir. This area is for drop-off only, so your driver can park over there in the main parking area.", id: "Terima kasih atas pengertiannya, Pak. Area ini hanya untuk turun penumpang, jadi sopir Anda bisa parkir di sebelah sana di area parkir utama." },
+                    { role: "Guest", speakerGender: "male", en: "Got it, thank you for letting us know!", id: "Baik mengerti, terima kasih sudah memberi tahu kami!" }
+                ]
+            },
+            {
+                id: "rp-hosp-7",
+                tag: "Hospitality • Lost & Found",
+                title: "Barang Tertinggal di Area Kolam Renang",
+                desc: "Menenangkan tamu yang kehilangan barang pribadi dan menanyakan ciri-ciri serta lokasi terakhir.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "female", en: "Excuse me, can you help me? I think I left my sunglasses and small pouch by the swimming pool.", id: "Permisi, bisakah Anda membantu saya? Saya rasa kacamata hitam dan tas kecil saya tertinggal di dekat kolam renang." },
+                    { role: "Staff", speakerGender: "male", en: "Do not worry, Madam. What does the pouch look like, and where did you last see it?", id: "Jangan khawatir, Bu. Seperti apa bentuk tas kecilnya, dan di mana terakhir kali Anda melihatnya?" },
+                    { role: "Guest", speakerGender: "female", en: "It is a small black leather pouch on the sunbed next to the pool bar.", id: "Tas kulit kecil berwarna hitam di kursi santai sebelah bar kolam." },
+                    { role: "Staff", speakerGender: "male", en: "Please have a seat here in the lobby, Madam. We will check the pool area and our CCTV right away.", id: "Silakan duduk di lobi sini, Bu. Kami akan cek area kolam dan CCTV kami sekarang juga." }
+                ]
+            },
+            {
+                id: "rp-hosp-8",
+                tag: "Hospitality • Safety & Medical Care",
+                title: "Peringatan Lantai Licin & Pertolongan Pertama",
+                desc: "Memberi peringatan lantai basah dan menawarkan bantuan medis saat tamu terpeleset atau merasa pusing.",
+                dialogue: [
+                    { role: "Staff", speakerGender: "female", en: "Excuse me, Sir! Please be careful, the floor is wet and slippery because of the rain.", id: "Permisi, Pak! Harap berhati-hati, lantainya basah dan licin karena hujan." },
+                    { role: "Guest", speakerGender: "male", en: "Thank you for warning me! Actually, my wife feels a bit dizzy after walking in the sun.", id: "Terima kasih sudah mengingatkan saya! Sebenarnya, istri saya merasa agak pusing setelah berjalan di bawah matahari." },
+                    { role: "Staff", speakerGender: "female", en: "I am so sorry to hear that. Please have a seat here. Would you like some cold bottled water or should I call a doctor?", id: "Mohon maaf mendengarnya. Silakan duduk di sini. Apakah Anda mau air mineral dingin atau perlu saya panggilkan dokter?" },
+                    { role: "Guest", speakerGender: "male", en: "Cold water would be great first, thank you so much!", id: "Air dingin dulu akan sangat membantu, terima kasih banyak!" }
+                ]
+            },
+            {
+                id: "rp-gen-3",
+                tag: "General English • Shopping & Sizes",
+                title: "Belanja Baju, Cek Ukuran & Pembayaran",
+                desc: "Menanyakan harga pakaian, ukuran yang tersedia, lokasi kamar pas, dan cara pembayaran.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "female", en: "Excuse me, how much is this white linen shirt? Do you have it in size M?", id: "Permisi, berapa harga kemeja linen putih ini? Apakah ada ukuran M?" },
+                    { role: "Staff", speakerGender: "female", en: "It is 250,000 Rupiah, and yes, we have size M right here.", id: "Harganya Rp250.000, dan ya, kami punya ukuran M di sini." },
+                    { role: "Guest", speakerGender: "female", en: "Can I try this on? Where is the fitting room?", id: "Boleh saya coba pakai ini? Di mana kamar pasnya?" },
+                    { role: "Staff", speakerGender: "female", en: "The fitting room is in the back, on your right. You can pay by cash or credit card when you are ready.", id: "Kamar pasnya ada di bagian belakang, di sebelah kanan Anda. Anda bisa bayar tunai atau kartu kredit jika sudah siap." }
+                ]
+            },
+            {
+                id: "rp-gen-4",
+                tag: "General English • Time & Morning Routine",
+                title: "Menanyakan Jam Sarapan & Jadwal Tur Pagi",
+                desc: "Praktik menyebutkan jam dengan o'clock, quarter past, dan half past dalam percakapan harian.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "male", en: "Good morning! What time is it now? I forgot to set my watch.", id: "Selamat pagi! Jam berapa sekarang? Saya lupa mengatur jam tangan saya." },
+                    { role: "Staff", speakerGender: "female", en: "Good morning, Sir! It is quarter past seven right now.", id: "Selamat pagi, Pak! Sekarang jam tujuh lewat lima belas menit (07:15)." },
+                    { role: "Guest", speakerGender: "male", en: "Great! What time does breakfast end, and when does our tour driver arrive?", id: "Bagus! Jam berapa sarapan selesai, dan kapan sopir tur kami tiba?" },
+                    { role: "Staff", speakerGender: "female", en: "Breakfast is served until 10 o'clock, and your driver will arrive at half past eight.", id: "Sarapan disajikan sampai jam 10 tepat, dan sopir Anda akan tiba pada jam setengah sembilan (08:30)." }
+                ]
+            },
+            {
+                id: "rp-gen-5",
+                tag: "General English • Weather & Hobbies",
+                title: "Obrolan Cuaca Cerah & Hobi Akhir Pekan",
+                desc: "Membangun keakraban dengan membahas cuaca Bali dan aktivitas favorit di waktu luang.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "female", en: "It is very sunny and warm today! What do you like doing in your free time?", id: "Hari ini cerah dan hangat sekali! Apa yang suka kamu lakukan di waktu luang?" },
+                    { role: "Staff", speakerGender: "male", en: "Yes, perfect weather for the beach! On weekends, I enjoy swimming, snorkeling, and hiking.", id: "Ya, cuaca yang pas untuk ke pantai! Pada akhir pekan, saya suka berenang, snorkeling, dan mendaki." },
+                    { role: "Guest", speakerGender: "female", en: "That sounds fun! When is the dry season in Bali?", id: "Kedengarannya seru! Kapan musim kemarau di Bali?" },
+                    { role: "Staff", speakerGender: "male", en: "In Bali, the dry season is usually from April to October.", id: "Di Bali, musim kemarau biasanya dari bulan April sampai Oktober." }
+                ]
+            },
+            {
+                id: "rp-gen-6",
+                tag: "General English • Past Stories & Experiences",
+                title: "Bercerita Liburan Kemarin & Pengalaman Kuliner",
+                desc: "Menggunakan bentuk lampau (Verb 2) dan pengalaman (Have you ever...) saat mengobrol santai.",
+                dialogue: [
+                    { role: "Staff", speakerGender: "female", en: "Welcome back! Did you go to Virgin Beach yesterday?", id: "Selamat datang kembali! Apakah Anda pergi ke Virgin Beach kemarin?" },
+                    { role: "Guest", speakerGender: "male", en: "Yes, we went there yesterday morning and saw very clear water!", id: "Ya, kami pergi ke sana kemarin pagi dan melihat air yang sangat jernih!" },
+                    { role: "Staff", speakerGender: "female", en: "I am glad to hear that! Have you ever tried Balinese Lawar or Satay Lilit?", id: "Senang mendengarnya! Apakah Anda pernah mencoba Lawar Bali atau Sate Lilit?" },
+                    { role: "Guest", speakerGender: "male", en: "We tried Satay Lilit last night at dinner, and it was delicious!", id: "Kami mencoba Sate Lilit semalam saat makan malam, dan rasanya lezat sekali!" }
+                ]
+            },
+            {
+                id: "rp-gen-7",
+                tag: "General English • Bali Culture & Nyepi",
+                title: "Menjelaskan Hari Raya Nyepi & Penukaran Uang",
+                desc: "Memberikan informasi aturan Hari Raya Nyepi dan saran penukaran uang yang aman.",
+                dialogue: [
+                    { role: "Guest", speakerGender: "male", en: "Excuse me, where can I change my dollars safely, and what should we know about Nyepi?", id: "Permisi, di mana saya bisa menukar dolar dengan aman, dan apa yang perlu kami ketahui tentang Nyepi?" },
+                    { role: "Staff", speakerGender: "male", en: "Please use an authorized money changer or an ATM inside a bank. As for Nyepi, it is our Silent Day.", id: "Silakan gunakan money changer resmi atau ATM di dalam bank. Untuk Nyepi, itu adalah Hari Raya Kesunyian kami." },
+                    { role: "Guest", speakerGender: "male", en: "Are we allowed to walk outside to the beach during Nyepi?", id: "Apakah kami boleh berjalan keluar ke pantai selama Nyepi?" },
+                    { role: "Staff", speakerGender: "male", en: "During Nyepi, everyone must stay inside the hotel and keep lights low at night. Our restaurant will still serve meals for guests.", id: "Selama Nyepi, semua orang wajib tetap di dalam hotel dan meredupkan lampu di malam hari. Restoran kami tetap menyajikan makanan untuk tamu." }
+                ]
+            }
+        ];
+    // Daftar Ucapan Semangat & Apresiasi Berdasarkan Pencapaian (Threshold)
+        const milestoneDefinitions = {
+            mod_1: {
+                badge: "Langkah Pertama!",
+                title: "Modul Pertama Tuntas!",
+                desc: "Langkah awal yang hebat! Kamu sudah membuktikan kamu bisa. Terus lanjut ke modul berikutnya, satu langkah demi satu langkah!",
+                icon: "fa-seedling"
+            },
+            mod_3: {
+                badge: "3 Modul Selesai",
+                title: "Konsistensi yang Keren!",
+                desc: "Sudah 3 modul kamu selesaikan! Kosakata dan kepercayaan dirimu makin berkembang setiap hari. Pertahankan ritmenya!",
+                icon: "fa-fire-flame-curved"
+            },
+            mod_5: {
+                badge: "5 Modul Selesai",
+                title: "Setengah Jalan Menuju Mahir!",
+                desc: "Luar biasa! 5 modul sudah kamu taklukkan. Sekarang kamu makin siap menghadapi percakapan nyata dengan percaya diri!",
+                icon: "fa-medal"
+            },
+            mod_9: {
+                badge: "9 Modul Selesai",
+                title: "Dedikasi Tingkat Tinggi!",
+                desc: "Hebat sekali! Kamu sudah menyelesaikan 9 modul penuh. Kemampuan bahasa Inggrismu sudah naik ke level berikutnya!",
+                icon: "fa-trophy"
+            },
+            mod_15: {
+                badge: "15 Modul Selesai",
+                title: "Semangat Belajar Tak Terhentikan!",
+                desc: "15 modul tuntas! Konsistensimu benar-benar menginspirasi. Terus gaspol sampai seluruh materi selesai!",
+                icon: "fa-crown"
+            },
+            mod_25: {
+                badge: "25 Modul Selesai",
+                title: "Hampir Menguasai Semuanya!",
+                desc: "Tinggal selangkah lagi menuntaskan seluruh kurikulum! Kamu sudah punya bekal bahasa Inggris yang sangat kuat.",
+                icon: "fa-gem"
+            },
+            jumble_3: {
+                badge: "3 Kata Beruntun!",
+                title: "Fokus yang Tajam!",
+                desc: "3 jawaban benar berturut-turut di Word Jumble! Ingatan kosakatamu makin cepat dan akurat!",
+                icon: "fa-bolt"
+            },
+            jumble_5: {
+                badge: "5 Kata Beruntun!",
+                title: "On Fire! 5 Combo!",
+                desc: "Keren banget! 5 kosakata berhasil kamu susun tanpa salah. Otakmu makin terbiasa berpikir dalam bahasa Inggris!",
+                icon: "fa-rocket"
+            },
+            jumble_10: {
+                badge: "10 Kata Beruntun!",
+                title: "Master Kosakata!",
+                desc: "10 kata beruntun tanpa cela! Kecepatan dan ketepatanmu dalam menyusun kata bahasa Inggris luar biasa!",
+                icon: "fa-award"
+            },
+            speedword_5: {
+                badge: "5 Jawaban Kilat!",
+                title: "Refleks Bahasa Inggris Tajam!",
+                desc: "5 kata berhasil kamu tebak sebelum waktu habis di Speed Word! Kecepatan berpikirmu luar biasa!",
+                icon: "fa-stopwatch"
+            },
+            story_3: {
+                badge: "3 Cerita Tuntas!",
+                title: "Penerjemah Andal!",
+                desc: "3 cerita bahasa Inggris berhasil kamu terjemahkan dengan keutuhan makna di atas 80%! Pemahaman bacaanmu makin mantap!",
+                icon: "fa-language"
+            },
+            wb_wave_3: {
+                badge: "Wave 3 Tercapai!",
+                title: "Penembak Kosakata Ulung!",
+                desc: "Kamu berhasil mencapai Wave 3 di Word Blaster! Refleks menerjemahkan bahasa Inggrismu makin cepat dan akurat!",
+                icon: "fa-jet-fighter-up"
+            },
+            adj_5: {
+                badge: "5 Kata Sifat Tepat!",
+                title: "Jago Mendeskripsikan!",
+                desc: "5 soal kata sifat beruntun berhasil kamu jawab! Kamu makin luwes menggambarkan suasana, kamar, dan makanan dalam bahasa Inggris!",
+                icon: "fa-palette"
+            }
+        };
+
+        // 20 CERITA MINI-GAME STORY TRANSLATE (5 - 15 KALIMAT, MUDAH HINGGA SULIT — FAKTUAL KAURA MANGGIS, BALI)
+        const storyTranslateData = [
+            {
+                id: "st-01", level: 1, tag: "Level 1 • Hospitality",
+                title: "A Warm Welcome at Kaura Manggis",
+                en: "Good morning, Sir, and welcome to Kaura in Manggis. My name is David from the front office team. Let me help you carry your heavy luggage to your pavilion. Please have a seat on the sofa while we prepare your fresh herbal welcome drink. If you need anything at all, just let me know.",
+                idRef: "Selamat pagi, Pak, dan selamat datang di Kaura di Manggis. Nama saya David dari tim kantor depan. Biar saya bantu membawakan koper berat Anda ke paviliun Anda. Silakan duduk di sofa selagi kami menyiapkan minuman herbal selamat datang yang segar untuk Anda. Jika Anda membutuhkan apa pun, beri tahu saya saja."
+            },
+            {
+                id: "st-02", level: 1, tag: "Level 1 • Everyday Life",
+                title: "Alex's Morning Routine",
+                en: "Alex wakes up at six o'clock every morning. First, he drinks a glass of warm water and takes a quick shower. At half past six, he eats fried rice and fruit for breakfast. Then, he puts on his clean uniform and rides his scooter to work. He always arrives ten minutes early with a big smile.",
+                idRef: "Alex bangun tidur pada jam enam setiap pagi. Pertama, dia minum segelas air hangat dan mandi sebentar. Pada jam setengah tujuh, dia makan nasi goreng dan buah untuk sarapan. Kemudian, dia memakai seragam bersihnya dan mengendarai motor matic ke tempat kerja. Dia selalu tiba sepuluh menit lebih awal dengan senyum lebar."
+            },
+            {
+                id: "st-03", level: 1, tag: "Level 1 • Hospitality",
+                title: "Fresh Towels for Pavilion 4",
+                en: "Emma walks along the garden path and knocks gently on the wooden door of Pavilion 4. A friendly guest opens the door and asks for two extra bath towels. Emma smiles and says that the extra towels are completely free. She goes to the housekeeping pantry and brings back two clean white towels. The guest thanks her warmly and enjoys the peaceful view of the rice fields.",
+                idRef: "Emma berjalan menyusuri jalan setapak taman dan mengetuk pintu kayu Paviliun 4 dengan lembut. Seorang tamu yang ramah membuka pintu dan meminta dua handuk mandi tambahan. Emma tersenyum dan mengatakan bahwa handuk tambahan itu sepenuhnya gratis. Dia pergi ke ruang penyimpanan housekeeping dan membawakan dua handuk putih bersih. Tamu itu berterima kasih dengan hangat dan menikmati pemandangan sawah yang tenang."
+            },
+            {
+                id: "st-04", level: 1, tag: "Level 1 • Dining",
+                title: "Lunch at the Beach Cafe",
+                en: "Sarah and her husband are hungry after swimming at the beach. They walk into a small cafe across from the street. Sarah orders grilled fish and a glass of orange juice with no ice. Her husband chooses chicken satay, not spicy please. The food tastes delicious, so they leave a nice tip for the waiter.",
+                idRef: "Sarah dan suaminya merasa lapar setelah berenang di pantai. Mereka masuk ke sebuah kafe kecil di seberang jalan. Sarah memesan ikan bakar dan segelas jus jeruk tanpa es. Suaminya memilih sate ayam, tolong tidak pedas. Makanannya terasa lezat, sehingga mereka memberikan tip yang bagus untuk pelayan."
+            },
+            {
+                id: "st-05", level: 1, tag: "Level 1 • Directions",
+                title: "Finding the Infinity Pool",
+                en: "A young couple stops near the organic garden and looks around. Leo walks over with a warm smile and asks if they need any help. They are looking for the infinity swimming pool and the restroom. Leo points straight ahead and says the pool is just past Pratiwi Restaurant, overlooking the green valley. He also tells them that the restroom is on the left side of the lounge.",
+                idRef: "Sepasang anak muda berhenti di dekat kebun organik dan melihat ke sekeliling. Leo menghampiri dengan senyum hangat dan bertanya apakah mereka butuh bantuan. Mereka sedang mencari kolam renang infinity dan toilet. Leo menunjuk lurus ke depan dan mengatakan kolam renang berada tepat setelah Restoran Pratiwi, menghadap lembah hijau. Dia juga memberi tahu mereka bahwa toilet ada di sisi kiri ruang santai."
+            },
+            {
+                id: "st-06", level: 1, tag: "Level 1 • Shopping",
+                title: "Buying a White Linen Shirt",
+                en: "David visits a local shop in Ubud to buy a souvenir. He sees a nice white shirt near the window. He asks the shopkeeper if they have it in size large. The shopkeeper hands him the shirt and shows him the fitting room in the back. It fits him very well, so he pays by credit card and takes the receipt.",
+                idRef: "David mengunjungi sebuah toko lokal di Ubud untuk membeli oleh-oleh. Dia melihat kemeja putih yang bagus di dekat jendela. Dia bertanya kepada penjaga toko apakah mereka punya ukuran besar (L). Penjaga toko menyerahkan kemeja itu dan menunjukkan kamar pas di bagian belakang. Kemeja itu sangat pas di badannya, jadi dia membayar dengan kartu kredit dan mengambil struknya."
+            },
+            {
+                id: "st-07", level: 1, tag: "Level 1 • Weather & Plans",
+                title: "A Sunny Afternoon at Virgin Beach",
+                en: "The weather is very sunny and warm this afternoon. Emma and her sister decide to visit Virgin Beach because the water is clear. They bring their sunglasses, sunblock, and two large beach towels. While Emma swims in the blue sea, her sister reads a book under a big umbrella. Later, they watch the sunset together before riding home.",
+                idRef: "Cuaca sangat cerah dan hangat sore ini. Emma dan saudara perempuannya memutuskan mengunjungi Virgin Beach karena airnya jernih. Mereka membawa kacamata hitam, tabir surya, dan dua handuk pantai besar. Selagi Emma berenang di laut biru, saudara perempuannya membaca buku di bawah payung besar. Kemudian, mereka menonton matahari terbenam bersama sebelum pulang."
+            },
+            {
+                id: "st-08", level: 2, tag: "Level 2 • Hospitality",
+                title: "Fixing a Noisy Air Conditioner",
+                en: "At eight in the morning, Mr. Wilson calls the front desk from Pavilion 8. He explains that the air conditioner was quite noisy last night, so he could not sleep well. David apologizes sincerely for the inconvenience and promises to solve the problem immediately. While Mr. Wilson enjoys his farm-to-table breakfast at Pratiwi Restaurant, the engineering team inspects the unit. They clean the filter and tighten a loose part inside the machine. By ten o'clock, the pavilion is cool, quiet, and comfortable again. Mr. Wilson is very happy with the fast service.",
+                idRef: "Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau menjelaskan bahwa AC-nya cukup berisik semalam, sehingga beliau tidak bisa tidur nyenyak. David meminta maaf dengan tulus atas ketidaknyamanan tersebut dan berjanji segera menyelesaikan masalahnya. Selagi Pak Wilson menikmati sarapan farm-to-table di Restoran Pratiwi, tim teknisi memeriksa unit AC itu. Mereka membersihkan saringan dan mengencangkan bagian yang longgar di dalam mesin. Menjelang jam sepuluh, paviliun kembali sejuk, tenang, dan nyaman. Pak Wilson sangat senang dengan pelayanan yang cepat itu."
+            },
+            {
+                id: "st-09", level: 2, tag: "Level 2 • Bali Culture",
+                title: "Visiting a Traditional Balinese Temple",
+                en: "Before visiting the village temple in Manggis, our guests always ask about the local rules. First, we explain that everyone must wear a sarong and tie a sash around their waist. These traditional clothes show respect when entering a sacred place. Second, we remind them to watch their step on the path because of the daily flower offerings called Canang Sari. Stepping on these small baskets is considered impolite in Balinese culture. If guests do not have their own sarong, they can borrow one for free at our lobby. Our guests always appreciate learning these meaningful traditions before their village walk.",
+                idRef: "Sebelum mengunjungi pura desa di Manggis, tamu-tamu kami selalu bertanya tentang aturan setempat. Pertama, kami menjelaskan bahwa setiap orang wajib memakai kain sarung dan mengikatkan selendang di pinggang mereka. Pakaian tradisional ini menunjukkan rasa hormat saat memasuki tempat suci. Kedua, kami mengingatkan mereka untuk memperhatikan langkah di jalan setapak karena ada sesajen bunga harian bernama Canang Sari. Menginjak keranjang kecil ini dianggap tidak sopan dalam budaya Bali. Jika tamu tidak punya sarung sendiri, mereka bisa meminjamnya gratis di lobi kami. Tamu-tamu kami selalu menghargai kesempatan mempelajari tradisi bermakna ini sebelum jalan-jalan desa mereka."
+            },
+            {
+                id: "st-10", level: 2, tag: "Level 2 • Health & Care",
+                title: "Helping a Guest Who Feels Dizzy",
+                en: "Yesterday afternoon, a guest walked back to the lounge looking pale and tired after a hillside hike. She told Emma that she felt dizzy and had a mild stomachache after walking in the hot sun. Emma immediately invited her to sit in a shaded chair and brought a glass of room-temperature water. She asked gently if the guest wanted to see a doctor or visit a nearby clinic in Manggis. After resting for fifteen minutes and drinking the water, the guest felt much better. Emma still gave her the phone number of our on-call doctor just in case. The guest thanked Emma for her kindness and calm care.",
+                idRef: "Kemarin siang, seorang tamu berjalan kembali ke ruang santai dengan wajah pucat dan lelah setelah mendaki bukit. Dia memberi tahu Emma bahwa dia merasa pusing dan agak sakit perut setelah berjalan di bawah terik matahari. Emma segera mempersilakannya duduk di kursi yang teduh dan membawakan segelas air bersuhu ruang. Dia bertanya dengan lembut apakah tamu itu ingin menemui dokter atau pergi ke klinik terdekat di Manggis. Setelah beristirahat selama lima belas menit dan meminum airnya, tamu tersebut merasa jauh lebih baik. Emma tetap memberinya nomor telepon dokter panggilan kami untuk berjaga-jaga. Tamu itu berterima kasih kepada Emma atas kebaikan dan perhatiannya yang tenang."
+            },
+            {
+                id: "st-11", level: 2, tag: "Level 2 • Travel Delay",
+                title: "Stuck in Traffic Before Check-In",
+                en: "Around four in the afternoon, Alex received a phone call from a guest coming from Ngurah Rai Airport. The guest sounded worried because his car was stuck in heavy traffic near Denpasar. He asked if it was okay to arrive two hours later than his scheduled check-in time. Alex reassured him that the front desk is open twenty-four hours and his pavilion would be ready whenever he arrived. He also offered to inform Pratiwi Restaurant so the guest could still order a warm dinner late at night. Hearing this, the guest felt relieved and thanked Alex in advance for the arrangement.",
+                idRef: "Sekitar pukul empat sore, Alex menerima telepon dari seorang tamu yang datang dari Bandara Ngurah Rai. Tamu tersebut terdengar khawatir karena mobilnya terjebak macet parah di dekat Denpasar. Dia bertanya apakah tidak masalah jika tiba dua jam lebih lambat dari jadwal check-in yang ditentukan. Alex meyakinkannya bahwa meja depan buka dua puluh empat jam dan paviliunnya akan siap kapan pun dia tiba. Dia juga menawarkan untuk memberi tahu Restoran Pratiwi agar tamu tersebut tetap bisa memesan makan malam hangat larut malam. Mendengar hal ini, tamu itu merasa lega dan berterima kasih sebelumnya atas pengaturan tersebut."
+            },
+            {
+                id: "st-12", level: 2, tag: "Level 2 • Lost & Found",
+                title: "The Missing Passport at Check-Out",
+                en: "On Sunday morning, Mr. Anderson was in a hurry to catch his afternoon flight to Sydney. Leo helped load all three suitcases into the trunk of the private airport shuttle. Before closing the trunk, Leo politely reminded Mr. Anderson to double-check his passport, wallet, and phone. Suddenly, Mr. Anderson checked his backpack and realized his passport was still inside the safety box in his family pavilion. Instead of letting the guest panic, Leo asked him to wait comfortably by the car. Leo immediately contacted the housekeeping supervisor via radio to unlock the safe and bring the passport out. Within five minutes, the passport was safely back in Mr. Anderson's hands.",
+                idRef: "Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke Sydney. Leo membantu memasukkan ketiga koper ke dalam bagasi mobil antar-jemput bandara. Sebelum menutup bagasi, Leo dengan sopan mengingatkan Pak Anderson untuk memeriksa ulang paspor, dompet, dan ponselnya. Tiba-tiba, Pak Anderson memeriksa ranselnya dan menyadari paspornya masih berada di dalam brankas di paviliun keluarganya. Alih-alih membiarkan tamu panik, Leo memintanya menunggu dengan nyaman di dekat mobil. Leo segera menghubungi penyelia housekeeping lewat radio untuk membuka brankas dan membawakan paspor tersebut. Dalam waktu lima menit, paspor itu sudah kembali dengan aman di tangan Pak Anderson."
+            },
+            {
+                id: "st-13", level: 2, tag: "Level 2 • Weather & Seasons",
+                title: "Understanding Bali's Two Seasons",
+                en: "Many international travelers ask us about the best month to plan a vacation in Bali. Unlike countries with four seasons, Bali has a tropical climate with only a dry season and a rainy season. The dry season usually lasts from April to October, bringing bright sunny skies and a cool ocean breeze. During these months, outdoor activities like snorkeling at Blue Lagoon and watching the sunset at Bukit Asah are very popular. Meanwhile, the rainy season runs from November to March, when short tropical showers often fall in the afternoon. Even during the rainy months, mornings in Manggis are frequently clear and the rice terraces look wonderfully green.",
+                idRef: "Banyak wisatawan mancanegara bertanya kepada kami tentang bulan terbaik untuk merencanakan liburan di Bali. Berbeda dengan negara empat musim, Bali memiliki iklim tropis dengan hanya musim kemarau dan musim hujan. Musim kemarau biasanya berlangsung dari April hingga Oktober, membawa langit cerah berawan tipis dan angin laut yang sejuk. Selama bulan-bulan ini, kegiatan luar ruangan seperti snorkeling di Blue Lagoon dan menonton matahari terbenam di Bukit Asah sangat populer. Sementara itu, musim hujan berlangsung dari November hingga Maret, saat hujan tropis singkat sering turun pada sore hari. Bahkan selama bulan-bulan hujan, pagi hari di Manggis sering kali cerah dan sawah berundak tampak sangat hijau."
+            },
+            {
+                id: "st-14", level: 2, tag: "Level 2 • Safety & Rules",
+                title: "Polite Area Control at the Entrance",
+                en: "One busy evening, a private driver parked his van directly in front of the main entrance. Because other guests needed to drop off their luggage, Leo walked over with a polite smile. He explained that the front driveway is strictly for drop-off and pick-up only. Then, Leo pointed clearly toward the free private parking area just a short walk away. The driver appreciated the clear direction and moved his vehicle right away. Shortly after, Leo noticed a guest lighting a cigarette on the non-smoking terrace and gently guided him to the garden smoking area.",
+                idRef: "Suatu malam yang sibuk, seorang sopir pribadi memarkir mobil vannya tepat di depan pintu masuk utama. Karena tamu lain perlu menurunkan barang bawaan mereka, Leo berjalan menghampiri dengan senyum sopan. Dia menjelaskan bahwa jalur depan tersebut khusus hanya untuk menurunkan dan menjemput penumpang. Kemudian, Leo menunjuk dengan jelas ke arah area parkir pribadi gratis yang jaraknya dekat. Sopir itu menghargai arahan yang jelas tersebut dan segera memindahkan kendaraannya. Tak lama kemudian, Leo melihat seorang tamu menyalakan rokok di teras bebas rokok dan dengan halus mengarahkannya ke area merokok di taman."
+            },
+            {
+                id: "st-15", level: 3, tag: "Level 3 • Hospitality Excellence",
+                title: "Turning a Rainy Day into a Memorable Stay",
+                en: "Last Tuesday, heavy rain poured down all morning and canceled a couple's planned boat trip from Padang Bai to Nusa Penida. When they walked into the lounge looking disappointed, Sarah noticed their mood right away. She greeted them warmly and offered two cups of hot Balinese ginger tea while they decided what to do next. Knowing they loved local food, Sarah suggested joining an indoor Balinese cooking class with our Pratiwi Restaurant chef. Within an hour, the couple was happily learning how to make authentic satay lilit and fresh sambal matah using organic ingredients from our village farm. By the time the rain stopped in the late afternoon, they had completely forgotten about the canceled boat ride. Before checking out the next day, they wrote a glowing review thanking the team for turning a gloomy morning into their favorite memory.",
+                idRef: "Selasa lalu, hujan deras turun sepanjang pagi dan membatalkan rencana perjalanan perahu sepasang tamu dari Padang Bai ke Nusa Penida. Ketika mereka berjalan masuk ke ruang santai dengan wajah kecewa, Sarah langsung menyadari suasana hati mereka. Dia menyapa mereka dengan hangat dan menawarkan dua cangkir teh jahe hangat khas Bali selagi mereka memutuskan kegiatan selanjutnya. Mengetahui mereka menyukai makanan lokal, Sarah menyarankan untuk mengikuti kelas memasak khas Bali di dalam ruangan bersama koki Restoran Pratiwi kami. Dalam waktu satu jam, pasangan itu dengan gembira belajar cara membuat sate lilit autentik dan sambal matah segar menggunakan bahan organik dari kebun desa kami. Saat hujan berhenti di sore hari, mereka sudah sepenuhnya melupakan perjalanan perahu yang batal itu. Sebelum check-out keesokan harinya, mereka menulis ulasan yang sangat memuji dan berterima kasih kepada tim karena telah mengubah pagi yang muram menjadi kenangan favorit mereka."
+            },
+            {
+                id: "st-16", level: 3, tag: "Level 3 • Cultural Insight",
+                title: "Experiencing Nyepi: Bali's Day of Silence",
+                en: "Every year, Bali celebrates Nyepi, the Hindu New Year, which is observed as a full day of silence across the entire island. For twenty-four hours starting at six in the morning, no vehicles are allowed on the streets, and even Ngurah Rai International Airport closes completely. Tourists staying at Kaura are warmly welcomed to experience this peaceful tradition, provided they follow a few important guidelines. Everyone must remain inside the retreat grounds, keep noise to a minimum, and avoid turning on bright outdoor lights after sunset. Although guests cannot leave the village to visit the beach during Nyepi, Pratiwi Restaurant continues to serve delicious meals quietly indoors. Many travelers say that watching millions of stars in the pitch-black night sky over Manggis without any city lights is an unforgettable spiritual experience. Respecting these local customs creates a deeper connection between visitors and the Balinese community.",
+                idRef: "Setiap tahun, Bali merayakan Nyepi, Tahun Baru Hindu, yang diperingati sebagai hari kesunyian penuh di seluruh pulau. Selama dua puluh empat jam mulai pukul enam pagi, tidak ada kendaraan yang diizinkan melintas di jalanan, dan bahkan Bandara Internasional Ngurah Rai tutup sepenuhnya. Wisatawan yang menginap di Kaura disambut dengan hangat untuk merasakan tradisi damai ini, asalkan mereka mematuhi beberapa pedoman penting. Semua orang wajib tetap berada di dalam area retreat, menjaga kebisingan seminimal mungkin, dan menghindari menyalakan lampu luar ruangan yang terang setelah matahari terbenam. Meskipun tamu tidak dapat keluar desa untuk mengunjungi pantai selama Nyepi, Restoran Pratiwi tetap menyajikan hidangan lezat dengan tenang di dalam ruangan. Banyak pelancong mengatakan bahwa menyaksikan jutaan bintang di langit malam yang gelap gulita di atas Manggis tanpa lampu kota merupakan pengalaman spiritual yang tak terlupakan. Menghormati adat setempat ini menciptakan hubungan yang lebih mendalam antara pengunjung dan masyarakat Bali."
+            },
+            {
+                id: "st-17", level: 3, tag: "Level 3 • Problem Solving",
+                title: "Handling a Double Booking with Grace",
+                en: "During peak holiday season, an unexpected system glitch caused two families to be booked into the same ocean-view pavilion. When the second family arrived at three in the afternoon, they were understandably tired and frustrated after a long international flight. Instead of making excuses, David listened patiently without interrupting and acknowledged their disappointment sincerely. He immediately offered them complimentary refreshments in our private lounge while he coordinated with the duty manager. Within ten minutes, David arranged a complimentary upgrade to our spacious family pavilion overlooking the rice fields and sea beyond, along with a free family dinner at Pratiwi Restaurant. He personally escorted them along the garden path and ensured their luggage arrived before they even finished their welcome drinks. What began as a stressful arrival quickly turned into genuine loyalty, and the family promised to return next summer.",
+                idRef: "Selama musim puncak liburan, gangguan sistem yang tidak terduga menyebabkan dua keluarga dipesan untuk menempati paviliun pemandangan laut yang sama. Ketika keluarga kedua tiba pada pukul tiga sore, mereka tentu saja merasa lelah dan kesal setelah penerbangan internasional yang panjang. Alih-alih mencari alasan, David mendengarkan dengan sabar tanpa memotong pembicaraan dan mengakui kekecewaan mereka dengan tulus. Dia segera menawarkan minuman penyegar gratis di ruang santai pribadi kami selagi berkoordinasi dengan manajer tugas. Dalam waktu sepuluh menit, David mengatur peningkatan kamar gratis ke paviliun keluarga kami yang luas menghadap sawah dan laut di kejauhan, beserta makan malam keluarga gratis di Restoran Pratiwi. Dia secara pribadi mengantar mereka menyusuri jalan taman dan memastikan bagasi mereka tiba bahkan sebelum mereka menghabiskan minuman selamat datang. Apa yang berawal sebagai kedatangan yang menegangkan dengan cepat berubah menjadi loyalitas sejati, dan keluarga tersebut berjanji untuk kembali musim panas mendatang."
+            },
+            {
+                id: "st-18", level: 3, tag: "Level 3 • Emergency Response",
+                title: "Calm Coordination During a Minor Earthquake",
+                en: "Living on a volcanic island means that small tremors occasionally occur without warning. One evening, a brief earthquake shook the dining pavilion while twenty guests were having dinner. Although no buildings were damaged, several visitors panicked and tried to rush toward the garden steps. Remembering their emergency training, Alex and Emma spoke clearly and calmly, instructing everyone to move away from glass doors and lanterns. They guided all guests step by step along the well-lit garden path to the designated assembly point on the open lawn. Once everyone was gathered safely, Alex checked the list of twenty-two pavilions to confirm that no guest was left behind. After the engineering team inspected the entire property and declared it completely safe, the staff served warm herbal tea to help everyone relax. The guests praised the team's composure and professionalism during an unexpected situation.",
+                idRef: "Tinggal di pulau vulkanik berarti getaran kecil sesekali terjadi tanpa peringatan. Suatu malam, gempa bumi singkat mengguncang paviliun ruang makan saat dua puluh tamu sedang makan malam. Meskipun tidak ada bangunan yang rusak, beberapa pengunjung panik dan mencoba bergegas menuju tangga taman. Mengingat pelatihan darurat mereka, Alex dan Emma berbicara dengan jelas dan tenang, menginstruksikan semua orang untuk menjauh dari pintu kaca dan lentera. Mereka memandu seluruh tamu selangkah demi selangkah menyusuri jalan taman yang terang menuju titik kumpul yang telah ditentukan di lapangan rumput terbuka. Setelah semua orang berkumpul dengan aman, Alex memeriksa daftar dua puluh dua paviliun untuk memastikan tidak ada tamu yang tertinggal di vila. Setelah tim teknisi memeriksa seluruh properti dan menyatakannya sepenuhnya aman, staf menyajikan teh herbal hangat untuk membantu semua orang kembali tenang. Para tamu memuji ketenangan dan profesionalisme tim dalam menghadapi situasi tak terduga."
+            },
+            {
+                id: "st-19", level: 3, tag: "Level 3 • Communication Mastery",
+                title: "Bridging Language Barriers with Empathy",
+                en: "Working in international hospitality often requires communicating with guests whose native language is neither English nor Indonesian. Last week, an elderly couple from Japan struggled to explain that they needed a vegetarian meal without any peanuts due to a severe allergy. Rather than rushing the conversation, Emma spoke slowly using simple, clear words and gentle hand gestures. She repeated key words like 'no meat' and 'no peanuts' to confirm her understanding, then showed them pictures of fresh organic vegetable dishes on a tablet. When the couple nodded with relief, Emma personally delivered the note to the head chef to guarantee zero cross-contamination in the kitchen. At dinner, the chef came out to their table to present the specially prepared meal. Even without sharing a fluent common language, patience and empathy ensured the guests felt completely safe and valued.",
+                idRef: "Bekerja di bidang perhotelan internasional sering kali menuntut komunikasi dengan tamu yang bahasa ibunya bukan bahasa Inggris maupun bahasa Indonesia. Minggu lalu, pasangan lansia dari Jepang kesulitan menjelaskan bahwa mereka membutuhkan makanan vegetarian tanpa kacang tanah sama sekali karena alergi yang parah. Alih-alih terburu-buru dalam percakapan, Emma berbicara perlahan menggunakan kata-kata sederhana yang jelas dan gerakan tangan yang lembut. Dia mengulangi kata kunci seperti 'tanpa daging' dan 'tanpa kacang' untuk memastikan pemahamannya, lalu menunjukkan kepada mereka gambar hidangan sayuran segar di tablet. Ketika pasangan itu mengangguk lega, Emma secara pribadi mengantarkan catatan tersebut kepada kepala koki untuk menjamin tidak ada kontaminasi silang di dapur. Saat makan malam, sang koki mendatangi meja mereka untuk menyajikan hidangan yang disiapkan khusus tersebut. Bahkan tanpa menguasai bahasa yang sama dengan fasih, kesabaran dan empati memastikan para tamu merasa sepenuhnya aman dan dihargai."
+            },
+            {
+                id: "st-20", level: 3, tag: "Level 3 • Farewell & Legacy",
+                title: "The True Meaning of Hospitality in Manggis",
+                en: "When guests finally pack their bags and prepare to leave Manggis, they rarely remember the exact price of their pavilion or the size of their veranda. Instead, what stays in their hearts is the genuine warmth of the local community who cared for them every single day. A sincere morning greeting, a guided walk through the organic rice fields, or quick assistance during a sudden rainstorm creates lasting memories. At Kaura Learning Centre, practicing English is not about speaking with a perfect accent or memorizing complicated grammar rules. Rather, English is simply a bridge that allows us to share our culture, kindness, and village heritage with travelers from around the world. Whenever we speak with patience, listen attentively, and offer help from the heart, every guest leaves feeling like part of our extended family.",
+                idRef: "Ketika para tamu akhirnya mengemasi tas mereka dan bersiap meninggalkan Manggis, mereka jarang mengingat harga pasti paviliun mereka atau ukuran berandanya. Sebaliknya, yang membekas di hati mereka adalah kehangatan tulus dari masyarakat setempat yang merawat mereka setiap hari. Sapaan pagi yang ikhlas, jalan santai berpemandu melewati sawah organik, atau bantuan cepat saat hujan badai mendadak menciptakan kenangan abadi. Di Kaura Learning Centre, berlatih bahasa Inggris bukanlah soal berbicara dengan aksen yang sempurna atau menghafal aturan tata bahasa yang rumit. Sebaliknya, bahasa Inggris hanyalah jembatan yang memungkinkan kita berbagi budaya, kebaikan hati, dan warisan desa kita dengan para pelancong dari seluruh dunia. Setiap kali kita berbicara dengan sabar, mendengarkan dengan penuh perhatian, dan menawarkan bantuan dari hati, setiap tamu pulang dengan perasaan menjadi bagian dari keluarga besar kita."
+            }
+        ];
