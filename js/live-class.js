@@ -805,13 +805,13 @@ function toggleStageFullscreen(stageId, isStudent = false) {
 }
 
 function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-        "&": "&",
-        "<": "<",
-        ">": ">",
-        '"': """,
-        "'": "'"
-    }[m]));
+    return String(str).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
 }
 
 // --- BIND ALL EVENT LISTENERS ---
