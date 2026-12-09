@@ -575,22 +575,28 @@ function initRoleplayPage() {
         "'": '''
     }[m]));
 
-    el.innerHTML = roleplayChallenges.map(rp => `
-        <details class="resort-card rounded-3xl overflow-hidden group">
-            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden p-5 sm:p-6 flex items-center justify-between gap-3">
-                <span class="font-serif font-bold text-lg text-resort-charcoal">
-                    ${escapeHTML(rp.title)}
-                </span>
-                <i class="fa-solid fa-chevron-down text-resort-emerald transition-transform group-open:rotate-180" aria-hidden="true"></i>
-            </summary>
-
-            <div class="px-5 pb-5 sm:px-6 sm:pb-6 space-y-4">
-                <div>
-                    <span class="text-[11px] font-bold uppercase text-resort-gold">${escapeHTML(rp.tag)}</span>
-                    <p class="text-xs sm:text-sm text-stone-600 mt-1">${escapeHTML(rp.desc)}</p>
+    el.innerHTML = roleplayChallenges.map((rp, index) => `
+        <details class="resort-card self-start rounded-3xl overflow-hidden group">
+            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden p-5 sm:p-6 flex items-start justify-between gap-4 focus:outline-none">
+                <div class="space-y-1.5">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-resort-gold">
+                        ${escapeHTML(rp.tag)}
+                    </span>
+                    <h3 class="font-serif font-bold text-lg sm:text-xl text-resort-charcoal leading-snug">
+                        ${index + 1}. ${escapeHTML(rp.title)}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                        ${escapeHTML(rp.desc)}
+                    </p>
                 </div>
 
-                <div class="space-y-2.5 pt-3 border-t border-stone-100">
+                <span class="shrink-0 w-9 h-9 rounded-full bg-resort-sand border border-stone-200 flex items-center justify-center text-resort-emerald mt-0.5">
+                    <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 group-open:rotate-180" aria-hidden="true"></i>
+                </span>
+            </summary>
+
+            <div class="px-5 pb-5 sm:px-6 sm:pb-6">
+                <div class="space-y-2.5 pt-4 border-t border-stone-100">
                     ${rp.dialogue.map(line => {
                         const isStaff = line.role === 'Staff';
                         const gender = line.speakerGender || (isStaff ? 'female' : 'male');
@@ -606,7 +612,7 @@ function initRoleplayPage() {
                                         data-text="${escapeHTML(line.en)}"
                                         data-gender="${escapeHTML(gender)}"
                                         aria-label="Putar audio: ${escapeHTML(line.en)}"
-                                        class="speak-btn text-xs text-resort-emerald font-bold hover:opacity-80 transition-opacity inline-flex items-center gap-1"
+                                        class="speak-btn text-xs text-resort-emerald font-bold hover:opacity-80 active:scale-95 transition inline-flex items-center gap-1.5 cursor-pointer"
                                     >
                                         <i class="fa-solid fa-volume-high" aria-hidden="true"></i> Putar
                                     </button>
