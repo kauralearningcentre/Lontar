@@ -23,7 +23,7 @@ const DEFAULT_FIREBASE_CONFIG = {
     appId: "1:133310440214:web:aefd7816fc1bf4ab0fa637"
 };
 
-// Generator PIN Pengajar otomatis format DDMMYY sesuai tanggal hari ini
+// Generator PIN Pengajar otomatis format DDMMYY sesuai tanggal lokal hari ini
 function getTodayTeacherPin() {
     const now = new Date();
     const dd = String(now.getDate()).padStart(2, "0");
@@ -35,6 +35,7 @@ function getTodayTeacherPin() {
 let db = null;
 let auth = null;
 let useCloud = false;
+let cloudInitPromise = null;
 
 let role = null; // 'teacher' | 'student'
 let roomCode = null;
@@ -86,25 +87,36 @@ function getDefaultSlides() {
 }
 
 // --- INISIALISASI FIREBASE ---
-async function initFirebaseLive() {
-    try {
-        const config = (typeof __firebase_config !== "undefined" && __firebase_config)
-            ? JSON.parse(__firebase_config)
-            : DEFAULT_FIREBASE_CONFIG;
+function initFirebaseLive() {
+    if (cloudInitPromise) return cloudInitPromise;
 
-        const app = getApps().length ? getApps()[0] : initializeApp(config);
-        auth = getAuth(app);
-        db = getFirestore(app);
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-            await signInAnonymously(auth);
+    cloudInitPromise = (async () => {
+        try {
+            const config = (typeof __firebase_config !== "undefined" && __firebase_config)
+                ? JSON.parse(__firebase_config)
+                : DEFAULT_FIREBASE_CONFIG;
+
+            const app = getApps().length ? getApps()[0] : initializeApp(config);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            useCloud = true; // Tetap aktifkan Firestore meskipun Anonymous Auth tidak aktif di Console
+
+            try {
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (authErr) {
+                console.warn("LiveClass: Anonymous Auth dilewati, melanjutkan dengan akses publik Firestore.", authErr.code || authErr);
+            }
+        } catch (e) {
+            console.error("LiveClass: Gagal inisialisasi Firebase, beralih ke mode lokal.", e);
+            useCloud = false;
         }
-        useCloud = true;
-    } catch (e) {
-        console.warn("LiveClass: Running in Local/Same-Browser Sync mode.", e);
-        useCloud = false;
-    }
+    })();
+
+    return cloudInitPromise;
 }
 
 // --- HELPER STORAGE & SYNC (CLOUD + LOCAL FALLBACK) ---
@@ -120,22 +132,42 @@ function getLocalRoomKey(code) {
 }
 
 async function saveRoomState(code, data) {
+    await initFirebaseLive();
     const payload = { ...data, updatedAt: Date.now() };
     if (useCloud && db) {
-        const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
-        await setDoc(ref, payload, { merge: true });
+        try {
+            const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
+            await setDoc(ref, payload, { merge: true });
+            return true;
+        } catch (err) {
+            console.error("Gagal menyimpan room ke Firestore:", err);
+            if (typeof showToast === "function") {
+                showToast("Error Cloud: Periksa Firestore Rules atau ukuran file slide.");
+            }
+            return false;
+        }
     } else {
         const existing = JSON.parse(localStorage.getItem(getLocalRoomKey(code)) || "{}");
         const merged = { ...existing, ...payload };
         localStorage.setItem(getLocalRoomKey(code), JSON.stringify(merged));
+        return true;
     }
 }
 
 async function getRoomState(code) {
+    await initFirebaseLive();
     if (useCloud && db) {
-        const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
-        const snap = await getDoc(ref);
-        return snap.exists() ? snap.data() : null;
+        try {
+            const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
+            const snap = await getDoc(ref);
+            return snap.exists() ? snap.data() : null;
+        } catch (err) {
+            console.error("Gagal membaca room dari Firestore:", err);
+            if (typeof showToast === "function") {
+                showToast("Gagal terhubung ke server kelas (Firestore Rules).");
+            }
+            return null;
+        }
     } else {
         const raw = localStorage.getItem(getLocalRoomKey(code));
         return raw ? JSON.parse(raw) : null;
@@ -146,6 +178,7 @@ async function getRoomState(code) {
 async function startTeacherSession() {
     const pinInput = document.getElementById("inputTeacherPin");
     const errEl = document.getElementById("teacherPinError");
+    const btnStart = document.getElementById("btnStartTeacher");
     const enteredPin = (pinInput?.value || "").trim();
     const expectedPin = getTodayTeacherPin();
 
@@ -157,13 +190,18 @@ async function startTeacherSession() {
     }
     errEl?.classList.add("hidden");
 
+    if (btnStart) {
+        btnStart.disabled = true;
+        btnStart.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating Room...`;
+    }
+
     role = "teacher";
     roomCode = generateRoomCode();
     slides = getDefaultSlides();
     currentSlideIndex = 0;
     annotationsBySlide = {};
 
-    await saveRoomState(roomCode, {
+    const saved = await saveRoomState(roomCode, {
         active: true,
         slides: slides,
         currentSlideIndex: 0,
@@ -171,6 +209,13 @@ async function startTeacherSession() {
         requests: {},
         handRaises: []
     });
+
+    if (btnStart) {
+        btnStart.disabled = false;
+        btnStart.innerHTML = `<i class="fa-solid fa-plus"></i> Create New Room`;
+    }
+
+    if (!saved) return;
 
     // Tampilkan Badge Room di Top Navbar
     const badge = document.getElementById("navRoomBadge");
@@ -350,13 +395,25 @@ async function clearHandRaises() {
 async function requestJoinStudent() {
     const codeInput = (document.getElementById("inputRoomCode")?.value || "").trim().toUpperCase();
     const nameInput = (document.getElementById("inputStudentName")?.value || "").trim();
+    const btnJoin = document.getElementById("btnJoinStudent");
 
     if (codeInput.length < 4 || !nameInput) {
         if (typeof showToast === "function") showToast("Masukkan Kode Room dan Nama Lengkap!");
         return;
     }
 
+    if (btnJoin) {
+        btnJoin.disabled = true;
+        btnJoin.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Checking Room...`;
+    }
+
     const roomData = await getRoomState(codeInput);
+
+    if (btnJoin) {
+        btnJoin.disabled = false;
+        btnJoin.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Request to Join`;
+    }
+
     if (!roomData || !roomData.active) {
         if (typeof showToast === "function") showToast("Room tidak ditemukan atau kelas sudah berakhir.");
         return;
@@ -544,7 +601,7 @@ async function handleSlideUpload(event) {
             const pdfSlides = await convertPdfToImageSlides(file);
             newSlides.push(...pdfSlides);
         } else if (file.type.startsWith("image/")) {
-            const dataUrl = await readFileAsDataURL(file);
+            const dataUrl = await compressImageFile(file);
             newSlides.push({ type: "image", caption: file.name, content: dataUrl });
         } else if (file.name.endsWith(".html") || file.name.endsWith(".htm") || file.type === "text/html") {
             const htmlText = await file.text();
@@ -556,7 +613,7 @@ async function handleSlideUpload(event) {
         slides = newSlides;
         currentSlideIndex = 0;
         annotationsBySlide = {};
-        await syncTeacherSlidesToRoom();
+        const ok = await syncTeacherSlidesToRoom();
         if (typeof showToast === "function") showToast(`${newSlides.length} slide berhasil dimuat!`);
     }
 
@@ -564,10 +621,23 @@ async function handleSlideUpload(event) {
     event.target.value = "";
 }
 
-function readFileAsDataURL(file) {
+function compressImageFile(file, maxWidth = 1280, quality = 0.72) {
     return new Promise((resolve) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const scale = Math.min(1, maxWidth / img.width);
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = () => resolve(reader.result);
+            img.src = reader.result;
+        };
         reader.readAsDataURL(file);
     });
 }
@@ -584,7 +654,7 @@ async function convertPdfToImageSlides(file) {
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 1.5 });
+        const viewport = page.getViewport({ scale: 1.25 });
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         canvas.width = viewport.width;
@@ -593,7 +663,7 @@ async function convertPdfToImageSlides(file) {
         result.push({
             type: "image",
             caption: `${file.name} (Hal. ${pageNum}/${pdf.numPages})`,
-            content: canvas.toDataURL("image/jpeg", 0.72)
+            content: canvas.toDataURL("image/jpeg", 0.65)
         });
     }
     return result;
@@ -806,17 +876,17 @@ function toggleStageFullscreen(stageId, isStudent = false) {
 
 function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
+        "&": "\x26amp;",
+        "<": "\x26lt;",
+        ">": "\x26gt;",
+        '"': "\x26quot;",
+        "'": "\x26#039;"
     })[char]);
 }
 
 // --- BIND ALL EVENT LISTENERS ---
 document.addEventListener("DOMContentLoaded", async () => {
-    await initFirebaseLive();
+    initFirebaseLive();
     setupAnnotationCanvas();
 
     // Role Selection
