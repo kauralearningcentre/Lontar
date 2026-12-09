@@ -13,6 +13,16 @@ import {
 
 const APP_ID = typeof __app_id !== "undefined" ? __app_id : "kaura-learning-centre";
 
+const DEFAULT_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBqZ1L6RGZVCgh197-qapgKxW9_OV-4WQw",
+    authDomain: "kaura-learning-centre-online.firebaseapp.com",
+    databaseURL: "https://kaura-learning-centre-online-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "kaura-learning-centre-online",
+    storageBucket: "kaura-learning-centre-online.firebasestorage.app",
+    messagingSenderId: "133310440214",
+    appId: "1:133310440214:web:aefd7816fc1bf4ab0fa637"
+};
+
 // Generator PIN Pengajar otomatis format DDMMYY sesuai tanggal hari ini
 function getTodayTeacherPin() {
     const now = new Date();
@@ -78,18 +88,19 @@ function getDefaultSlides() {
 // --- INISIALISASI FIREBASE ---
 async function initFirebaseLive() {
     try {
-        if (typeof __firebase_config !== "undefined" && __firebase_config) {
-            const config = JSON.parse(__firebase_config);
-            const app = getApps().length ? getApps()[0] : initializeApp(config);
-            auth = getAuth(app);
-            db = getFirestore(app);
-            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-                await signInAnonymously(auth);
-            }
-            useCloud = true;
+        const config = (typeof __firebase_config !== "undefined" && __firebase_config)
+            ? JSON.parse(__firebase_config)
+            : DEFAULT_FIREBASE_CONFIG;
+
+        const app = getApps().length ? getApps()[0] : initializeApp(config);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+            await signInAnonymously(auth);
         }
+        useCloud = true;
     } catch (e) {
         console.warn("LiveClass: Running in Local/Same-Browser Sync mode.", e);
         useCloud = false;
@@ -582,7 +593,7 @@ async function convertPdfToImageSlides(file) {
         result.push({
             type: "image",
             caption: `${file.name} (Hal. ${pageNum}/${pdf.numPages})`,
-            content: canvas.toDataURL("image/jpeg", 0.85)
+            content: canvas.toDataURL("image/jpeg", 0.72)
         });
     }
     return result;
@@ -794,7 +805,13 @@ function toggleStageFullscreen(stageId, isStudent = false) {
 }
 
 function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
+    return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&",
+        "<": "<",
+        ">": ">",
+        '"': """,
+        "'": "'"
+    }[m]));
 }
 
 // --- BIND ALL EVENT LISTENERS ---
