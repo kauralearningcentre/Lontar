@@ -23,7 +23,7 @@ const DEFAULT_FIREBASE_CONFIG = {
     appId: "1:133310440214:web:aefd7816fc1bf4ab0fa637"
 };
 
-// Generator PIN Pengajar otomatis format DDMMYY sesuai tanggal lokal hari ini
+// Generator PIN Pengajar otomatis format DDMMYY sesuai tanggal hari ini
 function getTodayTeacherPin() {
     const now = new Date();
     const dd = String(now.getDate()).padStart(2, "0");
@@ -35,7 +35,7 @@ function getTodayTeacherPin() {
 let db = null;
 let auth = null;
 let useCloud = false;
-let cloudInitPromise = null;
+let lastCloudError = null;
 
 let role = null; // 'teacher' | 'student'
 let roomCode = null;
@@ -87,36 +87,58 @@ function getDefaultSlides() {
 }
 
 // --- INISIALISASI FIREBASE ---
-function initFirebaseLive() {
-    if (cloudInitPromise) return cloudInitPromise;
+async function initFirebaseLive() {
+    useCloud = false;
+    lastCloudError = null;
 
-    cloudInitPromise = (async () => {
-        try {
-            const config = (typeof __firebase_config !== "undefined" && __firebase_config)
-                ? JSON.parse(__firebase_config)
-                : DEFAULT_FIREBASE_CONFIG;
+    try {
+        const config = (typeof __firebase_config !== "undefined" && __firebase_config)
+            ? JSON.parse(__firebase_config)
+            : DEFAULT_FIREBASE_CONFIG;
 
-            const app = getApps().length ? getApps()[0] : initializeApp(config);
-            auth = getAuth(app);
-            db = getFirestore(app);
-            useCloud = true; // Tetap aktifkan Firestore meskipun Anonymous Auth tidak aktif di Console
+        const app = getApps().length ? getApps()[0] : initializeApp(config);
+        const authInstance = getAuth(app);
+        const dbInstance = getFirestore(app);
 
-            try {
-                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-            } catch (authErr) {
-                console.warn("LiveClass: Anonymous Auth dilewati, melanjutkan dengan akses publik Firestore.", authErr.code || authErr);
-            }
-        } catch (e) {
-            console.error("LiveClass: Gagal inisialisasi Firebase, beralih ke mode lokal.", e);
-            useCloud = false;
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(authInstance, __initial_auth_token);
+        } else {
+            await signInAnonymously(authInstance);
         }
-    })();
 
-    return cloudInitPromise;
+        if (!authInstance.currentUser) {
+            throw new Error("Firebase authentication completed without an active user.");
+        }
+
+        auth = authInstance;
+        db = dbInstance;
+        useCloud = true;
+    } catch (e) {
+        useCloud = false;
+        db = null;
+        lastCloudError = e;
+        console.error("LiveClass Firebase init/auth failed:", e?.code || e?.message, e);
+    }
+}
+
+async function ensureCloudReady() {
+    if (useCloud && db && auth?.currentUser) return true;
+    await initFirebaseLive();
+    return useCloud && !!db && !!auth?.currentUser;
+}
+
+function formatCloudErrorMessage(err, fallbackMsg) {
+    const code = err?.code || "";
+    if (code === "permission-denied" || code === "firestore/permission-denied") {
+        return "Akses Firestore ditolak (permission-denied). Periksa Firestore Rules di Firebase Console.";
+    }
+    if (code === "auth/admin-restricted-operation" || code === "auth/operation-not-allowed") {
+        return "Anonymous Sign-In belum aktif di Firebase Authentication.";
+    }
+    if (code === "unavailable" || code === "firestore/unavailable") {
+        return "Tidak dapat terhubung ke server Firebase. Periksa koneksi internet Anda.";
+    }
+    return fallbackMsg;
 }
 
 // --- HELPER STORAGE & SYNC (CLOUD + LOCAL FALLBACK) ---
@@ -132,45 +154,32 @@ function getLocalRoomKey(code) {
 }
 
 async function saveRoomState(code, data) {
-    await initFirebaseLive();
     const payload = { ...data, updatedAt: Date.now() };
     if (useCloud && db) {
-        try {
-            const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
-            await setDoc(ref, payload, { merge: true });
-            return true;
-        } catch (err) {
-            console.error("Gagal menyimpan room ke Firestore:", err);
-            if (typeof showToast === "function") {
-                showToast("Error Cloud: Periksa Firestore Rules atau ukuran file slide.");
-            }
-            return false;
-        }
+        const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
+        await setDoc(ref, payload, { merge: true });
     } else {
         const existing = JSON.parse(localStorage.getItem(getLocalRoomKey(code)) || "{}");
         const merged = { ...existing, ...payload };
         localStorage.setItem(getLocalRoomKey(code), JSON.stringify(merged));
-        return true;
     }
 }
 
 async function getRoomState(code) {
-    await initFirebaseLive();
     if (useCloud && db) {
-        try {
-            const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
-            const snap = await getDoc(ref);
-            return snap.exists() ? snap.data() : null;
-        } catch (err) {
-            console.error("Gagal membaca room dari Firestore:", err);
-            if (typeof showToast === "function") {
-                showToast("Gagal terhubung ke server kelas (Firestore Rules).");
-            }
-            return null;
-        }
+        const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", code);
+        const snap = await getDoc(ref);
+        return {
+            exists: snap.exists(),
+            data: snap.exists() ? snap.data() : null
+        };
     } else {
         const raw = localStorage.getItem(getLocalRoomKey(code));
-        return raw ? JSON.parse(raw) : null;
+        const parsed = raw ? JSON.parse(raw) : null;
+        return {
+            exists: !!parsed,
+            data: parsed
+        };
     }
 }
 
@@ -190,50 +199,71 @@ async function startTeacherSession() {
     }
     errEl?.classList.add("hidden");
 
+    const origBtnHtml = btnStart?.innerHTML;
     if (btnStart) {
         btnStart.disabled = true;
         btnStart.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating Room...`;
     }
 
-    role = "teacher";
-    roomCode = generateRoomCode();
-    slides = getDefaultSlides();
-    currentSlideIndex = 0;
-    annotationsBySlide = {};
+    try {
+        const cloudOk = await ensureCloudReady();
+        if (!cloudOk && lastCloudError) {
+            console.warn("Creating room in local-only fallback mode because Firebase failed:", lastCloudError);
+            if (typeof showToast === "function") {
+                showToast(formatCloudErrorMessage(lastCloudError, "Mode lokal aktif: siswa di perangkat lain tidak dapat terhubung."));
+            }
+        }
 
-    const saved = await saveRoomState(roomCode, {
-        active: true,
-        slides: slides,
-        currentSlideIndex: 0,
-        annotations: JSON.stringify(annotationsBySlide),
-        requests: {},
-        handRaises: []
-    });
+        const newRoomCode = generateRoomCode();
+        const initialSlides = getDefaultSlides();
+        const initialAnnotations = {};
 
-    if (btnStart) {
-        btnStart.disabled = false;
-        btnStart.innerHTML = `<i class="fa-solid fa-plus"></i> Create New Room`;
+        await saveRoomState(newRoomCode, {
+            active: true,
+            createdBy: auth?.currentUser?.uid || "local-teacher",
+            slides: initialSlides,
+            currentSlideIndex: 0,
+            annotations: JSON.stringify(initialAnnotations),
+            requests: {},
+            handRaises: []
+        });
+
+        role = "teacher";
+        roomCode = newRoomCode;
+        slides = initialSlides;
+        currentSlideIndex = 0;
+        annotationsBySlide = initialAnnotations;
+
+        // Tampilkan Badge Room di Top Navbar
+        const badge = document.getElementById("navRoomBadge");
+        const codeDisp = document.getElementById("displayRoomCode");
+        if (badge && codeDisp) {
+            codeDisp.textContent = roomCode;
+            badge.classList.remove("hidden");
+            badge.classList.add("inline-flex");
+        }
+
+        document.getElementById("landingView")?.classList.add("hidden");
+        const tv = document.getElementById("teacherView");
+        tv?.classList.remove("hidden");
+        tv?.classList.add("flex");
+
+        renderTeacherSlide();
+        listenTeacherRoomEvents();
+        if (typeof showToast === "function") {
+            showToast(useCloud ? `Room ${roomCode} berhasil dibuat!` : `Room ${roomCode} dibuat (Mode Lokal).`);
+        }
+    } catch (err) {
+        console.error("Failed to create teacher room:", err);
+        const msg = formatCloudErrorMessage(err, "Gagal membuat room di Firebase. Periksa koneksi & Firestore Rules.");
+        if (typeof showToast === "function") showToast(msg);
+        else alert(msg);
+    } finally {
+        if (btnStart) {
+            btnStart.disabled = false;
+            btnStart.innerHTML = origBtnHtml;
+        }
     }
-
-    if (!saved) return;
-
-    // Tampilkan Badge Room di Top Navbar
-    const badge = document.getElementById("navRoomBadge");
-    const codeDisp = document.getElementById("displayRoomCode");
-    if (badge && codeDisp) {
-        codeDisp.textContent = roomCode;
-        badge.classList.remove("hidden");
-        badge.classList.add("inline-flex");
-    }
-
-    document.getElementById("landingView")?.classList.add("hidden");
-    const tv = document.getElementById("teacherView");
-    tv?.classList.remove("hidden");
-    tv?.classList.add("flex");
-
-    renderTeacherSlide();
-    listenTeacherRoomEvents();
-    if (typeof showToast === "function") showToast(`Room ${roomCode} berhasil dibuat!`);
 }
 
 window.copyRoomCode = function () {
@@ -251,6 +281,8 @@ function listenTeacherRoomEvents() {
             const reqs = [];
             snap.forEach(d => reqs.push({ id: d.id, ...d.data() }));
             renderWaitingRoom(reqs.filter(r => r.status === "pending"));
+        }, (err) => {
+            console.error("Error listening to join requests:", err);
         });
 
         const handCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "handRaises");
@@ -258,6 +290,8 @@ function listenTeacherRoomEvents() {
             const hands = [];
             snap.forEach(d => hands.push({ id: d.id, ...d.data() }));
             renderHandRaises(hands);
+        }, (err) => {
+            console.error("Error listening to hand raises:", err);
         });
     } else {
         window.addEventListener("storage", (e) => {
@@ -318,36 +352,54 @@ function renderWaitingRoom(pendingList) {
 
 async function approveStudent(stId, isApproved) {
     const status = isApproved ? "approved" : "rejected";
-    if (useCloud && db) {
-        const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "requests", stId);
-        await updateDoc(ref, { status });
-    } else {
-        const data = await getRoomState(roomCode);
-        if (data && data.requests && data.requests[stId]) {
-            data.requests[stId].status = status;
-            await saveRoomState(roomCode, data);
-            const pending = Object.entries(data.requests).map(([id, v]) => ({ id, ...v })).filter(r => r.status === "pending");
-            renderWaitingRoom(pending);
+    try {
+        if (useCloud && db) {
+            const ref = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "requests", stId);
+            await updateDoc(ref, { status });
+        } else {
+            const { data } = await getRoomState(roomCode);
+            if (data && data.requests && data.requests[stId]) {
+                data.requests[stId].status = status;
+                await saveRoomState(roomCode, data);
+                const pending = Object.entries(data.requests).map(([id, v]) => ({ id, ...v })).filter(r => r.status === "pending");
+                renderWaitingRoom(pending);
+            }
+        }
+    } catch (err) {
+        console.error("Failed to update student approval status:", err);
+        if (typeof showToast === "function") {
+            showToast(formatCloudErrorMessage(err, "Gagal memperbarui status siswa."));
         }
     }
 }
 window._liveApproveStudent = approveStudent;
 
 async function acceptAllStudents() {
-    if (useCloud && db) {
-        const reqCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "requests");
-        const snap = await getDocs(reqCol);
-        snap.forEach(async (d) => {
-            if (d.data().status === "pending") await updateDoc(d.ref, { status: "approved" });
-        });
-    } else {
-        const data = await getRoomState(roomCode);
-        if (data && data.requests) {
-            Object.keys(data.requests).forEach(k => {
-                if (data.requests[k].status === "pending") data.requests[k].status = "approved";
+    try {
+        if (useCloud && db) {
+            const reqCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "requests");
+            const snap = await getDocs(reqCol);
+            const updates = [];
+            snap.forEach((d) => {
+                if (d.data().status === "pending") {
+                    updates.push(updateDoc(d.ref, { status: "approved" }));
+                }
             });
-            await saveRoomState(roomCode, data);
-            renderWaitingRoom([]);
+            await Promise.all(updates);
+        } else {
+            const { data } = await getRoomState(roomCode);
+            if (data && data.requests) {
+                Object.keys(data.requests).forEach(k => {
+                    if (data.requests[k].status === "pending") data.requests[k].status = "approved";
+                });
+                await saveRoomState(roomCode, data);
+                renderWaitingRoom([]);
+            }
+        }
+    } catch (err) {
+        console.error("Failed to accept all students:", err);
+        if (typeof showToast === "function") {
+            showToast(formatCloudErrorMessage(err, "Gagal menerima semua siswa."));
         }
     }
 }
@@ -375,19 +427,25 @@ function renderHandRaises(hands) {
     listEl.innerHTML = hands.map(h => `
         <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
             <span class="font-bold text-xs text-amber-950 truncate"><i class="fa-solid fa-hand text-amber-500 mr-1.5"></i>${escapeHtml(h.name)}</span>
-            <span class="text-[10px] text-stone-500">${h.time || "Just now"}</span>
+            <span class="text-[10px] text-stone-500">${escapeHtml(h.time || "Just now")}</span>
         </div>
     `).join("");
 }
 
 async function clearHandRaises() {
-    if (useCloud && db) {
-        const handCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "handRaises");
-        const snap = await getDocs(handCol);
-        snap.forEach(async (d) => await deleteDoc(d.ref));
-    } else {
-        await saveRoomState(roomCode, { handRaises: [] });
-        renderHandRaises([]);
+    try {
+        if (useCloud && db) {
+            const handCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "handRaises");
+            const snap = await getDocs(handCol);
+            const deletions = [];
+            snap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+            await Promise.all(deletions);
+        } else {
+            await saveRoomState(roomCode, { handRaises: [] });
+            renderHandRaises([]);
+        }
+    } catch (err) {
+        console.error("Failed to clear hand raises:", err);
     }
 }
 
@@ -402,73 +460,126 @@ async function requestJoinStudent() {
         return;
     }
 
+    const origBtnHtml = btnJoin?.innerHTML;
     if (btnJoin) {
         btnJoin.disabled = true;
         btnJoin.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Checking Room...`;
     }
 
-    const roomData = await getRoomState(codeInput);
+    try {
+        const cloudOk = await ensureCloudReady();
+        if (!cloudOk && lastCloudError) {
+            const msg = formatCloudErrorMessage(lastCloudError, "Gagal terhubung ke server kelas (Firebase Auth error).");
+            if (typeof showToast === "function") showToast(msg);
+            else alert(msg);
+            return;
+        }
 
-    if (btnJoin) {
-        btnJoin.disabled = false;
-        btnJoin.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Request to Join`;
-    }
+        const { exists, data: roomData } = await getRoomState(codeInput);
+        if (!exists || !roomData) {
+            if (typeof showToast === "function") showToast(`Room "${codeInput}" tidak ditemukan. Periksa kembali kode dari pengajar.`);
+            return;
+        }
+        if (!roomData.active) {
+            if (typeof showToast === "function") showToast(`Sesi pada room "${codeInput}" sudah berakhir.`);
+            return;
+        }
 
-    if (!roomData || !roomData.active) {
-        if (typeof showToast === "function") showToast("Room tidak ditemukan atau kelas sudah berakhir.");
-        return;
-    }
+        const newStudentId = "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
 
-    role = "student";
-    roomCode = codeInput;
-    studentName = nameInput;
-    studentId = "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        if (useCloud && db) {
+            const reqRef = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", codeInput, "requests", newStudentId);
+            await setDoc(reqRef, {
+                uid: auth?.currentUser?.uid || null,
+                name: nameInput,
+                status: "pending",
+                requestedAt: Date.now()
+            });
 
-    document.getElementById("landingView")?.classList.add("hidden");
-    const waitView = document.getElementById("studentWaitingView");
-    waitView?.classList.remove("hidden");
-    waitView?.classList.add("flex");
-    document.getElementById("waitingStudentNameDisplay").textContent = studentName;
-    document.getElementById("waitingRoomCodeDisplay").textContent = roomCode;
+            role = "student";
+            roomCode = codeInput;
+            studentName = nameInput;
+            studentId = newStudentId;
 
-    if (useCloud && db) {
-        const reqRef = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "requests", studentId);
-        await setDoc(reqRef, { name: studentName, status: "pending", requestedAt: Date.now() });
+            document.getElementById("landingView")?.classList.add("hidden");
+            const waitView = document.getElementById("studentWaitingView");
+            waitView?.classList.remove("hidden");
+            waitView?.classList.add("flex");
+            document.getElementById("waitingStudentNameDisplay").textContent = studentName;
+            document.getElementById("waitingRoomCodeDisplay").textContent = roomCode;
 
-        unsubMyJoin = onSnapshot(reqRef, (snap) => {
-            if (!snap.exists()) return;
-            const status = snap.data().status;
-            if (status === "approved") enterStudentClassroom();
-            else if (status === "rejected") {
-                if (typeof showToast === "function") showToast("Permintaan bergabung ditolak oleh pengajar.");
-                cancelStudentJoin();
-            }
-        });
-    } else {
-        roomData.requests = roomData.requests || {};
-        roomData.requests[studentId] = { name: studentName, status: "pending", requestedAt: Date.now() };
-        await saveRoomState(roomCode, roomData);
+            unsubMyJoin = onSnapshot(reqRef, (snap) => {
+                if (!snap.exists()) {
+                    if (typeof showToast === "function") showToast("Permintaan bergabung dihapus atau sesi berakhir.");
+                    cancelStudentJoin();
+                    return;
+                }
+                const status = snap.data().status;
+                if (status === "approved") enterStudentClassroom();
+                else if (status === "rejected") {
+                    if (typeof showToast === "function") showToast("Permintaan bergabung ditolak oleh pengajar.");
+                    cancelStudentJoin();
+                }
+            }, (err) => {
+                console.error("Error watching student join approval:", err);
+                if (typeof showToast === "function") {
+                    showToast(formatCloudErrorMessage(err, "Koneksi ke ruang tunggu terputus."));
+                }
+            });
+        } else {
+            roomData.requests = roomData.requests || {};
+            roomData.requests[newStudentId] = { name: nameInput, status: "pending", requestedAt: Date.now() };
+            await saveRoomState(codeInput, roomData);
 
-        window.addEventListener("storage", (e) => {
-            if (e.key === getLocalRoomKey(roomCode) && e.newValue) {
-                const updated = JSON.parse(e.newValue);
-                const myReq = updated.requests?.[studentId];
-                if (myReq?.status === "approved") enterStudentClassroom();
-                else if (myReq?.status === "rejected") cancelStudentJoin();
-            }
-        });
+            role = "student";
+            roomCode = codeInput;
+            studentName = nameInput;
+            studentId = newStudentId;
+
+            document.getElementById("landingView")?.classList.add("hidden");
+            const waitView = document.getElementById("studentWaitingView");
+            waitView?.classList.remove("hidden");
+            waitView?.classList.add("flex");
+            document.getElementById("waitingStudentNameDisplay").textContent = studentName;
+            document.getElementById("waitingRoomCodeDisplay").textContent = roomCode;
+
+            window.addEventListener("storage", (e) => {
+                if (e.key === getLocalRoomKey(roomCode) && e.newValue) {
+                    const updated = JSON.parse(e.newValue);
+                    const myReq = updated.requests?.[studentId];
+                    if (myReq?.status === "approved") enterStudentClassroom();
+                    else if (myReq?.status === "rejected") cancelStudentJoin();
+                }
+            });
+        }
+    } catch (err) {
+        console.error("Student join request failed:", err);
+        const msg = formatCloudErrorMessage(err, "Gagal mengirim permintaan bergabung ke room.");
+        if (typeof showToast === "function") showToast(msg);
+        else alert(msg);
+    } finally {
+        if (btnJoin) {
+            btnJoin.disabled = false;
+            btnJoin.innerHTML = origBtnHtml;
+        }
     }
 }
 
 function cancelStudentJoin() {
-    if (unsubMyJoin) unsubMyJoin();
+    if (unsubMyJoin) {
+        unsubMyJoin();
+        unsubMyJoin = null;
+    }
     document.getElementById("studentWaitingView")?.classList.add("hidden");
     document.getElementById("studentWaitingView")?.classList.remove("flex");
     document.getElementById("landingView")?.classList.remove("hidden");
 }
 
 async function enterStudentClassroom() {
-    if (unsubMyJoin) unsubMyJoin();
+    if (unsubMyJoin) {
+        unsubMyJoin();
+        unsubMyJoin = null;
+    }
     document.getElementById("studentWaitingView")?.classList.add("hidden");
     document.getElementById("studentWaitingView")?.classList.remove("flex");
 
@@ -484,8 +595,12 @@ async function enterStudentClassroom() {
         badge.classList.add("inline-flex");
     }
 
-    const initialData = await getRoomState(roomCode);
-    if (initialData) applyStudentRoomSync(initialData);
+    try {
+        const { exists, data: initialData } = await getRoomState(roomCode);
+        if (exists && initialData) applyStudentRoomSync(initialData);
+    } catch (err) {
+        console.error("Failed to fetch initial room slides:", err);
+    }
 
     if (useCloud && db) {
         const roomRef = doc(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode);
@@ -496,6 +611,8 @@ async function enterStudentClassroom() {
                 return;
             }
             applyStudentRoomSync(snap.data());
+        }, (err) => {
+            console.error("Error syncing room slides for student:", err);
         });
     } else {
         window.addEventListener("storage", (e) => {
@@ -525,18 +642,30 @@ function applyStudentRoomSync(data) {
 async function studentRaiseHand() {
     if (!roomCode || !studentName) return;
     const timeStr = new Date().toTimeString().slice(0, 5);
-    if (useCloud && db) {
-        const handCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "handRaises");
-        await addDoc(handCol, { studentId, name: studentName, time: timeStr });
-    } else {
-        const data = await getRoomState(roomCode);
-        if (data) {
-            data.handRaises = data.handRaises || [];
-            data.handRaises.push({ studentId, name: studentName, time: timeStr });
-            await saveRoomState(roomCode, data);
+    try {
+        if (useCloud && db) {
+            const handCol = collection(db, "artifacts", APP_ID, "public", "data", "live_rooms", roomCode, "handRaises");
+            await addDoc(handCol, {
+                uid: auth?.currentUser?.uid || null,
+                studentId,
+                name: studentName,
+                time: timeStr
+            });
+        } else {
+            const { data } = await getRoomState(roomCode);
+            if (data) {
+                data.handRaises = data.handRaises || [];
+                data.handRaises.push({ studentId, name: studentName, time: timeStr });
+                await saveRoomState(roomCode, data);
+            }
+        }
+        if (typeof showToast === "function") showToast("Hand raised! Pengajar telah diberi notifikasi.");
+    } catch (err) {
+        console.error("Failed to raise hand:", err);
+        if (typeof showToast === "function") {
+            showToast(formatCloudErrorMessage(err, "Gagal mengirim notifikasi angkat tangan."));
         }
     }
-    if (typeof showToast === "function") showToast("Hand raised! Pengajar telah diberi notifikasi.");
 }
 
 // --- SLIDE RENDERING (TEACHER & STUDENT) ---
@@ -578,11 +707,18 @@ function renderStudentSlide() {
 async function syncTeacherSlidesToRoom() {
     renderTeacherSlide();
     if (role === "teacher" && roomCode) {
-        await saveRoomState(roomCode, {
-            slides: slides,
-            currentSlideIndex: currentSlideIndex,
-            annotations: JSON.stringify(annotationsBySlide)
-        });
+        try {
+            await saveRoomState(roomCode, {
+                slides: slides,
+                currentSlideIndex: currentSlideIndex,
+                annotations: JSON.stringify(annotationsBySlide)
+            });
+        } catch (err) {
+            console.error("Failed to sync slides:", err);
+            if (typeof showToast === "function") {
+                showToast(formatCloudErrorMessage(err, "Gagal menyinkronkan slide ke siswa."));
+            }
+        }
     }
 }
 
@@ -601,7 +737,7 @@ async function handleSlideUpload(event) {
             const pdfSlides = await convertPdfToImageSlides(file);
             newSlides.push(...pdfSlides);
         } else if (file.type.startsWith("image/")) {
-            const dataUrl = await compressImageFile(file);
+            const dataUrl = await readFileAsDataURL(file);
             newSlides.push({ type: "image", caption: file.name, content: dataUrl });
         } else if (file.name.endsWith(".html") || file.name.endsWith(".htm") || file.type === "text/html") {
             const htmlText = await file.text();
@@ -613,7 +749,7 @@ async function handleSlideUpload(event) {
         slides = newSlides;
         currentSlideIndex = 0;
         annotationsBySlide = {};
-        const ok = await syncTeacherSlidesToRoom();
+        await syncTeacherSlidesToRoom();
         if (typeof showToast === "function") showToast(`${newSlides.length} slide berhasil dimuat!`);
     }
 
@@ -621,23 +757,10 @@ async function handleSlideUpload(event) {
     event.target.value = "";
 }
 
-function compressImageFile(file, maxWidth = 1280, quality = 0.72) {
+function readFileAsDataURL(file) {
     return new Promise((resolve) => {
         const reader = new FileReader();
-        reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-                const scale = Math.min(1, maxWidth / img.width);
-                const canvas = document.createElement("canvas");
-                canvas.width = Math.round(img.width * scale);
-                canvas.height = Math.round(img.height * scale);
-                const ctx = canvas.getContext("2d");
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL("image/jpeg", quality));
-            };
-            img.onerror = () => resolve(reader.result);
-            img.src = reader.result;
-        };
+        reader.onload = () => resolve(reader.result);
         reader.readAsDataURL(file);
     });
 }
@@ -654,7 +777,7 @@ async function convertPdfToImageSlides(file) {
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 1.25 });
+        const viewport = page.getViewport({ scale: 1.5 });
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         canvas.width = viewport.width;
@@ -663,7 +786,7 @@ async function convertPdfToImageSlides(file) {
         result.push({
             type: "image",
             caption: `${file.name} (Hal. ${pageNum}/${pdf.numPages})`,
-            content: canvas.toDataURL("image/jpeg", 0.65)
+            content: canvas.toDataURL("image/jpeg", 0.72)
         });
     }
     return result;
@@ -875,18 +998,18 @@ function toggleStageFullscreen(stageId, isStudent = false) {
 }
 
 function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, char => ({
-        "&": "\x26amp;",
-        "<": "\x26lt;",
-        ">": "\x26gt;",
-        '"': "\x26quot;",
-        "'": "\x26#039;"
-    })[char]);
+    return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&",
+        "<": "<",
+        ">": ">",
+        '"': """,
+        "'": "'"
+    }[m]));
 }
 
 // --- BIND ALL EVENT LISTENERS ---
 document.addEventListener("DOMContentLoaded", async () => {
-    initFirebaseLive();
+    await initFirebaseLive();
     setupAnnotationCanvas();
 
     // Role Selection
@@ -923,7 +1046,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btnEndClass")?.addEventListener("click", async () => {
         if (!confirm("Akhiri sesi Live Class untuk semua siswa?")) return;
         if (roomCode) {
-            await saveRoomState(roomCode, { active: false });
+            try {
+                await saveRoomState(roomCode, { active: false });
+            } catch (err) {
+                console.error("Error ending class:", err);
+            }
             if (!useCloud) localStorage.removeItem(getLocalRoomKey(roomCode));
         }
         window.location.reload();
