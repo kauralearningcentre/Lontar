@@ -566,28 +566,42 @@ function renderVocabList() {
 function initRoleplayPage() {
     const el = document.getElementById('roleplay-container');
     if (!el) return;
+
     el.innerHTML = roleplayChallenges.map(rp => `
-        <div class="resort-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <div>
-                <span class="text-[11px] font-bold uppercase text-resort-gold">${rp.tag}</span>
-                <h3 class="font-serif font-bold text-lg text-resort-charcoal mt-1">${rp.title}</h3>
-                <p class="text-xs sm:text-sm text-stone-600 mt-1">${rp.desc}</p>
-            </div>
-            <div class="space-y-2.5 pt-2 border-t border-stone-100">
-                ${rp.dialogue.map(line => `
-                    <div class="p-3 rounded-2xl ${line.role === 'Staff' ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-resort-sand border border-stone-200'}">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-extrabold uppercase ${line.role === 'Staff' ? 'text-resort-emerald' : 'text-amber-800'}">${line.role}</span>
-                            <button onclick="speakText('${line.en.replace(/'/g, "\'")}', 0.92, '${line.speakerGender || (line.role === 'Staff' ? 'female' : 'male')}')" class="text-xs text-resort-emerald hover:underline font-bold">
-                                <i class="fa-solid fa-volume-high"></i> Putar
-                            </button>
+        <details class="resort-card rounded-3xl overflow-hidden group">
+            <summary class="cursor-pointer list-none p-5 sm:p-6 flex items-center justify-between gap-3">
+                <span class="font-serif font-bold text-lg text-resort-charcoal">
+                    ${rp.title}
+                </span>
+                <i class="fa-solid fa-chevron-down text-resort-emerald transition-transform group-open:rotate-180"></i>
+            </summary>
+
+            <div class="px-5 pb-5 sm:px-6 sm:pb-6 space-y-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-resort-gold">${rp.tag}</span>
+                    <p class="text-xs sm:text-sm text-stone-600 mt-1">${rp.desc}</p>
+                </div>
+
+                <div class="space-y-2.5 pt-3 border-t border-stone-100">
+                    ${rp.dialogue.map(line => `
+                        <div class="p-3 rounded-2xl ${line.role === 'Staff' ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-resort-sand border border-stone-200'}">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[10px] font-extrabold uppercase ${line.role === 'Staff' ? 'text-resort-emerald' : 'text-amber-800'}">${line.role}</span>
+                                <button
+                                    type="button"
+                                    onclick="speakText('${line.en.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', 0.92, '${line.speakerGender || (line.role === 'Staff' ? 'female' : 'male')}')"
+                                    class="text-xs text-resort-emerald font-bold"
+                                >
+                                    <i class="fa-solid fa-volume-high"></i> Putar
+                                </button>
+                            </div>
+                            <p class="font-bold text-xs sm:text-sm text-resort-charcoal">${line.en}</p>
+                            <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">${line.id}</p>
                         </div>
-                        <p class="font-bold text-xs sm:text-sm text-resort-charcoal">${line.en}</p>
-                        <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">${line.id}</p>
-                    </div>
-                `).join('')}
+                    `).join('')}
+                </div>
             </div>
-        </div>
+        </details>
     `).join('');
 }
 
