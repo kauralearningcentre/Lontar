@@ -9,13 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <script>
-    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui','sans-serif'], serif: ['Plus Jakarta Sans','Inter','sans-serif'] }, colors: { resort: { sand:'#FAF7F2', emerald:'#064E3B', gold:'#D97706', charcoal:'#1C1917' } } } } };
-  </script>
   <style>
-    .btn-pill { touch-action: manipulation; transition: transform .14s ease, background .15s ease; }
-    .btn-pill:active { transform: scale(.95); }
     .jumble-letter { width: 40px; height: 44px; }
     .word-gap { width: 18px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: #a8a29e; font-weight: 800; }
     @media (max-width: 480px) { .jumble-letter { width: 32px; height: 38px; } .word-gap { width: 14px; height: 38px; } }
@@ -29,74 +23,41 @@
         <div class="w-full max-w-lg space-y-5">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-resort-gold">Mini-Game • Kosakata</span>
           <h1 class="font-serif font-bold text-2xl sm:text-3xl">Pilih Mode Permainan</h1>
-          <p class="text-sm text-stone-600">Soal diambil dari Word Bank.</p>
+          <p class="text-sm text-stone-600">Soal diambil dari data khusus Word Jumble.</p>
           <div class="grid sm:grid-cols-2 gap-3 text-left">
-            <button onclick="selectMode('survival')" class="btn-pill p-5 rounded-2xl border-2 border-stone-200 hover:border-rose-400 bg-white space-y-2"><b class="text-rose-700">Survival Mode</b><p class="text-xs text-stone-600">3 nyawa, batas waktu, skor dan best score.</p></button>
-            <button onclick="selectMode('free')" class="btn-pill p-5 rounded-2xl border-2 border-stone-200 hover:border-amber-400 bg-white space-y-2"><b class="text-amber-700">Free Mode</b><p class="text-xs text-stone-600">Tanpa nyawa, waktu, atau pencatatan skor.</p></button>
+            <button onclick="selectJumbleMode('survival')" class="btn-pill p-5 rounded-2xl border-2 border-stone-200 hover:border-rose-400 bg-white space-y-2"><b class="text-rose-700">Survival Mode</b><p class="text-xs text-stone-600">3 nyawa, batas waktu, skor dan best score.</p></button>
+            <button onclick="selectJumbleMode('free')" class="btn-pill p-5 rounded-2xl border-2 border-stone-200 hover:border-amber-400 bg-white space-y-2"><b class="text-amber-700">Free Mode</b><p class="text-xs text-stone-600">Tanpa nyawa, waktu, atau pencatatan skor.</p></button>
           </div>
         </div>
       </div>
       <div id="game-over" class="hidden absolute inset-0 z-20 bg-white/95 backdrop-blur-md flex items-center justify-center p-5 text-center">
-        <div class="space-y-4"><i class="fa-solid fa-heart-crack text-4xl text-rose-500"></i><h2 class="font-serif font-bold text-3xl">Permainan Selesai</h2><p>Skor: <b id="final-score">0</b> • Best: <b id="final-best">0</b></p><div class="flex justify-center gap-2"><button onclick="startRun()" class="btn-pill px-5 py-3 rounded-full bg-resort-emerald text-white font-bold text-sm">Main Lagi</button><button onclick="showMode()" class="btn-pill px-5 py-3 rounded-full border border-stone-300 font-bold text-sm">Ganti Mode</button></div></div>
+        <div class="space-y-4"><i class="fa-solid fa-heart-crack text-4xl text-rose-500"></i><h2 class="font-serif font-bold text-3xl">Permainan Selesai</h2><p>Skor: <b id="final-score">0</b> • Best: <b id="final-best">0</b></p><div class="flex justify-center gap-2"><button onclick="startJumbleRun()" class="btn-pill px-5 py-3 rounded-full bg-resort-emerald text-white font-bold text-sm">Main Lagi</button><button onclick="showJumbleMode()" class="btn-pill px-5 py-3 rounded-full border border-stone-300 font-bold text-sm">Ganti Mode</button></div></div>
       </div>
       <header class="flex items-center justify-between gap-3 pb-4 border-b border-stone-200">
         <div><span class="text-[10px] font-bold uppercase text-resort-gold">Mini-Game</span><h1 class="font-serif font-bold text-2xl">Word Jumble</h1></div>
-        <div class="flex items-center gap-2"><span id="lives" class="text-rose-500 text-sm"></span><button onclick="showMode()" class="btn-pill px-3 py-2 rounded-full bg-stone-100 border border-stone-300 text-xs font-bold"><i class="fa-solid fa-sliders"></i> Mode</button></div>
+        <div class="flex items-center gap-2"><span id="lives" class="text-rose-500 text-sm"></span><button onclick="showJumbleMode()" class="btn-pill px-3 py-2 rounded-full bg-stone-100 border border-stone-300 text-xs font-bold"><i class="fa-solid fa-sliders"></i> Mode</button></div>
       </header>
       <div class="grid grid-cols-2 gap-2 mt-4">
-        <select id="module-filter" onchange="resetQueues(); nextWord()" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold"><option value="all">Semua Kategori</option><option value="hosp">Hospitality</option><option value="gen">General</option></select>
-        <select id="level-filter" onchange="resetQueues(); nextWord()" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold"><option value="progressive">Level: Bertahap</option><option value="1">Level 1 • Mudah</option><option value="2">Level 2 • Menengah</option><option value="3">Level 3 • Mahir</option></select>
+        <select id="module-filter" onchange="refreshJumbleAfterFilterChange()" aria-label="Filter kategori" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold"><option value="all">Semua Kategori</option><option value="hosp">Hospitality</option><option value="gen">General</option></select>
+        <select id="level-filter" onchange="refreshJumbleAfterFilterChange()" aria-label="Filter level" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold"><option value="progressive">Level: Bertahap</option><option value="1">Level 1 • Mudah</option><option value="2">Level 2 • Menengah</option><option value="3">Level 3 • Mahir</option></select>
       </div>
       <div class="grid grid-cols-4 gap-2 mt-3">
         <div data-survival class="bg-stone-100 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Skor</span><b id="score">0</b></div><div data-survival class="bg-amber-50 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Best</span><b id="best">0</b></div><div data-survival class="bg-orange-50 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Combo</span><b id="combo">0</b></div><div class="bg-emerald-50 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Selesai</span><b id="solved">0</b></div>
       </div>
       <div id="timer-wrap" class="hidden mt-3 h-8 px-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2"><i class="fa-solid fa-stopwatch text-rose-600 text-xs"></i><div class="flex-1 h-2 bg-rose-200 rounded-full overflow-hidden"><div id="timer-bar" class="h-full bg-rose-600" style="width:100%"></div></div><b id="timer-text" class="text-xs text-rose-700">30s</b></div>
-      <div class="mt-4 bg-resort-sand rounded-2xl border border-stone-200 p-4 text-center"><div class="flex justify-center gap-2 mb-2"><span id="track-badge" class="text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-emerald-100 text-resort-emerald"></span><span id="level-badge" class="text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-amber-100 text-amber-800"></span></div><p class="text-xs text-stone-500">Susun huruf bahasa Inggris untuk arti:</p><h2 id="clue" class="font-serif font-bold text-xl mt-1">Memuat kosakata...</h2><button onclick="speakWord()" class="btn-pill mt-3 px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high"></i> Dengar Kata</button></div>
+      <div class="mt-4 bg-resort-sand rounded-2xl border border-stone-200 p-4 text-center"><div class="flex justify-center gap-2 mb-2"><span id="track-badge" class="text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-emerald-100 text-resort-emerald"></span><span id="level-badge" class="text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-amber-100 text-amber-800"></span></div><p class="text-xs text-stone-500">Susun huruf bahasa Inggris untuk arti:</p><h2 id="clue" class="font-serif font-bold text-xl mt-1">Memuat kosakata...</h2><button onclick="speakJumbleWord()" class="btn-pill mt-3 px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high"></i> Dengar Kata</button></div>
       <div id="feedback" class="hidden mt-3 p-2 rounded-xl text-center text-xs font-bold"></div>
       <div id="slots" class="mt-4 min-h-[56px] p-3 border-2 border-dashed border-stone-300 rounded-2xl flex flex-wrap justify-center items-center gap-1.5 bg-stone-50"></div>
       <div id="letters" class="mt-3 min-h-[48px] flex flex-wrap justify-center gap-2"></div>
-      <div class="grid grid-cols-3 gap-2 mt-4"><button onclick="clearAnswer()" class="btn-pill py-3 rounded-full bg-stone-100 text-xs font-bold"><i class="fa-solid fa-eraser"></i> Hapus</button><button onclick="useHint()" id="hint-btn" class="btn-pill py-3 rounded-full bg-amber-100 text-amber-900 text-xs font-bold"><i class="fa-solid fa-lightbulb"></i> Bantuan (2)</button><button onclick="nextWord(true)" class="btn-pill py-3 rounded-full bg-resort-emerald text-white text-xs font-bold">Lewati <i class="fa-solid fa-forward"></i></button></div>
+      <div class="grid grid-cols-3 gap-2 mt-4"><button onclick="clearJumbleAnswer()" class="btn-pill py-3 rounded-full bg-stone-100 text-xs font-bold"><i class="fa-solid fa-eraser"></i> Hapus</button><button onclick="useJumbleHint()" id="hint-btn" class="btn-pill py-3 rounded-full bg-amber-100 text-amber-900 text-xs font-bold"><i class="fa-solid fa-lightbulb"></i> Bantuan (2)</button><button onclick="nextJumbleWord()" class="btn-pill py-3 rounded-full bg-resort-emerald text-white text-xs font-bold">Lewati <i class="fa-solid fa-forward"></i></button></div>
     </section>
   </main>
   <div id="app-modals"></div>
   <script src="js/layout.js"></script>
   <script src="js/data-modules.js"></script>
   <script src="js/vocab-normalizer.js"></script>
-  <script>
-    renderKauraLayout('Word Jumble', 'fa-gamepad');
-    const BEST_KEY='kaura_jumble_best_score';
-    let mode='survival', vocab=[], queues={1:[],2:[],3:[]}, current=null, currentLevel=1, target=[], answer=[], tiles=[], wordBreaks=[];
-    let solved=0, score=0, best=0, combo=0, lives=3, hints=2, locked=false, timer=null;
-    function buildVocabData(){
-      if(typeof modulesData==='undefined'){document.getElementById('clue').textContent='Data Word Bank belum tersedia.';return;}
-      vocab=modulesData.flatMap(module=>(module.wordBank||[]).flatMap(item=>{
-        if(!item?.en||!item?.id)return [];
-        const enParts=item.en.split('/').map(s=>s.trim()).filter(Boolean);
-        const idParts=item.id.split('/').map(s=>s.trim()).filter(Boolean);
-        return enParts.map((en,i)=>({word:en.replace(/\([^)]*\)/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim(),clue:idParts[i]||idParts[0]||item.id,track:module.track==='hosp'?'hosp':'gen'})).filter(v=>v.word.replace(/ /g,'').length>=4);
-      }));
-      resetQueues();
-    }
-    function shuffle(list){const copy=[...list];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
-    function levelForWord(word){const n=word.replace(/[^A-Z]/g,'').length;return n<=6?1:n<=8?2:3;}
-    function resetQueues(){const filter=document.getElementById('module-filter').value;const base=vocab.filter(v=>filter==='all'||v.track===filter);queues={1:[],2:[],3:[]};base.forEach(v=>queues[levelForWord(v.word)].push(v));Object.keys(queues).forEach(k=>queues[k]=shuffle(queues[k]));}
-    function difficulty(){const selected=document.getElementById('level-filter').value;if(selected!=='progressive')return Number(selected);return solved<5?1:solved<10?2:3;}
-    function selectMode(selected){mode=selected;document.getElementById('mode-modal').classList.add('hidden');document.querySelectorAll('[data-survival]').forEach(el=>el.classList.toggle('hidden',mode!=='survival'));startRun();}
-    function showMode(){clearInterval(timer);locked=true;document.getElementById('game-over').classList.add('hidden');document.getElementById('mode-modal').classList.remove('hidden');}
-    function startRun(){clearInterval(timer);solved=0;score=0;combo=0;lives=3;locked=false;best=mode==='survival'?(Number(localStorage.getItem(BEST_KEY))||0):0;document.getElementById('game-over').classList.add('hidden');document.getElementById('mode-modal').classList.add('hidden');document.getElementById('score').textContent=0;document.getElementById('best').textContent=best;document.getElementById('combo').textContent=0;document.getElementById('solved').textContent=0;resetQueues();nextWord();}
-    function renderLives(){document.getElementById('lives').innerHTML=mode==='survival'?Array.from({length:3},(_,i)=>`<i class="fa-${i<lives?'solid':'regular'} fa-heart"></i>`).join(' '):'';}
-    function nextWord(){clearInterval(timer);renderLives();if(mode==='survival'&&lives<=0)return;if(!vocab.length)buildVocabData();currentLevel=difficulty();if(!queues[currentLevel].length)resetQueues();if(!queues[currentLevel].length){document.getElementById('clue').textContent='Tidak ada kata untuk filter ini.';return;}current=queues[currentLevel].pop();const parts=current.word.split(/\s+/).filter(Boolean);target=parts.join('').split('');wordBreaks=[];let offset=0;parts.forEach((part,index)=>{offset+=part.length;if(index<parts.length-1)wordBreaks.push(offset);});answer=new Array(target.length).fill(null);const decoys=currentLevel===2?2:currentLevel===3?4:0;const pool='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(c=>!target.includes(c));tiles=shuffle([...target,...Array.from({length:decoys},()=>pool[Math.floor(Math.random()*pool.length)])].map((char,id)=>({char,id,used:false})));hints=mode==='survival'&&currentLevel>1?1:2;locked=false;document.getElementById('hint-btn').disabled=false;document.getElementById('hint-btn').innerHTML=`<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;document.getElementById('track-badge').textContent=current.track==='hosp'?'Hospitality':'General';document.getElementById('level-badge').textContent=currentLevel===1?'Level 1 • Mudah':currentLevel===2?'Level 2 • Menengah':'Level 3 • Mahir';document.getElementById('clue').textContent=current.clue;document.getElementById('feedback').classList.add('hidden');renderBoard();startTimer(currentLevel===2?30:currentLevel===3?25:0);}
-    function renderBoard(){const slots=document.getElementById('slots');slots.innerHTML=answer.map((tile,i)=>`${wordBreaks.includes(i)?'<span aria-hidden="true" class="word-gap">·</span>':''}${tile?`<button onclick="removeTile(${i})" class="btn-pill jumble-letter rounded-xl bg-resort-emerald text-white font-mono font-bold">${tile.char}</button>`:`<span class="jumble-letter rounded-xl border-2 border-stone-300 bg-white text-stone-300 flex items-center justify-center font-bold">_</span>`}`).join('');document.getElementById('letters').innerHTML=tiles.map((tile,i)=>tile.used?'<span class="jumble-letter"></span>':`<button onclick="pickTile(${i})" class="btn-pill jumble-letter rounded-xl bg-white border-2 border-stone-300 font-mono font-bold hover:border-amber-500">${tile.char}</button>`).join('');}
-    function pickTile(index){if(locked)return;const tile=tiles[index],empty=answer.findIndex(item=>item===null);if(!tile||tile.used||empty<0)return;tile.used=true;answer[empty]=tile;renderBoard();if(!answer.includes(null))checkAnswer();}
-    function removeTile(index){if(locked)return;const tile=answer[index];if(!tile)return;tile.used=false;answer[index]=null;renderBoard();}
-    function clearAnswer(){if(locked)return;answer.forEach(tile=>{if(tile)tile.used=false;});answer=new Array(target.length).fill(null);renderBoard();}
-    function useHint(){if(locked||hints<=0)return;const slot=answer.findIndex((tile,i)=>!tile||tile.char!==target[i]);if(slot<0)return;if(answer[slot])answer[slot].used=false;const tile=tiles.find(item=>!item.used&&item.char===target[slot]);if(tile){tile.used=true;answer[slot]=tile;hints--;}document.getElementById('hint-btn').innerHTML=`<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;document.getElementById('hint-btn').disabled=hints<=0;renderBoard();if(!answer.includes(null))checkAnswer();}
-    function checkAnswer(){const attempt=answer.map(tile=>tile.char).join(''),fb=document.getElementById('feedback');if(attempt===target.join('')){clearInterval(timer);locked=true;solved++;combo++;let points=0;if(mode==='survival'){points=(currentLevel===1?100:currentLevel===2?200:350)+combo*25;score+=points;if(score>best){best=score;localStorage.setItem(BEST_KEY,String(best));}}document.getElementById('score').textContent=score;document.getElementById('best').textContent=best;document.getElementById('combo').textContent=combo;document.getElementById('solved').textContent=solved;fb.className='mt-3 p-2 rounded-xl text-center text-xs font-bold bg-emerald-50 text-resort-emerald';fb.innerHTML=`Benar! <b>${current.word}</b>${mode==='survival'?` (+${points} poin)`:''}`;fb.classList.remove('hidden');speakText(current.word,.95);setTimeout(nextWord,1200);}else{fb.className='mt-3 p-2 rounded-xl text-center text-xs font-bold bg-rose-50 text-rose-700';fb.textContent='Belum tepat, susun hurufnya lagi.';fb.classList.remove('hidden');if(mode==='survival')loseLife();}}
-    function loseLife(){lives=Math.max(0,lives-1);combo=0;document.getElementById('combo').textContent=0;renderLives();if(lives<=0){locked=true;clearInterval(timer);document.getElementById('final-score').textContent=score;document.getElementById('final-best').textContent=best;setTimeout(()=>document.getElementById('game-over').classList.remove('hidden'),700);}}
-    function startTimer(seconds){const wrap=document.getElementById('timer-wrap');if(mode!=='survival'||!seconds){wrap.classList.add('hidden');return;}wrap.classList.remove('hidden');let remaining=seconds;document.getElementById('timer-text').textContent=remaining+'s';document.getElementById('timer-bar').style.width='100%';timer=setInterval(()=>{if(locked)return;remaining--;document.getElementById('timer-text').textContent=remaining+'s';document.getElementById('timer-bar').style.width=Math.max(0,remaining/seconds*100)+'%';if(remaining<=0){clearInterval(timer);loseLife();if(lives>0)nextWord();}},1000);}
-    function speakText(text,rate){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-US';utterance.rate=rate;window.speechSynthesis.speak(utterance);}
-    function speakWord(){if(current)speakText(current.word,.95);}
-    window.addEventListener('DOMContentLoaded',()=>{buildVocabData();best=Number(localStorage.getItem(BEST_KEY))||0;document.getElementById('best').textContent=best;renderLives();});
-  </script>
+  <script src="js/word-jumble-data.js"></script>
+  <script src="js/word-jumble.js"></script>
+  <script>renderKauraLayout('Word Jumble', 'fa-gamepad');</script>
 </body>
 </html>

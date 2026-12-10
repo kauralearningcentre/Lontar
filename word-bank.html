@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Word Bank & Kartu — Kaura Learning Centre</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='2'/%3E%3Cpath d='M15 20c7-3 13-2 17 1v25c-5-3-11-4-17-1zm34 0c-7-3-13-2-17 1v25c5-3 11-4 17-1z' fill='%23FCD34D'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -13,67 +13,33 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
-
-    <!-- HEADER & SIDE DRAWER MENU (OTOMATIS DARI js/layout.js) -->
     <div id="app-layout"></div>
-
-    <!-- KONTEN HALAMAN -->
     <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
         <section id="tab-vocab" class="tab-content">
             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-resort-gold">Daily Vocabulary</span>
-                    <h2 class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal mt-1">Word Bank & Kartu Hafalan</h2>
-                </div>
-                <div class="grid grid-cols-2 sm:inline-flex bg-stone-200/80 p-1 rounded-full">
-                    <button onclick="setVocabMode('flashcard')" class="px-4 py-2 rounded-full text-xs font-bold bg-resort-emerald text-white">Kartu Balik</button>
-                    <button onclick="setVocabMode('list')" class="px-4 py-2 rounded-full text-xs font-bold text-stone-700">Daftar Kamus</button>
-                </div>
+                <div><span class="text-xs font-bold uppercase tracking-widest text-resort-gold">Daily Vocabulary</span><h2 class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal mt-1">Word Bank & Kartu Hafalan</h2></div>
+                <div class="grid grid-cols-2 sm:inline-flex bg-stone-200/80 p-1 rounded-full"><button onclick="setVocabMode('flashcard')" class="px-4 py-2 rounded-full text-xs font-bold bg-resort-emerald text-white">Kartu Balik</button><button onclick="setVocabMode('list')" class="px-4 py-2 rounded-full text-xs font-bold text-stone-700">Daftar Kamus</button></div>
             </div>
             <div class="flex flex-col sm:flex-row gap-3 mb-6">
                 <select id="vocab-module-filter" onchange="filterVocab()" class="w-full sm:w-80 px-4 py-3 bg-white border border-stone-300 rounded-2xl font-bold text-sm"></select>
-                <div class="relative flex-1 hidden" id="vocab-search-wrapper">
-                    <input type="text" id="vocab-search" onkeyup="filterVocab()" placeholder="Cari kosakata..." class="w-full px-4 py-3 bg-white border border-stone-300 rounded-2xl text-sm">
-                </div>
+                <div class="relative flex-1 hidden" id="vocab-search-wrapper"><input type="text" id="vocab-search" onkeyup="filterVocab()" placeholder="Cari kosakata..." class="w-full px-4 py-3 bg-white border border-stone-300 rounded-2xl text-sm"></div>
             </div>
             <div id="vocab-flashcard-area" class="flex flex-col items-center py-2">
-                <div class="w-full max-w-lg perspective-1000 mb-5">
-                    <div id="flashcard-inner" onclick="flipFlashcard()" class="relative w-full h-72 transform-style-3d cursor-pointer">
-                        <div class="absolute inset-0 backface-hidden bg-white border border-stone-300 rounded-3xl p-6 flex flex-col items-center justify-between shadow-md">
-                            <span id="fc-mod-badge" class="text-[11px] font-bold uppercase text-resort-emerald bg-emerald-50 px-3 py-1 rounded-full">Module</span>
-                            <h3 id="fc-en" class="font-extrabold text-2xl sm:text-3xl text-resort-charcoal text-center">Hello</h3>
-                            <div class="grid grid-cols-2 gap-2 w-full max-w-xs" onclick="event.stopPropagation()">
-                                <button onclick="speakFlashcard(0.95)" class="btn-pill bg-resort-emerald text-white py-2 px-4 rounded-full font-bold text-xs">Normal</button>
-                                <button onclick="speakFlashcard(0.65)" class="btn-pill bg-amber-100 text-amber-950 py-2 px-4 rounded-full font-bold text-xs">🐢 Pelan</button>
-                            </div>
-                        </div>
-                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-resort-emerald text-white rounded-3xl p-6 flex flex-col items-center justify-center shadow-md text-center">
-                            <h3 id="fc-id" class="font-extrabold text-xl sm:text-2xl">Halo</h3>
-                            <p id="fc-en-sub" class="text-sm text-emerald-100 mt-2">Hello</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="flex items-center justify-between w-full max-w-xs gap-4">
-                    <button onclick="prevFlashcard()" class="w-11 h-11 rounded-full bg-white border border-stone-300 flex items-center justify-center"><i class="fa-solid fa-arrow-left"></i></button>
-                    <span id="fc-counter" class="font-bold text-sm">1 / 1</span>
-                    <button onclick="nextFlashcard()" class="w-11 h-11 rounded-full bg-resort-emerald text-white flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
-                </div>
+                <div class="w-full max-w-lg perspective-1000 mb-5"><div id="flashcard-inner" onclick="flipFlashcard()" class="relative w-full h-72 transform-style-3d cursor-pointer">
+                    <div class="absolute inset-0 backface-hidden bg-white border border-stone-300 rounded-3xl p-6 flex flex-col items-center justify-between shadow-md"><span id="fc-mod-badge" class="text-[11px] font-bold uppercase text-resort-emerald bg-emerald-50 px-3 py-1 rounded-full">Module</span><h3 id="fc-en" class="font-extrabold text-2xl sm:text-3xl text-resort-charcoal text-center">Hello</h3><div class="grid grid-cols-2 gap-2 w-full max-w-xs" onclick="event.stopPropagation()"><button onclick="speakFlashcard(0.95)" class="btn-pill bg-resort-emerald text-white py-2 px-4 rounded-full font-bold text-xs">Normal</button><button onclick="speakFlashcard(0.65)" class="btn-pill bg-amber-100 text-amber-950 py-2 px-4 rounded-full font-bold text-xs">🐢 Pelan</button></div></div>
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-resort-emerald text-white rounded-3xl p-6 flex flex-col items-center justify-center shadow-md text-center"><h3 id="fc-id" class="font-extrabold text-xl sm:text-2xl">Halo</h3><p id="fc-en-sub" class="text-sm text-emerald-100 mt-2">Hello</p></div>
+                </div></div>
+                <div class="flex items-center justify-between w-full max-w-xs gap-4"><button onclick="prevFlashcard()" class="w-11 h-11 rounded-full bg-white border border-stone-300 flex items-center justify-center"><i class="fa-solid fa-arrow-left"></i></button><span id="fc-counter" class="font-bold text-sm">1 / 1</span><button onclick="nextFlashcard()" class="w-11 h-11 rounded-full bg-resort-emerald text-white flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button></div>
             </div>
             <div id="vocab-list" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
         </section>
     </main>
-
-    <!-- MODAL KUIS & NOTIFIKASI GLOBAL -->
     <div id="app-modals"></div>
-
-    <!-- MODUL JAVASCRIPT TERPUSAT -->
     <script type="module" src="js/analytics.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/data-modules.js"></script>
+    <script src="js/vocab-normalizer.js"></script>
     <script src="js/app.js"></script>
-    <script>
-        renderKauraLayout("Word Bank", "fa-layer-group");
-        initVocabPage();
-    </script>
+    <script>renderKauraLayout("Word Bank", "fa-layer-group"); initVocabPage();</script>
 </body>
 </html>

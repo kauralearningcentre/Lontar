@@ -1,0 +1,299 @@
+(function () {
+    const BEST_KEY = 'kaura_jumble_best_score';
+    const MAX_LIVES = 3;
+    let mode = 'survival';
+    let vocab = Array.isArray(window.wordJumbleData) ? window.wordJumbleData : [];
+    let queues = { 1: [], 2: [], 3: [] };
+    let current = null;
+    let currentLevel = 1;
+    let target = [];
+    let answer = [];
+    let tiles = [];
+    let wordBreaks = [];
+    let solved = 0;
+    let score = 0;
+    let best = 0;
+    let combo = 0;
+    let lives = MAX_LIVES;
+    let hints = 2;
+    let locked = true;
+    let timerId = null;
+    let remainingSeconds = 0;
+    let maxSeconds = 0;
+
+    const byId = (id) => document.getElementById(id);
+    const shuffle = (items) => {
+        const result = [...items];
+        for (let i = result.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [result[i], result[j]] = [result[j], result[i]];
+        }
+        return result;
+    };
+
+    function levelForWord(word) {
+        const length = word.replace(/[^A-Z]/g, '').length;
+        return length <= 6 ? 1 : length <= 8 ? 2 : 3;
+    }
+
+    function resetQueues() {
+        const track = byId('module-filter').value;
+        queues = { 1: [], 2: [], 3: [] };
+        vocab.filter(item => track === 'all' || item.track === track)
+            .forEach(item => queues[levelForWord(item.word)].push(item));
+        Object.keys(queues).forEach(level => { queues[level] = shuffle(queues[level]); });
+    }
+
+    function difficulty() {
+        const selected = byId('level-filter').value;
+        if (selected !== 'progressive') return Number(selected);
+        return solved < 5 ? 1 : solved < 10 ? 2 : 3;
+    }
+
+    function renderLives() {
+        byId('lives').innerHTML = mode === 'survival'
+            ? Array.from({ length: MAX_LIVES }, (_, index) => `<i class="fa-${index < lives ? 'solid' : 'regular'} fa-heart"></i>`).join(' ')
+            : '';
+    }
+
+    function startRun() {
+        clearInterval(timerId);
+        solved = 0;
+        score = 0;
+        combo = 0;
+        lives = MAX_LIVES;
+        locked = false;
+        best = mode === 'survival' ? (Number(localStorage.getItem(BEST_KEY)) || 0) : 0;
+        byId('game-over').classList.add('hidden');
+        byId('mode-modal').classList.add('hidden');
+        byId('score').textContent = '0';
+        byId('best').textContent = String(best);
+        byId('combo').textContent = '0';
+        byId('solved').textContent = '0';
+        document.querySelectorAll('[data-survival]').forEach(el => el.classList.toggle('hidden', mode !== 'survival'));
+        resetQueues();
+        renderLives();
+        nextWord();
+    }
+
+    function selectMode(selectedMode) {
+        mode = selectedMode;
+        startRun();
+    }
+
+    function showMode() {
+        clearInterval(timerId);
+        locked = true;
+        byId('game-over').classList.add('hidden');
+        byId('mode-modal').classList.remove('hidden');
+    }
+
+    function nextWord() {
+        clearInterval(timerId);
+        if (mode === 'survival' && lives <= 0) return;
+        currentLevel = difficulty();
+        if (!queues[currentLevel].length) resetQueues();
+        if (!queues[currentLevel].length) {
+            locked = true;
+            byId('clue').textContent = 'Belum ada kosakata untuk filter ini.';
+            byId('slots').replaceChildren();
+            byId('letters').replaceChildren();
+            return;
+        }
+
+        current = queues[currentLevel].pop();
+        const words = current.word.split(/\s+/).filter(Boolean);
+        target = words.join('').split('');
+        wordBreaks = [];
+        let characterIndex = 0;
+        words.forEach((word, index) => {
+            characterIndex += word.length;
+            if (index < words.length - 1) wordBreaks.push(characterIndex);
+        });
+        answer = new Array(target.length).fill(null);
+
+        const decoyCount = currentLevel === 2 ? 2 : currentLevel === 3 ? 4 : 0;
+        const availableLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(char => !target.includes(char));
+        const decoys = Array.from({ length: decoyCount }, () => availableLetters[Math.floor(Math.random() * availableLetters.length)]);
+        tiles = shuffle([...target, ...decoys].map((char, id) => ({ char, id, used: false })));
+        hints = mode === 'survival' && currentLevel > 1 ? 1 : 2;
+        locked = false;
+
+        byId('hint-btn').disabled = false;
+        byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
+        byId('track-badge').textContent = current.track === 'hosp' ? 'Hospitality' : 'General';
+        byId('level-badge').textContent = ['','Level 1 • Mudah','Level 2 • Menengah','Level 3 • Mahir'][currentLevel];
+        byId('clue').textContent = current.clue;
+        byId('feedback').classList.add('hidden');
+        renderBoard();
+        startTimer(currentLevel === 2 ? 30 : currentLevel === 3 ? 25 : 0);
+    }
+
+    function renderBoard() {
+        byId('slots').innerHTML = answer.map((tile, index) => {
+            const gap = wordBreaks.includes(index)
+                ? '<span aria-hidden="true" class="word-gap">·</span>'
+                : '';
+            const slot = tile
+                ? `<button type="button" aria-label="Huruf ${tile.char}, ketuk untuk menghapus" onclick="removeJumbleTile(${index})" class="btn-pill jumble-letter rounded-xl bg-resort-emerald text-white font-mono font-bold">${tile.char}</button>`
+                : '<span class="jumble-letter rounded-xl border-2 border-stone-300 bg-white text-stone-300 flex items-center justify-center font-bold">_</span>';
+            return gap + slot;
+        }).join('');
+        byId('letters').innerHTML = tiles.map((tile, index) => tile.used
+            ? '<span aria-hidden="true" class="jumble-letter"></span>'
+            : `<button type="button" aria-label="Pilih huruf ${tile.char}" onclick="pickJumbleTile(${index})" class="btn-pill jumble-letter rounded-xl bg-white border-2 border-stone-300 font-mono font-bold hover:border-amber-500">${tile.char}</button>`
+        ).join('');
+    }
+
+    function pickTile(index) {
+        if (locked) return;
+        const tile = tiles[index];
+        const emptySlot = answer.findIndex(item => item === null);
+        if (!tile || tile.used || emptySlot < 0) return;
+        tile.used = true;
+        answer[emptySlot] = tile;
+        renderBoard();
+        if (!answer.includes(null)) checkAnswer();
+    }
+
+    function removeTile(index) {
+        if (locked || !answer[index]) return;
+        answer[index].used = false;
+        answer[index] = null;
+        byId('feedback').classList.add('hidden');
+        renderBoard();
+    }
+
+    function clearAnswer() {
+        if (locked) return;
+        answer.forEach(tile => { if (tile) tile.used = false; });
+        answer = new Array(target.length).fill(null);
+        byId('feedback').classList.add('hidden');
+        renderBoard();
+    }
+
+    function useHint() {
+        if (locked || hints <= 0) return;
+        const index = answer.findIndex((tile, slot) => !tile || tile.char !== target[slot]);
+        if (index < 0) return;
+        if (answer[index]) answer[index].used = false;
+        const correctTile = tiles.find(tile => !tile.used && tile.char === target[index]);
+        if (!correctTile) return;
+        correctTile.used = true;
+        answer[index] = correctTile;
+        hints--;
+        byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
+        byId('hint-btn').disabled = hints <= 0;
+        renderBoard();
+        if (!answer.includes(null)) checkAnswer();
+    }
+
+    function checkAnswer() {
+        if (locked) return;
+        const attempt = answer.map(tile => tile.char).join('');
+        const feedback = byId('feedback');
+        if (attempt === target.join('')) {
+            clearInterval(timerId);
+            locked = true;
+            solved++;
+            combo++;
+            let points = 0;
+            if (mode === 'survival') {
+                points = (currentLevel === 1 ? 100 : currentLevel === 2 ? 200 : 350) + combo * 25;
+                score += points;
+                if (score > best) {
+                    best = score;
+                    localStorage.setItem(BEST_KEY, String(best));
+                }
+            }
+            byId('score').textContent = String(score);
+            byId('best').textContent = String(best);
+            byId('combo').textContent = String(combo);
+            byId('solved').textContent = String(solved);
+            feedback.className = 'mt-3 p-2 rounded-xl text-center text-xs font-bold bg-emerald-50 text-resort-emerald';
+            feedback.textContent = `Benar! ${current.word}${mode === 'survival' ? ` (+${points} poin)` : ''}`;
+            feedback.classList.remove('hidden');
+            speakText(current.word, 0.95);
+            setTimeout(nextWord, 1200);
+            return;
+        }
+
+        feedback.className = 'mt-3 p-2 rounded-xl text-center text-xs font-bold bg-rose-50 text-rose-700';
+        feedback.textContent = 'Belum tepat, susun hurufnya lagi.';
+        feedback.classList.remove('hidden');
+        if (mode === 'survival') loseLife();
+    }
+
+    function loseLife() {
+        lives = Math.max(0, lives - 1);
+        combo = 0;
+        byId('combo').textContent = '0';
+        renderLives();
+        if (lives === 0) {
+            locked = true;
+            clearInterval(timerId);
+            byId('final-score').textContent = String(score);
+            byId('final-best').textContent = String(best);
+            setTimeout(() => byId('game-over').classList.remove('hidden'), 700);
+        }
+    }
+
+    function startTimer(seconds) {
+        const wrap = byId('timer-wrap');
+        clearInterval(timerId);
+        if (mode !== 'survival' || !seconds) {
+            wrap.classList.add('hidden');
+            return;
+        }
+        wrap.classList.remove('hidden');
+        maxSeconds = seconds;
+        remainingSeconds = seconds;
+        updateTimerUI();
+        timerId = setInterval(() => {
+            if (locked) return;
+            remainingSeconds--;
+            updateTimerUI();
+            if (remainingSeconds <= 0) {
+                clearInterval(timerId);
+                loseLife();
+                if (lives > 0) nextWord();
+            }
+        }, 1000);
+    }
+
+    function updateTimerUI() {
+        byId('timer-text').textContent = `${remainingSeconds}s`;
+        byId('timer-bar').style.width = `${Math.max(0, remainingSeconds / maxSeconds * 100)}%`;
+    }
+
+    function speakText(text, rate) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = rate;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function speakWord() { if (current) speakText(current.word, 0.95); }
+    function refreshAfterFilterChange() { resetQueues(); nextWord(); }
+
+    window.pickJumbleTile = pickTile;
+    window.removeJumbleTile = removeTile;
+    window.clearJumbleAnswer = clearAnswer;
+    window.useJumbleHint = useHint;
+    window.nextJumbleWord = nextWord;
+    window.selectJumbleMode = selectMode;
+    window.showJumbleMode = showMode;
+    window.startJumbleRun = startRun;
+    window.refreshJumbleAfterFilterChange = refreshAfterFilterChange;
+    window.speakJumbleWord = speakWord;
+    window.addEventListener('DOMContentLoaded', () => {
+        if (!vocab.length) {
+            byId('clue').textContent = 'Belum ada kosakata game. Periksa js/word-jumble-data.js.';
+        }
+        best = Number(localStorage.getItem(BEST_KEY)) || 0;
+        byId('best').textContent = String(best);
+        renderLives();
+    });
+})();
