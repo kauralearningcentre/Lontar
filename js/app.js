@@ -17,17 +17,6 @@ let currentHandbookIdx = 0;
 let vocabListFiltered = [];
 let currentFlashcardIdx = 0;
 
-// Helper aman untuk mencegah XSS & error tanda kutip di HTML
-function escapeHTML(str = '') {
-    return String(str).replace(/[&<>"']/g, m => ({
-        '&': '\x26amp;',
-        '<': '\x26lt;',
-        '>': '\x26gt;',
-        '"': '\x26quot;',
-        "'": '\x26#39;'
-    }[m]));
-}
-
 // --- TEXT TO SPEECH (NORMAL & PELAN) ---
 function speakText(text, rate = 0.95, gender = 'female') {
     if (!('speechSynthesis' in window)) {
@@ -39,16 +28,9 @@ function speakText(text, rate = 0.95, gender = 'female') {
     utterance.lang = 'en-US';
     utterance.rate = rate;
     utterance.pitch = gender === 'male' ? 0.9 : 1.08;
-
     const voices = window.speechSynthesis.getVoices();
-    const enVoices = voices.filter(v => v.lang.startsWith('en'));
-    const preferredVoice = enVoices.find(v =>
-        gender === 'male'
-            ? /male|david|mark|daniel|alex|james/i.test(v.name)
-            : /female|samantha|zira|victoria|karen|google us english/i.test(v.name)
-    ) || enVoices[0];
-
-    if (preferredVoice) utterance.voice = preferredVoice;
+    const enVoice = voices.find(v => v.lang.startsWith('en'));
+    if (enVoice) utterance.voice = enVoice;
     window.speechSynthesis.speak(utterance);
 }
 
@@ -62,26 +44,40 @@ function showToast(msg) {
     window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2500);
 }
 
-function copyPhrase(text) {
-    navigator.clipboard.writeText(text).then(() => showToast("Kalimat disalin: " + text));
-}
-
-// Event delegation global untuk semua tombol suara & salin
-document.addEventListener('click', (e) => {
-    const speakBtn = e.target.closest('[data-speak]');
-    if (speakBtn) {
-        const text = speakBtn.dataset.speak;
-        const rate = parseFloat(speakBtn.dataset.rate || '0.95');
-        const gender = speakBtn.dataset.gender || 'female';
-        speakText(text, rate, gender);
-        return;
-    }
-
-    const copyBtn = e.target.closest('[data-copy]');
-    if (copyBtn) {
-        copyPhrase(copyBtn.dataset.copy);
+// --- GLOBAL KEYBOARD & CLIPBOARD SAFETY HELPERS ---
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        if (typeof window.closeBurgerMenu === 'function') window.closeBurgerMenu();
+        closeQuiz();
+        closeDailyHabitsModal();
     }
 });
+
+function copyPhrase(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+            .then(() => showToast("Kalimat disalin: " + text))
+            .catch(() => fallbackCopyText(text));
+    } else {
+        fallbackCopyText(text);
+    }
+}
+
+function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+        document.execCommand('copy');
+        showToast("Kalimat disalin: " + text);
+    } catch (e) {
+        showToast("Gagal menyalin teks.");
+    }
+    document.body.removeChild(ta);
+}
 
 // --- HALAMAN MODUL (HOSPITALITY & GENERAL) ---
 function initModulesPage(trackType = 'hosp') {
@@ -160,24 +156,23 @@ function renderLearningPath() {
 
     container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
         const isDone = completedModules.includes(String(mod.id));
-        const safeId = escapeHTML(mod.id);
         return `
             <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${isDone ? 'bg-emerald-100 text-resort-emerald' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
-                            ${escapeHTML(mod.code)}
+                            ${mod.code}
                         </span>
                         ${isDone ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>' : ''}
                     </div>
-                    <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${escapeHTML(mod.title)}</h3>
-                    <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${escapeHTML(mod.goal)}</p>
+                    <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${mod.title}</h3>
+                    <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${mod.goal}</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
-                    <button onclick="openModuleDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                    <button onclick="openModuleDetail('${mod.id}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
                     </button>
-                    <button onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                    <button onclick="startQuiz('${mod.id}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-play"></i> Mulai Kuis
                     </button>
                 </div>
@@ -209,12 +204,12 @@ function openModuleDetail(modId) {
                 ${(mod.wordBank || []).map(w => `
                     <div class="p-3.5 rounded-2xl bg-resort-sand border border-stone-200 flex items-center justify-between gap-2">
                         <div>
-                            <div class="font-bold text-sm text-resort-charcoal">${escapeHTML(w.en)}</div>
-                            <div class="text-xs text-stone-600">${escapeHTML(w.id)}</div>
+                            <div class="font-bold text-sm text-resort-charcoal">${w.en}</div>
+                            <div class="text-xs text-stone-600">${w.id}</div>
                         </div>
                         <div class="flex gap-1.5 shrink-0">
-                            <button type="button" data-speak="${escapeHTML(w.en)}" data-rate="0.95" class="w-8 h-8 rounded-full bg-resort-emerald text-white text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-volume-high"></i></button>
-                            <button type="button" data-speak="${escapeHTML(w.en)}" data-rate="0.65" class="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-xs flex items-center justify-center cursor-pointer">🐢</button>
+                            <button onclick="speakText('${w.en.replace(/'/g, "\'")}', 0.95)" class="w-8 h-8 rounded-full bg-resort-emerald text-white text-xs flex items-center justify-center"><i class="fa-solid fa-volume-high"></i></button>
+                            <button onclick="speakText('${w.en.replace(/'/g, "\'")}', 0.65)" class="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-xs flex items-center justify-center">🐢</button>
                         </div>
                     </div>
                 `).join('')}
@@ -227,13 +222,13 @@ function openModuleDetail(modId) {
             <div class="space-y-3">
                 ${(mod.keyPhrases || []).map(p => `
                     <div class="p-4 rounded-2xl bg-resort-sand/70 border border-stone-200 space-y-2">
-                        <span class="text-[11px] font-bold uppercase text-resort-gold">${escapeHTML(p.situation)}</span>
-                        <p class="font-bold text-sm sm:text-base text-resort-charcoal">${escapeHTML(p.en)}</p>
-                        <p class="text-xs sm:text-sm text-stone-600">${escapeHTML(p.id)}</p>
+                        <span class="text-[11px] font-bold uppercase text-resort-gold">${p.situation}</span>
+                        <p class="font-bold text-sm sm:text-base text-resort-charcoal">${p.en}</p>
+                        <p class="text-xs sm:text-sm text-stone-600">${p.id}</p>
                         <div class="flex flex-wrap gap-2 pt-1">
-                            <button type="button" data-speak="${escapeHTML(p.en)}" data-rate="0.95" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                            <button type="button" data-speak="${escapeHTML(p.en)}" data-rate="0.65" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer">🐢 Pelan</button>
-                            <button type="button" data-copy="${escapeHTML(p.en)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700 cursor-pointer"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
+                            <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                            <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                            <button onclick="copyPhrase('${p.en.replace(/'/g, "\'")}') " class="btn-pill px-3.5 py-1.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
                         </div>
                     </div>
                 `).join('')}
@@ -246,24 +241,24 @@ function openModuleDetail(modId) {
             <div class="space-y-4">
                 ${(mod.sentenceBuilder || []).map(sb => `
                     <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
-                        <h3 class="font-bold text-sm sm:text-base text-amber-950">${escapeHTML(sb.title)}</h3>
+                        <h3 class="font-bold text-sm sm:text-base text-amber-950">${sb.title}</h3>
                         <div class="flex flex-wrap items-center gap-1.5">
                             ${(sb.formula || []).map(part => `
                                 <span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold ${part.fixed ? 'bg-resort-emerald text-white' : 'bg-white border-2 border-dashed border-amber-400 text-amber-950'}">
-                                    ${escapeHTML(part.text)}
+                                    ${part.text}
                                 </span>
                             `).join('')}
                         </div>
                         <p class="text-xs sm:text-sm text-stone-700 bg-white/80 p-3 rounded-xl border border-amber-200/70">
-                            <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> <b>Tips:</b> ${escapeHTML(sb.tip)}
+                            <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> <b>Tips:</b> ${sb.tip}
                         </p>
                         <div class="pt-1 space-y-1">
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Contoh Kalimat:</span>
-                            <p class="font-bold text-sm text-resort-charcoal">${escapeHTML(sb.exampleEn)}</p>
-                            <p class="text-xs text-stone-600">${escapeHTML(sb.exampleId)}</p>
+                            <p class="font-bold text-sm text-resort-charcoal">${sb.exampleEn}</p>
+                            <p class="text-xs text-stone-600">${sb.exampleId}</p>
                             <div class="flex gap-2 pt-1.5">
-                                <button type="button" data-speak="${escapeHTML(sb.exampleEn)}" data-rate="0.95" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                                <button type="button" data-speak="${escapeHTML(sb.exampleEn)}" data-rate="0.65" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer">🐢 Pelan</button>
+                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
                             </div>
                         </div>
                     </div>
@@ -278,32 +273,35 @@ function openModuleDetail(modId) {
                 ${(mod.quickResponses || []).map(qr => `
                     <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
                         <div class="text-xs sm:text-sm font-semibold text-stone-700 bg-white p-3 rounded-xl border border-stone-200">
-                            ${escapeHTML(qr.guest)}
+                            ${qr.guest}
                         </div>
                         <div>
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-resort-emerald block mb-1">Balasan Staf:</span>
-                            <p class="font-bold text-sm sm:text-base text-resort-charcoal">${escapeHTML(qr.staff)}</p>
-                            <p class="text-xs text-stone-600 mt-0.5">${escapeHTML(qr.id)}</p>
+                            <p class="font-bold text-sm sm:text-base text-resort-charcoal">${qr.staff}</p>
+                            <p class="text-xs text-stone-600 mt-0.5">${qr.id}</p>
                         </div>
                         ${qr.formula ? `
                             <div class="flex flex-wrap items-center gap-1.5 pt-1">
                                 ${qr.formula.map(part => `
                                     <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${part.fixed ? 'bg-resort-emerald text-white' : 'bg-white border border-emerald-400 text-emerald-950'}">
-                                        ${escapeHTML(part.text)}
+                                        ${part.text}
                                     </span>
                                 `).join('')}
                             </div>
                         ` : ''}
-                        <p class="text-xs text-stone-600"><i class="fa-solid fa-circle-info text-resort-emerald mr-1"></i> ${escapeHTML(qr.tip)}</p>
+                        <p class="text-xs text-stone-600"><i class="fa-solid fa-circle-info text-resort-emerald mr-1"></i> ${qr.tip}</p>
                         <div class="flex gap-2 pt-1">
-                            <button type="button" data-speak="${escapeHTML(qr.staff)}" data-rate="0.95" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                            <button type="button" data-speak="${escapeHTML(qr.staff)}" data-rate="0.65" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer">🐢 Pelan</button>
+                            <button onclick="speakText('${qr.staff.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                            <button onclick="speakText('${qr.staff.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
                         </div>
                     </div>
                 `).join('')}
             </div>
         </div>
     `;
+    if (typeof window.updateTrackedModule === 'function') {
+        window.updateTrackedModule(`${mod.code} — ${mod.shortTitle}`);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -340,8 +338,10 @@ function renderQuizQuestion() {
     selectedWordBank = [];
     quizAnswered = false;
 
-    setQuizActionBtnEnabled(false);
-    document.getElementById('quiz-action-btn').textContent = 'Periksa Jawaban';
+    const actionBtn = document.getElementById('quiz-action-btn');
+    actionBtn.disabled = true;
+    actionBtn.textContent = 'Periksa Jawaban';
+    actionBtn.className = 'btn-pill w-full sm:w-auto sm:ml-auto px-8 py-4 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm uppercase tracking-wider text-white bg-stone-300 cursor-not-allowed transition-all';
     document.getElementById('feedback-message').classList.add('hidden');
 
     const optContainer = document.getElementById('quiz-options');
@@ -351,8 +351,8 @@ function renderQuizQuestion() {
         optContainer.classList.remove('hidden');
         wbArea.classList.add('hidden');
         optContainer.innerHTML = q.options.map((opt, i) => `
-            <button type="button" onclick="selectMcqOption(${i}, this)" class="mcq-opt-btn text-left p-4 rounded-2xl border-2 border-stone-200 hover:border-resort-emerald font-bold text-sm text-resort-charcoal transition">
-                ${escapeHTML(opt)}
+            <button onclick="selectMcqOption(${i}, this)" class="mcq-opt-btn text-left p-4 rounded-2xl border-2 border-stone-200 hover:border-resort-emerald font-bold text-sm text-resort-charcoal transition">
+                ${opt}
             </button>
         `).join('');
     } else {
@@ -362,8 +362,8 @@ function renderQuizQuestion() {
         const shuffled = [...q.words].sort(() => Math.random() - 0.5);
         document.getElementById('wordbank-answer').innerHTML = '';
         document.getElementById('wordbank-choices').innerHTML = shuffled.map(w => `
-            <button type="button" data-word="${escapeHTML(w)}" onclick="pickWordBank(this, this.dataset.word)" class="btn-pill px-4 py-2.5 rounded-2xl bg-white border-2 border-stone-300 font-bold text-sm text-resort-charcoal hover:border-resort-emerald">
-                ${escapeHTML(w)}
+            <button onclick="pickWordBank(this, '${w.replace(/'/g, "\'")}')" class="btn-pill px-4 py-2.5 rounded-2xl bg-white border-2 border-stone-300 font-bold text-sm text-resort-charcoal hover:border-resort-emerald">
+                ${w}
             </button>
         `).join('');
     }
@@ -374,7 +374,7 @@ function selectMcqOption(idx, btnEl) {
     selectedOptionIndex = idx;
     document.querySelectorAll('.mcq-opt-btn').forEach(b => b.classList.remove('border-resort-emerald', 'bg-emerald-50'));
     btnEl.classList.add('border-resort-emerald', 'bg-emerald-50');
-    setQuizActionBtnEnabled(true);
+    enableQuizActionBtn();
 }
 
 function pickWordBank(btnEl, word) {
@@ -383,14 +383,14 @@ function pickWordBank(btnEl, word) {
     btnEl.classList.add('opacity-30');
     selectedWordBank.push({ word, btnEl });
     renderWordBankAnswer();
-    setQuizActionBtnEnabled(selectedWordBank.length > 0);
+    enableQuizActionBtn();
 }
 
 function renderWordBankAnswer() {
     const ansBox = document.getElementById('wordbank-answer');
     ansBox.innerHTML = selectedWordBank.map((item, idx) => `
-        <button type="button" onclick="removeWordBank(${idx})" class="px-3.5 py-2 rounded-xl bg-resort-emerald text-white font-bold text-sm">
-            ${escapeHTML(item.word)}
+        <button onclick="removeWordBank(${idx})" class="px-3.5 py-2 rounded-xl bg-resort-emerald text-white font-bold text-sm">
+            ${item.word}
         </button>
     `).join('');
 }
@@ -403,16 +403,12 @@ function removeWordBank(idx) {
         removed.btnEl.classList.remove('opacity-30');
     }
     renderWordBankAnswer();
-    setQuizActionBtnEnabled(selectedWordBank.length > 0);
 }
 
-function setQuizActionBtnEnabled(enabled) {
+function enableQuizActionBtn() {
     const btn = document.getElementById('quiz-action-btn');
-    if (!btn) return;
-    btn.disabled = !enabled;
-    btn.className = enabled
-        ? 'btn-pill w-full sm:w-auto sm:ml-auto px-8 py-4 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm uppercase tracking-wider text-white bg-resort-emerald hover:bg-emerald-800 cursor-pointer transition-all'
-        : 'btn-pill w-full sm:w-auto sm:ml-auto px-8 py-4 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm uppercase tracking-wider text-white bg-stone-300 cursor-not-allowed transition-all';
+    btn.disabled = false;
+    btn.className = 'btn-pill w-full sm:w-auto sm:ml-auto px-8 py-4 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm uppercase tracking-wider text-white bg-resort-emerald hover:bg-emerald-800 cursor-pointer transition-all';
 }
 
 function handleQuizAction() {
@@ -469,7 +465,7 @@ function finishLesson() {
 function initHandbookPage() {
     const sel = document.getElementById('handbook-module-select');
     if (!sel) return;
-    sel.innerHTML = modulesData.map((m, i) => `<option value="${i}">${escapeHTML(m.code)} — ${escapeHTML(m.shortTitle)}</option>`).join('');
+    sel.innerHTML = modulesData.map((m, i) => `<option value="${i}">${m.code} — ${m.shortTitle}</option>`).join('');
     selectHandbookModule(0);
 }
 
@@ -481,27 +477,27 @@ function selectHandbookModule(idx) {
 
     const builderHtml = (mod.sentenceBuilder || []).map(sb => `
         <div class="resort-card rounded-3xl p-5 bg-amber-50/50 border-amber-200 space-y-2.5">
-            <span class="text-[11px] font-bold uppercase text-amber-800"><i class="fa-solid fa-puzzle-piece mr-1"></i> Rumus Susun Kalimat: ${escapeHTML(sb.title)}</span>
+            <span class="text-[11px] font-bold uppercase text-amber-800"><i class="fa-solid fa-puzzle-piece mr-1"></i> Rumus Susun Kalimat: ${sb.title}</span>
             <div class="flex flex-wrap items-center gap-1.5">
                 ${(sb.formula || []).map(part => `
                     <span class="px-3 py-1 rounded-xl text-xs font-bold ${part.fixed ? 'bg-resort-emerald text-white' : 'bg-white border border-dashed border-amber-400 text-amber-950'}">
-                        ${escapeHTML(part.text)}
+                        ${part.text}
                     </span>
                 `).join('')}
             </div>
-            <p class="text-xs text-stone-700"><b>Contoh:</b> ${escapeHTML(sb.exampleEn)} — <i>${escapeHTML(sb.exampleId)}</i></p>
+            <p class="text-xs text-stone-700"><b>Contoh:</b> ${sb.exampleEn} — <i>${sb.exampleId}</i></p>
         </div>
     `).join('');
 
     const phrasesHtml = (mod.keyPhrases || []).map(p => `
         <div class="resort-card rounded-3xl p-5 space-y-2">
-            <span class="text-[11px] font-bold uppercase text-resort-gold">${escapeHTML(p.situation)}</span>
-            <h3 class="font-bold text-base sm:text-lg text-resort-charcoal">${escapeHTML(p.en)}</h3>
-            <p class="text-xs sm:text-sm text-stone-600">${escapeHTML(p.id)}</p>
+            <span class="text-[11px] font-bold uppercase text-resort-gold">${p.situation}</span>
+            <h3 class="font-bold text-base sm:text-lg text-resort-charcoal">${p.en}</h3>
+            <p class="text-xs sm:text-sm text-stone-600">${p.id}</p>
             <div class="flex gap-2 pt-2">
-                <button type="button" data-speak="${escapeHTML(p.en)}" data-rate="0.95" class="btn-pill px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                <button type="button" data-speak="${escapeHTML(p.en)}" data-rate="0.65" class="btn-pill px-4 py-2 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer">🐢 Pelan</button>
-                <button type="button" data-copy="${escapeHTML(p.en)}" class="btn-pill px-4 py-2 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700 cursor-pointer"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
+                <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-4 py-2 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                <button onclick="copyPhrase('${p.en.replace(/'/g, "\'")}') " class="btn-pill px-4 py-2 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
             </div>
         </div>
     `).join('');
@@ -514,7 +510,7 @@ function initVocabPage() {
     const filterSel = document.getElementById('vocab-module-filter');
     if (!filterSel) return;
     filterSel.innerHTML = `<option value="all">Hospitality & General (Semua)</option>` +
-        modulesData.map(m => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.code)} — ${escapeHTML(m.shortTitle)}</option>`).join('');
+        modulesData.map(m => `<option value="${m.id}">${m.code} — ${m.shortTitle}</option>`).join('');
     filterVocab();
 }
 
@@ -589,11 +585,11 @@ function renderVocabList() {
     el.innerHTML = vocabListFiltered.map(w => `
         <div class="resort-card rounded-2xl p-4 flex items-center justify-between gap-2">
             <div>
-                <span class="text-[10px] font-bold uppercase text-resort-emerald">${escapeHTML(w.modCode)}</span>
-                <div class="font-bold text-sm text-resort-charcoal">${escapeHTML(w.en)}</div>
-                <div class="text-xs text-stone-600">${escapeHTML(w.id)}</div>
+                <span class="text-[10px] font-bold uppercase text-resort-emerald">${w.modCode}</span>
+                <div class="font-bold text-sm text-resort-charcoal">${w.en}</div>
+                <div class="text-xs text-stone-600">${w.id}</div>
             </div>
-            <button type="button" data-speak="${escapeHTML(w.en)}" data-rate="0.95" class="w-9 h-9 rounded-full bg-resort-emerald text-white text-xs shrink-0 cursor-pointer">
+            <button onclick="speakText('${w.en.replace(/'/g, "\'")}', 0.95)" class="w-9 h-9 rounded-full bg-resort-emerald text-white text-xs shrink-0">
                 <i class="fa-solid fa-volume-high"></i>
             </button>
         </div>
@@ -604,58 +600,28 @@ function renderVocabList() {
 function initRoleplayPage() {
     const el = document.getElementById('roleplay-container');
     if (!el) return;
-
-    el.innerHTML = roleplayChallenges.map((rp, index) => `
-        <details class="resort-card self-start rounded-3xl overflow-hidden group">
-            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden p-5 sm:p-6 flex items-start justify-between gap-4 focus:outline-none">
-                <div class="space-y-1.5">
-                    <span class="block text-[11px] font-bold uppercase tracking-wider text-resort-gold">
-                        ${escapeHTML(rp.tag)}
-                    </span>
-                    <h3 class="font-serif font-bold text-lg sm:text-xl text-resort-charcoal leading-snug">
-                        ${index + 1}. ${escapeHTML(rp.title)}
-                    </h3>
-                    <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                        ${escapeHTML(rp.desc)}
-                    </p>
-                </div>
-
-                <span class="shrink-0 w-9 h-9 rounded-full bg-resort-sand border border-stone-200 flex items-center justify-center text-resort-emerald mt-0.5">
-                    <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 group-open:rotate-180" aria-hidden="true"></i>
-                </span>
-            </summary>
-
-            <div class="px-5 pb-5 sm:px-6 sm:pb-6">
-                <div class="space-y-2.5 pt-4 border-t border-stone-100">
-                    ${rp.dialogue.map(line => {
-                        const isStaff = line.role === 'Staff';
-                        const gender = line.speakerGender || (isStaff ? 'female' : 'male');
-
-                        return `
-                            <div class="p-3 rounded-2xl border ${isStaff ? 'bg-emerald-50/80 border-emerald-200' : 'bg-resort-sand border-stone-200'}">
-                                <div class="flex items-center justify-between mb-1">
-                                    <span class="text-[10px] font-extrabold uppercase ${isStaff ? 'text-resort-emerald' : 'text-amber-800'}">
-                                        ${escapeHTML(line.role)}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        data-speak="${escapeHTML(line.en)}"
-                                        data-rate="0.92"
-                                        data-gender="${escapeHTML(gender)}"
-                                        aria-label="Putar audio: ${escapeHTML(line.en)}"
-                                        class="text-xs text-resort-emerald font-bold hover:opacity-80 active:scale-95 transition inline-flex items-center gap-1.5 cursor-pointer"
-                                    >
-                                        <i class="fa-solid fa-volume-high" aria-hidden="true"></i> Putar
-                                    </button>
-                                </div>
-                                <p class="font-bold text-xs sm:text-sm text-resort-charcoal">${escapeHTML(line.en)}</p>
-                                <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">${escapeHTML(line.id)}</p>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
+    el.innerHTML = roleplayChallenges.map(rp => `
+        <div class="resort-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div>
+                <span class="text-[11px] font-bold uppercase text-resort-gold">${rp.tag}</span>
+                <h3 class="font-serif font-bold text-lg text-resort-charcoal mt-1">${rp.title}</h3>
+                <p class="text-xs sm:text-sm text-stone-600 mt-1">${rp.desc}</p>
             </div>
-        </details>
+            <div class="space-y-2.5 pt-2 border-t border-stone-100">
+                ${rp.dialogue.map(line => `
+                    <div class="p-3 rounded-2xl ${line.role === 'Staff' ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-resort-sand border border-stone-200'}">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold uppercase ${line.role === 'Staff' ? 'text-resort-emerald' : 'text-amber-800'}">${line.role}</span>
+                            <button onclick="speakText('${line.en.replace(/'/g, "\'")}', 0.92, '${line.speakerGender || (line.role === 'Staff' ? 'female' : 'male')}')" class="text-xs text-resort-emerald hover:underline font-bold">
+                                <i class="fa-solid fa-volume-high"></i> Putar
+                            </button>
+                        </div>
+                        <p class="font-bold text-xs sm:text-sm text-resort-charcoal">${line.en}</p>
+                        <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">${line.id}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
     `).join('');
 }
 
