@@ -42,7 +42,7 @@ const KAURA_MENU = [
         items: [
             { id: "dnav-handbook", href: "buku-saku.html", icon: "fa-book-open", label: "Buku Saku", style: "default" },
             { id: "dnav-vocab", href: "word-bank.html", icon: "fa-layer-group", label: "Word Bank & Kartu", style: "default" },
-            { id: "dnav-roleplay", href: "roleplay.html", icon: "fa-comments", label: "Roleplay Lapangan (15)", style: "default" },
+            { id: "dnav-roleplay", href: "roleplay.html", icon: "fa-comments", label: "Roleplay Lapangan", style: "default" },
             { id: "dnav-onlineclass", href: "live-class.html", icon: "fa-chalkboard-user", label: "Live Class (Online)", style: "default", tag: "Live" }
         ]
     },
