@@ -27,10 +27,11 @@ let auth = null;
 let db = null;
 let currentUser = null;
 let activeSecondsSpent = 0;
-let lastActiveTabName = document.title || 'Kaura Learning Centre';
+let lastActiveTabName = document.title || window.location.pathname.split("/").pop() || 'Kaura Learning Centre';
 let currentTrackedModule = '';
 let moduleSecondsMap = {};
 let isSendingSheet = false;
+let lastSheetSendAt = 0;
 
 function getLocalVisitorId() {
     try {
@@ -45,16 +46,13 @@ function getLocalVisitorId() {
     }
 }
 
-function sendSessionToGoogleSheet() {
-    if (!GOOGLE_SHEET_WEBHOOK_URL || isSendingSheet) return;
-    isSendingSheet = true;
-
+function buildSessionPayload() {
     const now = new Date();
     const rincianList = Object.entries(moduleSecondsMap).map(
         ([modName, sec]) => `${modName} (${formatDurationIndo(sec)})`
     );
 
-    const payload = {
+    return {
         sessionId: sessionId,
         visitorId: currentUser ? currentUser.uid : getLocalVisitorId(),
         tanggal: tanggalStr,
@@ -67,6 +65,25 @@ function sendSessionToGoogleSheet() {
         modulDibaca: currentTrackedModule,
         rincianWaktuModul: rincianList.join(', ')
     };
+}
+
+function sendSessionToGoogleSheet(useBeacon = false) {
+    if (!GOOGLE_SHEET_WEBHOOK_URL) return;
+    // Reset stale lock if a previous fetch hung > 8 seconds
+    if (isSendingSheet && Date.now() - lastSheetSendAt < 8000 && !useBeacon) return;
+
+    const payloadStr = JSON.stringify(buildSessionPayload());
+
+    if (useBeacon && typeof navigator.sendBeacon === 'function') {
+        try {
+            const blob = new Blob([payloadStr], { type: 'text/plain;charset=utf-8' });
+            navigator.sendBeacon(GOOGLE_SHEET_WEBHOOK_URL, blob);
+            return;
+        } catch (e) {}
+    }
+
+    isSendingSheet = true;
+    lastSheetSendAt = Date.now();
 
     try {
         fetch(GOOGLE_SHEET_WEBHOOK_URL, {
@@ -74,7 +91,7 @@ function sendSessionToGoogleSheet() {
             mode: 'no-cors',
             keepalive: true,
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
+            body: payloadStr
         }).catch(() => {}).finally(() => { isSendingSheet = false; });
     } catch (err) {
         isSendingSheet = false;
@@ -100,8 +117,8 @@ window.updateTrackedModule = function(moduleLabel) {
     syncSessionToCloud();
 };
 
-async function syncSessionToCloud() {
-    sendSessionToGoogleSheet();
+async function syncSessionToCloud(useBeacon = false) {
+    sendSessionToGoogleSheet(useBeacon);
     if (!db || !currentUser) return;
     try {
         const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'page_sessions', sessionId);
@@ -147,8 +164,9 @@ async function initAnalytics() {
     }, 1000);
 
     setInterval(() => { if (!document.hidden) syncSessionToCloud(); }, 10000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) syncSessionToCloud(); });
-    window.addEventListener('beforeunload', () => { syncSessionToCloud(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) syncSessionToCloud(true); });
+    window.addEventListener('pagehide', () => { syncSessionToCloud(true); });
+    window.addEventListener('beforeunload', () => { syncSessionToCloud(true); });
 }
 
 initAnalytics();
