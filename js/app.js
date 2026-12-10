@@ -600,28 +600,58 @@ function renderVocabList() {
 function initRoleplayPage() {
     const el = document.getElementById('roleplay-container');
     if (!el) return;
-    el.innerHTML = roleplayChallenges.map(rp => `
-        <div class="resort-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <div>
-                <span class="text-[11px] font-bold uppercase text-resort-gold">${rp.tag}</span>
-                <h3 class="font-serif font-bold text-lg text-resort-charcoal mt-1">${rp.title}</h3>
-                <p class="text-xs sm:text-sm text-stone-600 mt-1">${rp.desc}</p>
+
+    el.innerHTML = roleplayChallenges.map((rp, index) => `
+        <details class="resort-card self-start rounded-3xl overflow-hidden group">
+            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden p-5 sm:p-6 flex items-start justify-between gap-4 focus:outline-none">
+                <div class="space-y-1.5">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-resort-gold">
+                        ${escapeHTML(rp.tag)}
+                    </span>
+                    <h3 class="font-serif font-bold text-lg sm:text-xl text-resort-charcoal leading-snug">
+                        ${index + 1}. ${escapeHTML(rp.title)}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                        ${escapeHTML(rp.desc)}
+                    </p>
+                </div>
+
+                <span class="shrink-0 w-9 h-9 rounded-full bg-resort-sand border border-stone-200 flex items-center justify-center text-resort-emerald mt-0.5">
+                    <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 group-open:rotate-180" aria-hidden="true"></i>
+                </span>
+            </summary>
+
+            <div class="px-5 pb-5 sm:px-6 sm:pb-6">
+                <div class="space-y-2.5 pt-4 border-t border-stone-100">
+                    ${rp.dialogue.map(line => {
+                        const isStaff = line.role === 'Staff';
+                        const gender = line.speakerGender || (isStaff ? 'female' : 'male');
+
+                        return `
+                            <div class="p-3 rounded-2xl border ${isStaff ? 'bg-emerald-50/80 border-emerald-200' : 'bg-resort-sand border-stone-200'}">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-[10px] font-extrabold uppercase ${isStaff ? 'text-resort-emerald' : 'text-amber-800'}">
+                                        ${escapeHTML(line.role)}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        data-speak="${escapeHTML(line.en)}"
+                                        data-rate="0.92"
+                                        data-gender="${escapeHTML(gender)}"
+                                        aria-label="Putar audio: ${escapeHTML(line.en)}"
+                                        class="text-xs text-resort-emerald font-bold hover:opacity-80 active:scale-95 transition inline-flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                        <i class="fa-solid fa-volume-high" aria-hidden="true"></i> Putar
+                                    </button>
+                                </div>
+                                <p class="font-bold text-xs sm:text-sm text-resort-charcoal">${escapeHTML(line.en)}</p>
+                                <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">${escapeHTML(line.id)}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
             </div>
-            <div class="space-y-2.5 pt-2 border-t border-stone-100">
-                ${rp.dialogue.map(line => `
-                    <div class="p-3 rounded-2xl ${line.role === 'Staff' ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-resort-sand border border-stone-200'}">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-extrabold uppercase ${line.role === 'Staff' ? 'text-resort-emerald' : 'text-amber-800'}">${line.role}</span>
-                            <button onclick="speakText('${line.en.replace(/'/g, "\'")}', 0.92, '${line.speakerGender || (line.role === 'Staff' ? 'female' : 'male')}')" class="text-xs text-resort-emerald hover:underline font-bold">
-                                <i class="fa-solid fa-volume-high"></i> Putar
-                            </button>
-                        </div>
-                        <p class="font-bold text-xs sm:text-sm text-resort-charcoal">${line.en}</p>
-                        <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">${line.id}</p>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
+        </details>
     `).join('');
 }
 
