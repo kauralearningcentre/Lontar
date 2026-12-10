@@ -143,6 +143,10 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
                                 <i class="fa-regular fa-copy text-xs"></i>
                             </button>
                         </div>
+                        <button onclick="KAURA_AUTH.logout()" title="Keluar" aria-label="Keluar" class="hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 rounded-full bg-white hover:bg-red-50 text-red-700 border border-red-200 font-bold text-xs transition">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Keluar</span>
+                        </button>
                         <button id="burger-menu-btn" onclick="toggleBurgerMenu()" aria-expanded="false" aria-label="Buka Menu Samping" class="btn-pill inline-flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-3.5 sm:px-4 py-2.5 rounded-full bg-resort-sand hover:bg-stone-200/80 text-resort-charcoal border border-stone-300 font-bold text-xs sm:text-sm shadow-2xs transition">
                             <i id="burger-menu-icon" class="fa-solid fa-bars text-base text-resort-emerald"></i>
                             <span class="hidden xs:inline sm:inline">Menu</span>
@@ -169,6 +173,11 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
                 </div>
                 <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5">
                     ${menuHtml}
+                </div>
+                <div class="p-4 border-t border-stone-200 sm:hidden">
+                    <button onclick="KAURA_AUTH.logout()" class="w-full min-h-12 rounded-xl border border-red-200 bg-red-50 text-red-700 font-bold text-sm">
+                        <i class="fa-solid fa-right-from-bracket mr-2"></i> Keluar
+                    </button>
                 </div>
             </aside>
         `;

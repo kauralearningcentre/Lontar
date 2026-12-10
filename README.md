@@ -40,3 +40,20 @@ kaura-learning-centre/
 3. Buka **Settings → Pages** di repository GitHub Anda.
 4. Pada bagian **Build and deployment**, pilih **Source: Deploy from a branch**, lalu pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
 5. Tunggu 1–2 menit hingga link `https://<username>.github.io/kaura-learning-centre/` aktif.
+
+## Login Google Sheets
+Halaman `login.html` dan proteksi halaman sudah tersedia. Untuk mengaktifkannya:
+
+1. Buat Google Sheet dengan kolom `Username`, `PasswordHash`, `Name`, dan `Active`.
+2. Buat Google Apps Script yang menerima POST JSON:
+   ```json
+   { "action": "login", "username": "siswa", "password": "password-siswa" }
+   ```
+3. Apps Script mencari akun aktif pada Google Sheet, memverifikasi password hash, lalu mengembalikan:
+   ```json
+   { "success": true, "token": "token-sesi", "name": "Nama Siswa", "username": "siswa" }
+   ```
+4. Deploy Apps Script sebagai **Web App** dengan akses **Anyone**.
+5. Masukkan URL Web App ke `apiUrl` pada `js/auth.js`.
+
+Jangan simpan password mentah atau API rahasia di JavaScript. Password sebaiknya disimpan sebagai hash.
