@@ -3,7 +3,7 @@
  * Set KAURA_AUTH_API_URL after deploying the Google Apps Script Web App.
  */
 window.KAURA_AUTH_CONFIG = {
-    apiUrl: "",
+    apiUrl: "https://script.google.com/macros/s/AKfycbyJR6MpxoLbEx_u9uwEyvnMflBdR2r6V6T82-g6FDxFdH5GNYPVkrQGDbF135HfUjTG/exec",
     loginPage: "login.html",
     sessionKey: "kaura_auth_session",
     ttlDays: 7
