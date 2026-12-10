@@ -1,0 +1,3 @@
+  <script src="js/layout.js"></script>
+  <script src="js/data-modules.js"></script>
+  <script src="js/vocab-normalizer.js"></script>
