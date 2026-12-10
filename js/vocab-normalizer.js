@@ -1,20 +1,41 @@
-// Normalizes slash-separated Word Bank alternatives into separate entries.
-// Loaded after js/data-modules.js and before page logic consumes modulesData.
+// Normalisasi kata alternatif slash dari Word Bank menjadi entri terpisah.
+// Slash di dalam tanda kurung tidak dianggap sebagai pemisah alternatif.
 (function () {
     if (typeof modulesData === 'undefined') return;
 
-    function splitAlternative(value) {
+    function splitAlternatives(value) {
         if (typeof value !== 'string') return [];
-        const parts = value.split('/').map(part => part.trim()).filter(Boolean);
-        return parts.length ? parts : [value.trim()].filter(Boolean);
+
+        const text = value.trim();
+        if (!text) return [];
+
+        const parts = [];
+        let start = 0;
+        let depth = 0;
+
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i];
+            if (char === '(' || char === '[' || char === '{') depth++;
+            if (char === ')' || char === ']' || char === '}') depth = Math.max(0, depth - 1);
+
+            if (char === '/' && depth === 0) {
+                const part = text.slice(start, i).trim();
+                if (part) parts.push(part);
+                start = i + 1;
+            }
+        }
+
+        const lastPart = text.slice(start).trim();
+        if (lastPart) parts.push(lastPart);
+        return parts.length ? parts : [text];
     }
 
     modulesData.forEach((module) => {
         if (!Array.isArray(module.wordBank)) return;
 
         module.wordBank = module.wordBank.flatMap((item) => {
-            const enParts = splitAlternative(item.en);
-            const idParts = splitAlternative(item.id);
+            const enParts = splitAlternatives(item.en);
+            const idParts = splitAlternatives(item.id);
 
             if (enParts.length === 1 && idParts.length === 1) return [item];
 
@@ -26,4 +47,6 @@
             }));
         });
     });
+
+    window.expandWordBankAlternatives = splitAlternatives;
 })();
