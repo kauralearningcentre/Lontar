@@ -96,6 +96,15 @@
     function redirectAfterLogin() {
         const params = new URLSearchParams(window.location.search);
         const redirect = params.get("redirect");
-        window.location.replace(redirect ? decodeURIComponent(redirect) : "index.html");
+        let destination = new URL("index.html", window.location.href);
+
+        if (redirect) {
+            const requestedDestination = new URL(redirect, window.location.href);
+            if (requestedDestination.origin === window.location.origin) {
+                destination = requestedDestination;
+            }
+        }
+
+        window.location.replace(destination.href);
     }
 })();
