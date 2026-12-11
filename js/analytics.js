@@ -21,7 +21,11 @@ const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(
 const sessionStartTime = Date.now();
 const sessionStartDate = new Date(sessionStartTime);
 const jamMasukStr = sessionStartDate.toTimeString().slice(0, 8);
-const tanggalStr = sessionStartDate.toISOString().slice(0, 10);
+const tanggalStr = [
+    sessionStartDate.getFullYear(),
+    String(sessionStartDate.getMonth() + 1).padStart(2, '0'),
+    String(sessionStartDate.getDate()).padStart(2, '0')
+].join('-');
 
 let auth = null;
 let db = null;
