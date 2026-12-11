@@ -22,10 +22,11 @@ window.KAURA_AUTH = {
                 return null;
             }
 
-            if (!session.lastActivityAt) {
+            const lastActivityAt = Number(session.lastActivityAt);
+            if (!Number.isFinite(lastActivityAt) || lastActivityAt <= 0) {
                 session.lastActivityAt = now;
                 localStorage.setItem(window.KAURA_AUTH_CONFIG.sessionKey, JSON.stringify(session));
-            } else if (now - Number(session.lastActivityAt) >= window.KAURA_AUTH_CONFIG.idleTimeoutMinutes * 60 * 1000) {
+            } else if (now - lastActivityAt >= window.KAURA_AUTH_CONFIG.idleTimeoutMinutes * 60 * 1000) {
                 this.logout(false);
                 return null;
             }
@@ -70,7 +71,7 @@ window.KAURA_AUTH = {
     },
 
     requireLogin() {
-        const currentPage = window.location.pathname.replace(/\\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+        const currentPage = window.location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase() || "index.html";
         const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
         if ([loginPage, "register.html", "register"].includes(currentPage)) return;
         if (!this.getSession()) {
@@ -85,7 +86,7 @@ window.KAURA_AUTH = {
 });
 
 window.setInterval(() => {
-    const currentPage = window.location.pathname.replace(/\\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+    const currentPage = window.location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase() || "index.html";
     const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
     if ([loginPage, "register.html", "register"].includes(currentPage)) return;
     if (!window.KAURA_AUTH.getSession()) {
