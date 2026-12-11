@@ -6,7 +6,8 @@ window.KAURA_AUTH_CONFIG = {
     apiUrl: "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec",
     loginPage: "login.html",
     sessionKey: "kaura_auth_session",
-    ttlDays: 7
+    ttlDays: 7,
+    idleTimeoutMinutes: 15
 };
 
 window.KAURA_AUTH = {
@@ -14,7 +15,17 @@ window.KAURA_AUTH = {
         try {
             const session = JSON.parse(localStorage.getItem(window.KAURA_AUTH_CONFIG.sessionKey));
             if (!session || !session.token || !session.expiresAt) return null;
-            if (Date.now() >= Number(session.expiresAt)) {
+
+            const now = Date.now();
+            if (now >= Number(session.expiresAt)) {
+                this.logout(false);
+                return null;
+            }
+
+            if (!session.lastActivityAt) {
+                session.lastActivityAt = now;
+                localStorage.setItem(window.KAURA_AUTH_CONFIG.sessionKey, JSON.stringify(session));
+            } else if (now - Number(session.lastActivityAt) >= window.KAURA_AUTH_CONFIG.idleTimeoutMinutes * 60 * 1000) {
                 this.logout(false);
                 return null;
             }
@@ -30,13 +41,25 @@ window.KAURA_AUTH = {
             token: payload.token || payload.sessionToken || "",
             name: payload.name || payload.username || "Siswa",
             username: payload.username || "",
-            expiresAt: Date.now() + window.KAURA_AUTH_CONFIG.ttlDays * 24 * 60 * 60 * 1000
+            expiresAt: Date.now() + window.KAURA_AUTH_CONFIG.ttlDays * 24 * 60 * 60 * 1000,
+            lastActivityAt: Date.now()
         };
 
         if (!session.token) {
             throw new Error("Login berhasil, tetapi server tidak mengembalikan token sesi.");
         }
         localStorage.setItem(window.KAURA_AUTH_CONFIG.sessionKey, JSON.stringify(session));
+    },
+
+    recordActivity() {
+        const session = this.getSession();
+        if (!session) return;
+
+        const now = Date.now();
+        if (now - Number(session.lastActivityAt) >= 60 * 1000) {
+            session.lastActivityAt = now;
+            localStorage.setItem(window.KAURA_AUTH_CONFIG.sessionKey, JSON.stringify(session));
+        }
     },
 
     logout(redirect = true) {
@@ -47,7 +70,7 @@ window.KAURA_AUTH = {
     },
 
     requireLogin() {
-        const currentPage = window.location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+        const currentPage = window.location.pathname.replace(/\\/+$/, "").split("/").pop().toLowerCase() || "index.html";
         const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
         if ([loginPage, "register.html", "register"].includes(currentPage)) return;
         if (!this.getSession()) {
@@ -56,5 +79,18 @@ window.KAURA_AUTH = {
         }
     }
 };
+
+["pointerdown", "keydown", "scroll", "touchstart"].forEach((eventName) => {
+    window.addEventListener(eventName, () => window.KAURA_AUTH.recordActivity(), { passive: true });
+});
+
+window.setInterval(() => {
+    const currentPage = window.location.pathname.replace(/\\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+    const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
+    if ([loginPage, "register.html", "register"].includes(currentPage)) return;
+    if (!window.KAURA_AUTH.getSession()) {
+        window.location.replace(window.KAURA_AUTH_CONFIG.loginPage);
+    }
+}, 30 * 1000);
 
 window.KAURA_AUTH.requireLogin();
