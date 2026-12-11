@@ -61,3 +61,11 @@ Halaman `login.html`, `register.html`, dan proteksi halaman sudah tersedia. Untu
 5. Masukkan URL Web App ke `apiUrl` pada `js/auth.js`.
 
 Jangan simpan password mentah atau API rahasia di JavaScript. Pendaftaran harus divalidasi di Apps Script dan password disimpan sebagai hash.
+
+## Leaderboard Mingguan
+Halaman `leaderboard.html` meminta data agregat mingguan dari Google Apps Script menggunakan:
+`GET ?action=get_weekly_leaderboard&weekStart=YYYY-MM-DD&weekEnd=YYYY-MM-DD`
+
+Apps Script harus mengembalikan `{ "success": true, "leaderboard": [...] }`. Setiap item berisi `name`, jumlah waktu belajar (`learningSeconds`, `totalSeconds`, `durationSec`, `learningHours`, atau `hours`), dan jumlah achievement (`achievementCount`, `totalAchievements`, atau `achievements`). Contoh: `{ "name": "Bharata", "learningSeconds": 7200, "achievementCount": 3 }`.
+
+Endpoint tersebut belum tersedia dalam handler yang dijelaskan di atas: `get_achievements` hanya mengembalikan data seorang pengguna dan `visitor_log` hanya mencatat waktu. Tambahkan handler Apps Script yang mengagregasi waktu belajar dan achievement semua pengguna untuk tanggal yang diminta, dan kembalikan hanya nama tampilan serta total agregat (jangan kirim baris log mentah). Halaman mengurutkan skor gabungan dengan rumus 1 jam belajar = 10 poin dan 1 achievement = 1 poin.

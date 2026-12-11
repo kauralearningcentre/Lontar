@@ -34,7 +34,8 @@ const KAURA_MENU = [
         category: "Modul Utama",
         items: [
             { id: "dnav-hosp", href: "index.html", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
-            { id: "dnav-gen", href: "general-module.html", icon: "fa-graduation-cap", label: "General Module", style: "default" }
+            { id: "dnav-gen", href: "general-module.html", icon: "fa-graduation-cap", label: "General Module", style: "default" },
+            { id: "dnav-leaderboard", href: "leaderboard.html", icon: "fa-trophy", label: "Leaderboard Mingguan", style: "default" }
         ]
     },
     {
