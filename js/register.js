@@ -6,7 +6,6 @@
     const confirmPasswordInput = document.getElementById("confirm-password");
     const submitButton = document.getElementById("register-submit");
     const errorBox = document.getElementById("register-error");
-    const successBox = document.getElementById("register-success");
 
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -54,8 +53,8 @@
             }
 
             form.reset();
-            successBox.textContent = result.message || "Akun berhasil dibuat. Silakan masuk.";
-            successBox.classList.remove("hidden");
+            window.alert(result.message || "Akun berhasil dibuat. Silakan masuk.");
+            window.location.replace("login.html");
         } catch (error) {
             showError(error.message || "Pendaftaran gagal. Silakan coba lagi.");
         } finally {
@@ -81,7 +80,5 @@
     function clearMessages() {
         errorBox.textContent = "";
         errorBox.classList.add("hidden");
-        successBox.textContent = "";
-        successBox.classList.add("hidden");
     }
 })();
