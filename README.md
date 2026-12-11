@@ -63,13 +63,14 @@ Halaman `login.html`, `register.html`, dan proteksi halaman sudah tersedia. Untu
 Jangan simpan password mentah atau API rahasia di JavaScript. Pendaftaran harus divalidasi di Apps Script dan password disimpan sebagai hash.
 
 ## Leaderboard Mingguan
-Leaderboard menampilkan podium tiga besar minggu terpilih terlebih dahulu, tiga pemenang minggu sebelumnya sebagai arsip apresiasi, lalu daftar peringkat peserta lainnya. Skor dihitung sebagai 10 poin per jam belajar dan 1 poin per achievement.
+Leaderboard menampilkan podium tiga besar minggu terpilih terlebih dahulu, tiga pemenang minggu sebelumnya sebagai arsip apresiasi, lalu daftar peringkat peserta lainnya. Poin dihitung sebagai 10 poin per jam belajar, 1 poin per achievement, dan 1 poin per 100 skor Word Jumble. Word Jumble Survival memberi 50/100/175 poin per jawaban benar untuk Level 1/2/3, ditambah 10 poin per combo; skor satu permainan dikirim saat semua nyawa habis. Free Mode tidak mencatat skor.
 
 **Perubahan yang diperlukan di Google Apps Script:** handler yang ada belum menyediakan data agregat lintas pengguna (`get_achievements` hanya untuk satu pengguna, sementara `visitor_log` hanya menulis catatan). Tambahkan cabang `GET` baru bernama `get_weekly_leaderboard` pada `doGet(e)`:
 
-1. Baca `e.parameter.weekStart` dan `e.parameter.weekEnd` dalam format `YYYY-MM-DD`. Halaman memanggil aksi ini dua kali: sekali untuk minggu yang dipilih, dan sekali untuk minggu kalender sebelumnya.
-2. Dari `VisitorLogs`, kelompokkan berdasarkan `sessionId` dan `username`, lalu gunakan durasi terbaru/tertinggi (`durasiDetik`) dari setiap sesi sebelum menjumlahkan durasi pengguna. `analytics.js` mengirim `username` dan `accountName` bersama log sesi. Jangan menjumlahkan setiap baris log mentah: analytics mengirim pembaruan sesi berkala sehingga satu sesi bisa tercatat berkali-kali. Dari `Achievements`, hitung achievement per `username` untuk `timestamp` pada rentang yang sama. Gunakan `username` yang konsisten sebagai kunci penghubung; bila memakai ID akun, pastikan ID itu tersedia di kedua sheet.
-3. Kembalikan JSON agregat berikut. Sertakan semua pengguna yang memiliki waktu belajar atau achievement, bukan hanya pengguna yang sedang login:
+1. Tambahkan cabang `POST` baru bernama `record_game_score` di `doPost(e)`. Word Jumble Survival mengirim `{ action, token, username, accountName, game_name, mode, score, solved, run_id }` sekali saat permainan berakhir. Validasi token sesi di server, verifikasi bahwa `game_name` adalah `Word Jumble` dan `mode` adalah `survival`, lalu simpan skor, waktu server, username tervalidasi, dan `run_id` ke sheet baru `GameScores`. Buat `run_id` unik agar pengiriman ulang tidak menggandakan skor. Balas `{ "success": true }` setelah berhasil disimpan. Jangan menerima `username` sebagai identitas tanpa memvalidasi token.
+2. Pada cabang `GET get_weekly_leaderboard`, baca `e.parameter.weekStart` dan `e.parameter.weekEnd` dalam format `YYYY-MM-DD`. Halaman memanggil aksi ini dua kali: sekali untuk minggu yang dipilih, dan sekali untuk minggu kalender sebelumnya.
+3. Dari `VisitorLogs`, kelompokkan berdasarkan `sessionId` dan `username`, lalu gunakan durasi terbaru/tertinggi (`durasiDetik`) dari setiap sesi sebelum menjumlahkan durasi pengguna. `analytics.js` mengirim `username` dan `accountName` bersama log sesi. Jangan menjumlahkan setiap baris log mentah: analytics mengirim pembaruan sesi berkala sehingga satu sesi bisa tercatat berkali-kali. Dari `Achievements`, hitung achievement per `username` untuk `timestamp` pada rentang yang sama. Dari `GameScores`, jumlahkan skor Word Jumble per username untuk sesi unik dengan waktu server dalam rentang minggu. Gunakan `username` yang konsisten sebagai kunci penghubung; bila memakai ID akun, pastikan ID itu tersedia di semua sheet.
+4. Kembalikan JSON agregat berikut. Sertakan semua pengguna yang memiliki waktu belajar, achievement, atau skor game, bukan hanya pengguna yang sedang login:
 
    ```json
    {
@@ -77,9 +78,9 @@ Leaderboard menampilkan podium tiga besar minggu terpilih terlebih dahulu, tiga 
      "weekStart": "2026-12-07",
      "weekEnd": "2026-12-13",
      "leaderboard": [
-       { "name": "Bharata", "learningSeconds": 7200, "achievementCount": 3 }
+       { "name": "Bharata", "learningSeconds": 7200, "achievementCount": 3, "wordJumbleScore": 250 }
      ]
    }
    ```
 
-Log lama yang dibuat sebelum `username` dikirim perlu dipetakan ke akun bila ingin masuk peringkat; jangan menebak pemiliknya dari nama tampilan. Jangan kirim baris log mentah, token, atau password ke halaman. Setelah menambahkan handler, buat deployment Apps Script versi baru agar URL Web App yang dipakai di `js/auth.js` menjalankan perubahan tersebut.
+Log lama yang dibuat sebelum `username` dikirim perlu dipetakan ke akun bila ingin masuk peringkat; jangan menebak pemiliknya dari nama tampilan. Jangan kirim baris log mentah, token, atau password ke halaman. Setelah menambahkan handler, buat deployment Apps Script versi baru agar URL Web App yang dipakai di `js/auth.js` menjalankan perubahan tersebut. Skor dikirim dari browser, jadi untuk peringkat resmi/berhadiah, hitung dan validasi skor di server; jangan anggap skor yang dikirim klien sebagai bukti tepercaya.

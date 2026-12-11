@@ -1,5 +1,5 @@
 (function () {
-    const BEST_KEY = 'kaura_jumble_best_score';
+    const BEST_KEY = 'kaura_jumble_best_score_v2';
     const MAX_LIVES = 3;
     let mode = 'survival';
     let vocab = Array.isArray(window.wordJumbleData) ? window.wordJumbleData : [];
@@ -20,6 +20,8 @@
     let timerId = null;
     let remainingSeconds = 0;
     let maxSeconds = 0;
+    let scoreSubmissionId = 0;
+    let scoreSubmitted = false;
 
     const byId = (id) => document.getElementById(id);
     const shuffle = (items) => {
@@ -62,6 +64,7 @@
         score = 0;
         combo = 0;
         lives = MAX_LIVES;
+        scoreSubmitted = false;
         locked = false;
         best = mode === 'survival' ? (Number(localStorage.getItem(BEST_KEY)) || 0) : 0;
         byId('game-over').classList.add('hidden');
@@ -70,6 +73,7 @@
         byId('best').textContent = String(best);
         byId('combo').textContent = '0';
         byId('solved').textContent = '0';
+        byId('score-submit-status').textContent = '';
         document.querySelectorAll('[data-survival]').forEach(el => el.classList.toggle('hidden', mode !== 'survival'));
         resetQueues();
         renderLives();
@@ -199,7 +203,7 @@
             combo++;
             let points = 0;
             if (mode === 'survival') {
-                points = (currentLevel === 1 ? 100 : currentLevel === 2 ? 200 : 350) + combo * 25;
+                points = (currentLevel === 1 ? 50 : currentLevel === 2 ? 100 : 175) + combo * 10;
                 score += points;
                 if (score > best) {
                     best = score;
@@ -234,7 +238,56 @@
             clearInterval(timerId);
             byId('final-score').textContent = String(score);
             byId('final-best').textContent = String(best);
+            saveSurvivalScore();
             setTimeout(() => byId('game-over').classList.remove('hidden'), 700);
+        }
+    }
+
+    async function saveSurvivalScore() {
+        if (scoreSubmitted) return;
+        scoreSubmitted = true;
+        const status = byId('score-submit-status');
+        const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+        const apiUrl = window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl;
+
+        if (!session || !apiUrl) {
+            status.textContent = 'Skor tidak dapat disimpan: sesi login atau URL server tidak tersedia.';
+            status.className = 'text-xs text-rose-700';
+            return;
+        }
+
+        const runId = `jumble_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        const payload = {
+            action: 'record_game_score',
+            token: session.token,
+            username: session.username,
+            accountName: session.name,
+            game_name: 'Word Jumble',
+            mode: 'survival',
+            score,
+            solved,
+            run_id: runId
+        };
+        const submissionId = ++scoreSubmissionId;
+        status.textContent = 'Menyimpan skor ke leaderboard...';
+        status.className = 'text-xs text-stone-500';
+
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error('Server skor tidak dapat dihubungi.');
+            const result = await response.json();
+            if (!result.success) throw new Error(result.message || 'Server belum menerima skor Word Jumble.');
+            if (submissionId !== scoreSubmissionId) return;
+            status.textContent = 'Skor berhasil disimpan untuk leaderboard mingguan.';
+            status.className = 'text-xs text-emerald-700';
+        } catch (error) {
+            if (submissionId !== scoreSubmissionId) return;
+            status.textContent = error.message || 'Skor gagal disimpan. Coba muat ulang halaman dan kirim lagi dengan memainkan game.';
+            status.className = 'text-xs text-rose-700';
         }
     }
 
