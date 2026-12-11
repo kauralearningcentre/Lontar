@@ -15,7 +15,7 @@ function formatDurationIndo(totalSec) {
     return `${mins}m ${remSec}d`;
 }
 
-const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyJR6MpxoLbEx_u9uwEyvnMflBdR2r6V6T82-g6FDxFdH5GNYPVkrQGDbF135HfUjTG/exec";
+const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'kaura-learning-centre';
 const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 const sessionStartTime = Date.now();
