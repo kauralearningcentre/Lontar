@@ -260,8 +260,6 @@
         const payload = {
             action: 'record_game_score',
             token: session.token,
-            username: session.username,
-            accountName: session.name,
             game_name: 'Word Jumble',
             mode: 'survival',
             score,
