@@ -47,7 +47,7 @@ window.KAURA_AUTH = {
     },
 
     requireLogin() {
-        const currentPage = window.location.pathname.replace(/\\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+        const currentPage = window.location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase() || "index.html";
         const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
         if ([loginPage, "register.html", "register"].includes(currentPage)) return;
         if (!this.getSession()) {
