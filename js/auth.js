@@ -47,8 +47,9 @@ window.KAURA_AUTH = {
     },
 
     requireLogin() {
-        const currentPage = window.location.pathname.split("/").pop() || "index.html";
-        if (["login.html", "register.html"].includes(currentPage)) return;
+        const currentPage = window.location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+        const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
+        if ([loginPage, "register.html", "register"].includes(currentPage)) return;
         if (!this.getSession()) {
             const redirect = encodeURIComponent(currentPage + window.location.search + window.location.hash);
             window.location.replace(`${window.KAURA_AUTH_CONFIG.loginPage}?redirect=${redirect}`);
