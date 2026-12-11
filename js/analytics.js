@@ -48,6 +48,7 @@ function getLocalVisitorId() {
 
 function buildSessionPayload() {
     const now = new Date();
+    const authSession = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
     const rincianList = Object.entries(moduleSecondsMap).map(
         ([modName, sec]) => `${modName} (${formatDurationIndo(sec)})`
     );
@@ -55,6 +56,8 @@ function buildSessionPayload() {
     return {
         sessionId: sessionId,
         visitorId: currentUser ? currentUser.uid : getLocalVisitorId(),
+        username: authSession ? authSession.username : '',
+        accountName: authSession ? authSession.name : '',
         tanggal: tanggalStr,
         jamMasuk: jamMasukStr,
         terakhirAktif: now.toTimeString().slice(0, 8),

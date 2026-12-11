@@ -63,9 +63,23 @@ Halaman `login.html`, `register.html`, dan proteksi halaman sudah tersedia. Untu
 Jangan simpan password mentah atau API rahasia di JavaScript. Pendaftaran harus divalidasi di Apps Script dan password disimpan sebagai hash.
 
 ## Leaderboard Mingguan
-Halaman `leaderboard.html` meminta data agregat mingguan dari Google Apps Script menggunakan:
-`GET ?action=get_weekly_leaderboard&weekStart=YYYY-MM-DD&weekEnd=YYYY-MM-DD`
+Leaderboard menampilkan podium tiga besar minggu terpilih terlebih dahulu, tiga pemenang minggu sebelumnya sebagai arsip apresiasi, lalu daftar peringkat peserta lainnya. Skor dihitung sebagai 10 poin per jam belajar dan 1 poin per achievement.
 
-Apps Script harus mengembalikan `{ "success": true, "leaderboard": [...] }`. Setiap item berisi `name`, jumlah waktu belajar (`learningSeconds`, `totalSeconds`, `durationSec`, `learningHours`, atau `hours`), dan jumlah achievement (`achievementCount`, `totalAchievements`, atau `achievements`). Contoh: `{ "name": "Bharata", "learningSeconds": 7200, "achievementCount": 3 }`.
+**Perubahan yang diperlukan di Google Apps Script:** handler yang ada belum menyediakan data agregat lintas pengguna (`get_achievements` hanya untuk satu pengguna, sementara `visitor_log` hanya menulis catatan). Tambahkan cabang `GET` baru bernama `get_weekly_leaderboard` pada `doGet(e)`:
 
-Endpoint tersebut belum tersedia dalam handler yang dijelaskan di atas: `get_achievements` hanya mengembalikan data seorang pengguna dan `visitor_log` hanya mencatat waktu. Tambahkan handler Apps Script yang mengagregasi waktu belajar dan achievement semua pengguna untuk tanggal yang diminta, dan kembalikan hanya nama tampilan serta total agregat (jangan kirim baris log mentah). Halaman mengurutkan skor gabungan dengan rumus 1 jam belajar = 10 poin dan 1 achievement = 1 poin.
+1. Baca `e.parameter.weekStart` dan `e.parameter.weekEnd` dalam format `YYYY-MM-DD`. Halaman memanggil aksi ini dua kali: sekali untuk minggu yang dipilih, dan sekali untuk minggu kalender sebelumnya.
+2. Dari `VisitorLogs`, kelompokkan berdasarkan `sessionId` dan `username`, lalu gunakan durasi terbaru/tertinggi (`durasiDetik`) dari setiap sesi sebelum menjumlahkan durasi pengguna. `analytics.js` mengirim `username` dan `accountName` bersama log sesi. Jangan menjumlahkan setiap baris log mentah: analytics mengirim pembaruan sesi berkala sehingga satu sesi bisa tercatat berkali-kali. Dari `Achievements`, hitung achievement per `username` untuk `timestamp` pada rentang yang sama. Gunakan `username` yang konsisten sebagai kunci penghubung; bila memakai ID akun, pastikan ID itu tersedia di kedua sheet.
+3. Kembalikan JSON agregat berikut. Sertakan semua pengguna yang memiliki waktu belajar atau achievement, bukan hanya pengguna yang sedang login:
+
+   ```json
+   {
+     "success": true,
+     "weekStart": "2026-12-07",
+     "weekEnd": "2026-12-13",
+     "leaderboard": [
+       { "name": "Bharata", "learningSeconds": 7200, "achievementCount": 3 }
+     ]
+   }
+   ```
+
+Log lama yang dibuat sebelum `username` dikirim perlu dipetakan ke akun bila ingin masuk peringkat; jangan menebak pemiliknya dari nama tampilan. Jangan kirim baris log mentah, token, atau password ke halaman. Setelah menambahkan handler, buat deployment Apps Script versi baru agar URL Web App yang dipakai di `js/auth.js` menjalankan perubahan tersebut.

@@ -51,11 +51,25 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end" id="leaderboard-podium"></div>
         </section>
 
+        <section id="previous-winners-section" class="hidden resort-card rounded-3xl p-5 sm:p-6" aria-labelledby="previous-winners-title">
+            <div class="mb-4">
+                <h2 id="previous-winners-title" class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">
+                    <i class="fa-solid fa-award text-resort-gold mr-1"></i> Pemenang Minggu Sebelumnya
+                </h2>
+                <p id="previous-winners-week" class="text-sm text-stone-500 mt-1"></p>
+                <p class="text-xs text-stone-500 mt-2">Mengapresiasi siswa atas pencapaian mereka di minggu sebelumnya.</p>
+            </div>
+            <div id="previous-winners-status" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold mb-4" role="status" aria-live="polite"></div>
+            <div id="previous-winners-podium-section" class="hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end" id="previous-winners-podium"></div>
+            </div>
+        </section>
+
         <section class="resort-card rounded-3xl overflow-hidden">
             <div class="p-5 sm:p-6 border-b border-stone-200 flex items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">Peringkat siswa</h2>
-                    <p class="text-xs sm:text-sm text-stone-500 mt-1">Waktu belajar dan jumlah achievement pada periode terpilih.</p>
+                    <h2 class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">Peserta lainnya</h2>
+                    <p class="text-xs sm:text-sm text-stone-500 mt-1">Peringkat peserta setelah tiga teratas pada periode terpilih.</p>
                 </div>
                 <button id="leaderboard-refresh" type="button" class="btn-pill w-10 h-10 rounded-xl border border-stone-300 text-resort-emerald hover:bg-emerald-50" aria-label="Muat ulang leaderboard">
                     <i class="fa-solid fa-rotate-right"></i>
