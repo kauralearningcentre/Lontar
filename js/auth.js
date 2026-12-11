@@ -3,7 +3,7 @@
  * Set KAURA_AUTH_API_URL after deploying the Google Apps Script Web App.
  */
 window.KAURA_AUTH_CONFIG = {
-    apiUrl: "https://script.google.com/macros/s/AKfycbyJR6MpxoLbEx_u9uwEyvnMflBdR2r6V6T82-g6FDxFdH5GNYPVkrQGDbF135HfUjTG/exec",
+    apiUrl: "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec",
     loginPage: "login.html",
     sessionKey: "kaura_auth_session",
     ttlDays: 7
@@ -47,7 +47,7 @@ window.KAURA_AUTH = {
     },
 
     requireLogin() {
-        const currentPage = window.location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase() || "index.html";
+        const currentPage = window.location.pathname.replace(/\\/+$/, "").split("/").pop().toLowerCase() || "index.html";
         const loginPage = window.KAURA_AUTH_CONFIG.loginPage.split("/").pop().toLowerCase();
         if ([loginPage, "register.html", "register"].includes(currentPage)) return;
         if (!this.getSession()) {
