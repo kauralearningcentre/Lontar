@@ -21,7 +21,11 @@ const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(
 const sessionStartTime = Date.now();
 const sessionStartDate = new Date(sessionStartTime);
 const jamMasukStr = sessionStartDate.toTimeString().slice(0, 8);
-const tanggalStr = sessionStartDate.toISOString().slice(0, 10);
+const tanggalStr = [
+    sessionStartDate.getFullYear(),
+    String(sessionStartDate.getMonth() + 1).padStart(2, '0'),
+    String(sessionStartDate.getDate()).padStart(2, '0')
+].join('-');
 
 let auth = null;
 let db = null;
@@ -52,7 +56,7 @@ function buildSessionPayload() {
         ([modName, sec]) => `${modName} (${formatDurationIndo(sec)})`
     );
 
-    return {
+    const payload = {
         sessionId: sessionId,
         visitorId: currentUser ? currentUser.uid : getLocalVisitorId(),
         tanggal: tanggalStr,
@@ -65,6 +69,13 @@ function buildSessionPayload() {
         modulDibaca: currentTrackedModule,
         rincianWaktuModul: rincianList.join(', ')
     };
+
+    const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+    if (session && session.token) {
+        payload.token = session.token;
+    }
+
+    return payload;
 }
 
 function sendSessionToGoogleSheet(useBeacon = false) {
