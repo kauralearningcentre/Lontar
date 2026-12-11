@@ -48,7 +48,7 @@ window.KAURA_AUTH = {
 
     requireLogin() {
         const currentPage = window.location.pathname.split("/").pop() || "index.html";
-        if (currentPage === window.KAURA_AUTH_CONFIG.loginPage) return;
+        if (["login.html", "register.html"].includes(currentPage)) return;
         if (!this.getSession()) {
             const redirect = encodeURIComponent(currentPage + window.location.search + window.location.hash);
             window.location.replace(`${window.KAURA_AUTH_CONFIG.loginPage}?redirect=${redirect}`);
