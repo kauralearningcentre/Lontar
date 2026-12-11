@@ -52,7 +52,7 @@ function buildSessionPayload() {
         ([modName, sec]) => `${modName} (${formatDurationIndo(sec)})`
     );
 
-    return {
+    const payload = {
         sessionId: sessionId,
         visitorId: currentUser ? currentUser.uid : getLocalVisitorId(),
         tanggal: tanggalStr,
@@ -65,6 +65,13 @@ function buildSessionPayload() {
         modulDibaca: currentTrackedModule,
         rincianWaktuModul: rincianList.join(', ')
     };
+
+    const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+    if (session && session.token) {
+        payload.token = session.token;
+    }
+
+    return payload;
 }
 
 function sendSessionToGoogleSheet(useBeacon = false) {
