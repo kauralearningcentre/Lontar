@@ -6,6 +6,18 @@
     const confirmPasswordInput = document.getElementById("confirm-password");
     const submitButton = document.getElementById("register-submit");
     const errorBox = document.getElementById("register-error");
+    const successDialog = document.getElementById("register-success-dialog");
+    const successMessage = document.getElementById("register-success-message");
+    const successOkButton = document.getElementById("register-success-ok");
+
+    successOkButton.addEventListener("click", function () {
+        successDialog.close();
+        window.location.replace("login.html");
+    });
+
+    successDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+    });
 
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -53,8 +65,9 @@
             }
 
             form.reset();
-            window.alert(result.message || "Akun berhasil dibuat. Silakan masuk.");
-            window.location.replace("login.html");
+            successMessage.textContent = result.message || "Silakan masuk menggunakan akun yang baru dibuat.";
+            successDialog.showModal();
+            successOkButton.focus();
         } catch (error) {
             showError(error.message || "Pendaftaran gagal. Silakan coba lagi.");
         } finally {
