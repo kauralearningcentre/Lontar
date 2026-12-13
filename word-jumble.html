@@ -11,48 +11,243 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .jumble-letter { width: 40px; height: 44px; }
-    .word-gap { width: 18px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: #a8a29e; font-weight: 800; }
-    @media (max-width: 480px) { .jumble-letter { width: 32px; height: 38px; } .word-gap { width: 14px; height: 38px; } }
+    .jumble-letter {
+      width: 44px;
+      height: 48px;
+      border-radius: 0.85rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+      box-shadow: 0 3px 0 #d6d3d1;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+    }
+    .jumble-letter:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 0 #a8a29e;
+    }
+    .jumble-letter:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #a8a29e;
+    }
+    .word-gap {
+      width: 20px;
+      height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #a8a29e;
+      font-weight: 800;
+    }
+    @media (max-width: 480px) {
+      .jumble-letter {
+        width: 34px;
+        height: 40px;
+        font-size: 0.92rem;
+        border-radius: 0.65rem;
+      }
+      .word-gap {
+        width: 14px;
+        height: 40px;
+      }
+    }
   </style>
 </head>
-<body class="bg-resort-sand text-resort-charcoal min-h-[100dvh] antialiased pb-8">
+<body class="bg-resort-sand text-resort-charcoal min-h-[100dvh] antialiased pb-10">
   <div id="app-layout"></div>
-  <main class="max-w-2xl mx-auto px-3 py-5 sm:px-5">
-    <section class="relative bg-white border border-stone-200 rounded-3xl shadow-lg p-4 sm:p-6 overflow-hidden">
-      <div id="mode-modal" class="absolute inset-0 z-30 bg-white/90 backdrop-blur-md flex items-center justify-center p-5 text-center">
-        <div class="w-full max-w-lg space-y-5">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-resort-gold">Mini-Game • Kosakata</span>
-          <h1 class="font-serif font-bold text-2xl sm:text-3xl">Pilih Mode Permainan</h1>
-          <p class="text-sm text-stone-600">Soal diambil dari data khusus Word Jumble.</p>
-          <div class="grid sm:grid-cols-2 gap-3 text-left">
-            <button onclick="selectJumbleMode('survival')" class="btn-pill p-5 rounded-2xl border-2 border-stone-200 hover:border-rose-400 bg-white space-y-2"><b class="text-rose-700">Survival Mode</b><p class="text-xs text-stone-600">3 nyawa, batas waktu, skor dan best score.</p></button>
-            <button onclick="selectJumbleMode('free')" class="btn-pill p-5 rounded-2xl border-2 border-stone-200 hover:border-amber-400 bg-white space-y-2"><b class="text-amber-700">Free Mode</b><p class="text-xs text-stone-600">Tanpa nyawa, waktu, atau pencatatan skor.</p></button>
+
+  <main class="max-w-2xl mx-auto px-3.5 py-5 sm:px-6 sm:py-7">
+    <section class="relative bg-white border border-stone-200/90 rounded-[2rem] shadow-xl shadow-stone-900/5 overflow-hidden">
+
+      <!-- MODAL PILIH MODE -->
+      <div id="mode-modal" class="absolute inset-0 z-30 bg-white/95 backdrop-blur-md flex items-center justify-center p-5 sm:p-8 text-center">
+        <div class="w-full max-w-lg space-y-6">
+          <div class="space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+              <i class="fa-solid fa-puzzle-piece text-resort-gold"></i> Mini-Game • Kosakata
+            </span>
+            <h1 class="font-serif font-extrabold text-2xl sm:text-3xl text-resort-charcoal">Pilih Mode Permainan</h1>
+            <p class="text-sm text-stone-500 max-w-sm mx-auto">Susun huruf acak menjadi kata bahasa Inggris yang tepat sesuai arti yang diberikan.</p>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3.5 text-left">
+            <button onclick="selectJumbleMode('survival')" class="group p-5 rounded-2xl border-2 border-stone-200 hover:border-rose-400 hover:bg-rose-50/40 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-base group-hover:scale-105 transition-transform">
+                  <i class="fa-solid fa-heart-pulse"></i>
+                </span>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Kompetitif</span>
+              </div>
+              <div>
+                <b class="text-base text-rose-700 block">Survival Mode</b>
+                <p class="text-xs text-stone-600 mt-1 leading-relaxed">3 nyawa, batas waktu 30 detik, sistem combo, dan skor masuk ke Leaderboard.</p>
+              </div>
+            </button>
+
+            <button onclick="selectJumbleMode('free')" class="group p-5 rounded-2xl border-2 border-stone-200 hover:border-emerald-400 hover:bg-emerald-50/40 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-10 h-10 rounded-xl bg-emerald-100 text-resort-emerald flex items-center justify-center text-base group-hover:scale-105 transition-transform">
+                  <i class="fa-solid fa-mug-hot"></i>
+                </span>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-resort-emerald">Santai</span>
+              </div>
+              <div>
+                <b class="text-base text-resort-emerald block">Free Mode</b>
+                <p class="text-xs text-stone-600 mt-1 leading-relaxed">Latihan bebas tanpa nyawa, tanpa timer, dan tanpa tekanan skor.</p>
+              </div>
+            </button>
           </div>
         </div>
       </div>
-      <div id="game-over" class="hidden absolute inset-0 z-20 bg-white/95 backdrop-blur-md flex items-center justify-center p-5 text-center">
-        <div class="space-y-4"><i class="fa-solid fa-heart-crack text-4xl text-rose-500"></i><h2 class="font-serif font-bold text-3xl">Permainan Selesai</h2><p>Skor: <b id="final-score">0</b> • Best: <b id="final-best">0</b></p><p id="score-submit-status" class="text-xs text-stone-500" aria-live="polite"></p><div class="flex justify-center gap-2"><button onclick="startJumbleRun()" class="btn-pill px-5 py-3 rounded-full bg-resort-emerald text-white font-bold text-sm">Main Lagi</button><button onclick="showJumbleMode()" class="btn-pill px-5 py-3 rounded-full border border-stone-300 font-bold text-sm">Ganti Mode</button></div></div>
+
+      <!-- MODAL GAME OVER -->
+      <div id="game-over" class="hidden absolute inset-0 z-20 bg-white/95 backdrop-blur-md flex items-center justify-center p-5 sm:p-8 text-center">
+        <div class="w-full max-w-sm space-y-5">
+          <div class="w-16 h-16 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center text-3xl mx-auto shadow-xs">
+            <i class="fa-solid fa-heart-crack"></i>
+          </div>
+          <div class="space-y-1">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600">Waktu / Nyawa Habis</span>
+            <h2 class="font-serif font-extrabold text-2xl sm:text-3xl text-resort-charcoal">Permainan Selesai</h2>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 bg-resort-sand/80 border border-stone-200/80 rounded-2xl p-3.5">
+            <div class="bg-white rounded-xl p-2.5 border border-stone-100">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Skor Akhir</span>
+              <b id="final-score" class="text-xl font-extrabold text-resort-emerald tabular-nums">0</b>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-stone-100">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Best Score</span>
+              <b id="final-best" class="text-xl font-extrabold text-amber-600 tabular-nums">0</b>
+            </div>
+          </div>
+
+          <p id="score-submit-status" class="text-xs font-medium text-stone-500 min-h-[1rem]" aria-live="polite"></p>
+
+          <div class="flex flex-col sm:flex-row justify-center gap-2.5 pt-1">
+            <button onclick="startJumbleRun()" class="btn-pill flex-1 px-5 py-3 rounded-xl bg-resort-emerald hover:bg-emerald-900 text-white font-bold text-sm shadow-sm transition">
+              <i class="fa-solid fa-rotate-right mr-1.5"></i> Main Lagi
+            </button>
+            <button onclick="showJumbleMode()" class="btn-pill flex-1 px-5 py-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-bold text-sm transition">
+              <i class="fa-solid fa-sliders mr-1.5"></i> Ganti Mode
+            </button>
+          </div>
+        </div>
       </div>
-      <header class="flex items-center justify-between gap-3 pb-4 border-b border-stone-200">
-        <div><span class="text-[10px] font-bold uppercase text-resort-gold">Mini-Game</span><h1 class="font-serif font-bold text-2xl">Word Jumble</h1></div>
-        <div class="flex items-center gap-2"><span id="lives" class="text-rose-500 text-sm"></span><button onclick="showJumbleMode()" class="btn-pill px-3 py-2 rounded-full bg-stone-100 border border-stone-300 text-xs font-bold"><i class="fa-solid fa-sliders"></i> Mode</button></div>
+
+      <!-- HEADER -->
+      <header class="bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-5 py-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-amber-300 text-lg shrink-0">
+            <i class="fa-solid fa-spell-check"></i>
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 block">Mini-Game • Kosakata</span>
+            <h1 class="font-serif font-extrabold text-xl sm:text-2xl leading-tight">Word Jumble</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="lives" class="px-2.5 py-1.5 rounded-xl bg-black/20 border border-white/10 text-rose-300 text-xs sm:text-sm tracking-wider empty:hidden"></span>
+          <button onclick="showJumbleMode()" class="btn-pill px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold backdrop-blur-xs transition">
+            <i class="fa-solid fa-sliders mr-1"></i> Mode
+          </button>
+        </div>
       </header>
-      <div class="grid grid-cols-2 gap-2 mt-4">
-        <select id="module-filter" onchange="refreshJumbleAfterFilterChange()" aria-label="Filter kategori" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold"><option value="all">Semua Kategori</option><option value="hosp">Hospitality</option><option value="gen">General</option></select>
-        <select id="level-filter" onchange="refreshJumbleAfterFilterChange()" aria-label="Filter level" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold"><option value="progressive">Level: Bertahap</option><option value="1">Level 1 • Mudah</option><option value="2">Level 2 • Menengah</option><option value="3">Level 3 • Mahir</option></select>
+
+      <div class="p-4 sm:p-6">
+        <!-- FILTER BAR -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="relative">
+            <i class="fa-solid fa-layer-group text-stone-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <select id="module-filter" onchange="refreshJumbleAfterFilterChange()" aria-label="Filter kategori" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50/70 hover:bg-white focus:bg-white focus:border-resort-emerald focus:outline-none text-xs font-bold text-stone-700 transition">
+              <option value="all">Semua Kategori</option>
+              <option value="hosp">Hospitality</option>
+              <option value="gen">General</option>
+            </select>
+          </div>
+          <div class="relative">
+            <i class="fa-solid fa-signal text-stone-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <select id="level-filter" onchange="refreshJumbleAfterFilterChange()" aria-label="Filter level" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50/70 hover:bg-white focus:bg-white focus:border-resort-emerald focus:outline-none text-xs font-bold text-stone-700 transition">
+              <option value="progressive">Level: Bertahap</option>
+              <option value="1">Level 1 • Mudah</option>
+              <option value="2">Level 2 • Menengah</option>
+              <option value="3">Level 3 • Mahir</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STATS BAR -->
+        <div class="grid grid-cols-4 gap-2 sm:gap-2.5 mt-3.5">
+          <div data-survival class="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Skor</span>
+            <b id="score" class="text-base sm:text-lg font-extrabold text-resort-charcoal tabular-nums">0</b>
+          </div>
+          <div data-survival class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-2.5 text-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700/80 block">Best</span>
+            <b id="best" class="text-base sm:text-lg font-extrabold text-amber-700 tabular-nums">0</b>
+          </div>
+          <div data-survival class="bg-orange-50/80 border border-orange-200/80 rounded-2xl p-2.5 text-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-orange-700/80 block">Combo</span>
+            <b id="combo" class="text-base sm:text-lg font-extrabold text-orange-600 tabular-nums">0</b>
+          </div>
+          <div class="bg-emerald-50/80 border border-emerald-200/80 rounded-2xl p-2.5 text-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-resort-emerald/80 block">Selesai</span>
+            <b id="solved" class="text-base sm:text-lg font-extrabold text-resort-emerald tabular-nums">0</b>
+          </div>
+        </div>
+
+        <!-- TIMER BAR -->
+        <div id="timer-wrap" class="hidden mt-3.5 h-9 px-3.5 rounded-xl bg-rose-50 border border-rose-200/90 flex items-center gap-2.5">
+          <i class="fa-solid fa-stopwatch text-rose-600 text-xs animate-pulse"></i>
+          <div class="flex-1 h-2 bg-rose-200/80 rounded-full overflow-hidden">
+            <div id="timer-bar" class="h-full bg-rose-600 rounded-full transition-all duration-200" style="width:100%"></div>
+          </div>
+          <b id="timer-text" class="text-xs font-extrabold text-rose-700 tabular-nums min-w-[2rem] text-right">30s</b>
+        </div>
+
+        <!-- CLUE CARD -->
+        <div class="mt-4 bg-gradient-to-b from-resort-sand to-stone-100/70 rounded-2xl border border-stone-200/90 p-5 text-center shadow-inner">
+          <div class="flex flex-wrap justify-center gap-1.5 mb-2.5">
+            <span id="track-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-resort-emerald"></span>
+            <span id="level-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800"></span>
+          </div>
+          <p class="text-xs font-medium text-stone-500">Susun huruf bahasa Inggris untuk arti:</p>
+          <h2 id="clue" class="font-serif font-extrabold text-xl sm:text-2xl text-resort-charcoal mt-1.5 leading-snug">Memuat kosakata...</h2>
+          <button onclick="speakJumbleWord()" class="btn-pill mt-3.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-resort-emerald hover:bg-emerald-900 text-white text-xs font-bold shadow-xs transition">
+            <i class="fa-solid fa-volume-high"></i> Dengar Pengucapan
+          </button>
+        </div>
+
+        <!-- FEEDBACK BANNER -->
+        <div id="feedback" class="hidden mt-3.5 p-2.5 rounded-xl text-center text-xs font-bold"></div>
+
+        <!-- ANSWER SLOTS -->
+        <div class="mt-4">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block text-center mb-1.5">Jawaban Kamu</span>
+          <div id="slots" class="min-h-[68px] p-3.5 border-2 border-dashed border-stone-300 rounded-2xl flex flex-wrap justify-center items-center gap-1.5 bg-stone-50/80 transition-colors"></div>
+        </div>
+
+        <!-- LETTER POOL -->
+        <div class="mt-3.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block text-center mb-1.5">Pilihan Huruf</span>
+          <div id="letters" class="min-h-[56px] p-2 flex flex-wrap justify-center gap-2"></div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="grid grid-cols-3 gap-2.5 mt-5 pt-4 border-t border-stone-100">
+          <button onclick="clearJumbleAnswer()" class="btn-pill py-3 px-3 rounded-xl bg-stone-100 hover:bg-stone-200/80 text-stone-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-eraser"></i> Hapus
+          </button>
+          <button onclick="useJumbleHint()" id="hint-btn" class="btn-pill py-3 px-3 rounded-xl bg-amber-100 hover:bg-amber-200/80 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-lightbulb"></i> Bantuan (2)
+          </button>
+          <button onclick="nextJumbleWord()" class="btn-pill py-3 px-3 rounded-xl bg-resort-emerald hover:bg-emerald-900 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+            Lewati <i class="fa-solid fa-forward"></i>
+          </button>
+        </div>
       </div>
-      <div class="grid grid-cols-4 gap-2 mt-3">
-        <div data-survival class="bg-stone-100 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Skor</span><b id="score">0</b></div><div data-survival class="bg-amber-50 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Best</span><b id="best">0</b></div><div data-survival class="bg-orange-50 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Combo</span><b id="combo">0</b></div><div class="bg-emerald-50 rounded-xl p-2 text-center"><span class="text-[9px] font-bold uppercase block">Selesai</span><b id="solved">0</b></div>
-      </div>
-      <div id="timer-wrap" class="hidden mt-3 h-8 px-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2"><i class="fa-solid fa-stopwatch text-rose-600 text-xs"></i><div class="flex-1 h-2 bg-rose-200 rounded-full overflow-hidden"><div id="timer-bar" class="h-full bg-rose-600" style="width:100%"></div></div><b id="timer-text" class="text-xs text-rose-700">30s</b></div>
-      <div class="mt-4 bg-resort-sand rounded-2xl border border-stone-200 p-4 text-center"><div class="flex justify-center gap-2 mb-2"><span id="track-badge" class="text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-emerald-100 text-resort-emerald"></span><span id="level-badge" class="text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-amber-100 text-amber-800"></span></div><p class="text-xs text-stone-500">Susun huruf bahasa Inggris untuk arti:</p><h2 id="clue" class="font-serif font-bold text-xl mt-1">Memuat kosakata...</h2><button onclick="speakJumbleWord()" class="btn-pill mt-3 px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high"></i> Dengar Kata</button></div>
-      <div id="feedback" class="hidden mt-3 p-2 rounded-xl text-center text-xs font-bold"></div>
-      <div id="slots" class="mt-4 min-h-[56px] p-3 border-2 border-dashed border-stone-300 rounded-2xl flex flex-wrap justify-center items-center gap-1.5 bg-stone-50"></div>
-      <div id="letters" class="mt-3 min-h-[48px] flex flex-wrap justify-center gap-2"></div>
-      <div class="grid grid-cols-3 gap-2 mt-4"><button onclick="clearJumbleAnswer()" class="btn-pill py-3 rounded-full bg-stone-100 text-xs font-bold"><i class="fa-solid fa-eraser"></i> Hapus</button><button onclick="useJumbleHint()" id="hint-btn" class="btn-pill py-3 rounded-full bg-amber-100 text-amber-900 text-xs font-bold"><i class="fa-solid fa-lightbulb"></i> Bantuan (2)</button><button onclick="nextJumbleWord()" class="btn-pill py-3 rounded-full bg-resort-emerald text-white text-xs font-bold">Lewati <i class="fa-solid fa-forward"></i></button></div>
     </section>
   </main>
+
   <div id="app-modals"></div>
   <script src="js/layout.js"></script>
   <script src="js/data-modules.js"></script>
