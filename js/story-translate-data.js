@@ -1,4 +1,5 @@
-window.storyTranslateData = [
+(function () {
+    const storyTranslateData = [
   {
     "id": "st-01",
     "level": 1,
