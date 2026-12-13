@@ -2,10 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#064e3b" />
-  <title>Speed Word — Kaura Learning Centre</title>
-  <script src="js/auth.js"></script>
+  <title>Word Blaster — Kaura Learning Centre</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='2'/%3E%3Cpath d='M15 20c7-3 13-2 17 1v25c-5-3-11-4-17-1zm34 0c-7-3-13-2-17 1v25c5-3 11-4 17-1z' fill='%23FCD34D'/%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,402 +19,428 @@
   <link rel="stylesheet" href="css/style.css" />
 
   <style>
-    * {
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --wb-vh: 100dvh;
+    }
+
+    *, *::before, *::after {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
-    .btn-pill, .btn-touch {
+
+    html, body {
+      height: var(--wb-vh);
+      max-height: var(--wb-vh);
+      margin: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
       touch-action: manipulation;
-      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    .btn-pill:active:not(:disabled), .btn-touch:active:not(:disabled) {
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+      transition: padding 0.2s ease;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        padding: 1rem;
+      }
+    }
+
+    body.wb-mobile-fullscreen {
+      padding: 0 !important;
+      background-color: #041f18;
+    }
+
+    body.wb-mobile-fullscreen #wb-arena-container {
+      max-width: 100% !important;
+      width: 100% !important;
+      height: var(--wb-vh) !important;
+      max-height: var(--wb-vh) !important;
+      border-radius: 0 !important;
+      border-width: 0 !important;
+    }
+
+    #wb-arena-container {
+      height: calc(var(--wb-vh) - 1rem);
+      max-height: calc(var(--wb-vh) - 1rem);
+      transition: height 0.08s ease-out, border-radius 0.2s ease;
+    }
+
+    @media (min-width: 640px) {
+      #wb-arena-container {
+        height: min(740px, calc(var(--wb-vh) - 2rem));
+        max-height: calc(var(--wb-vh) - 2rem);
+      }
+    }
+
+    .btn-pill {
+      touch-action: manipulation;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-pill:active:not(:disabled) {
       transform: scale(0.97);
     }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px); }
-      75% { transform: translateX(6px); }
+
+    .wb-solid-menu {
+      background-color: #ffffff;
+      box-shadow: 0 20px 45px -10px rgba(6, 78, 59, 0.22), 0 0 0 1px rgba(214, 211, 209, 0.9);
     }
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+
+    .arena-grid {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), transparent 65%),
+        linear-gradient(to right, rgba(52, 211, 153, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(52, 211, 153, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
     }
-    @keyframes heartBreak {
-      0% { transform: scale(1); }
-      40% { transform: scale(1.35) rotate(-10deg); }
-      100% { transform: scale(1) rotate(0); }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: inset 0 0 24px rgba(244, 63, 94, 0.14); }
+      50% { box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.36); }
     }
-    .animate-shake { animation: shake 0.35s ease-in-out; }
-    .animate-pop-in { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    .animate-heart-break { animation: heartBreak 0.4s ease-out; }
+    .danger-glow {
+      animation: pulseDanger 1.1s infinite ease-in-out;
+    }
+
+    @keyframes waveBannerIn {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.9); }
+      18% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+    }
+    .wb-wave-animate {
+      animation: waveBannerIn 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes scoreToastPop {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.88); }
+      16% { opacity: 1; transform: translateY(0) scale(1.04); }
+      82% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-6px) scale(0.95); }
+    }
+    .wb-score-animate {
+      animation: scoreToastPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
-<body class="bg-resort-sand text-resort-charcoal min-h-[100dvh] font-sans antialiased pb-12 select-none">
-  <div id="app-layout"></div>
+<body class="bg-resort-sand text-resort-charcoal font-sans antialiased select-none">
 
-  <main class="max-w-2xl mx-auto px-3 py-3 sm:px-5 sm:py-6 relative">
-    <section class="w-full min-h-[480px] sm:min-h-[520px] flex flex-col justify-between relative bg-white rounded-[2rem] border border-stone-200/90 shadow-xl shadow-stone-900/5 overflow-hidden">
+  <div id="wb-arena-container" class="max-w-2xl w-full rounded-[2rem] bg-white text-resort-charcoal border border-stone-200/90 shadow-xl shadow-stone-900/10 flex flex-col overflow-hidden">
 
-      <!-- 1. TOP HUD (Kaura Emerald Gradient Header) -->
-      <header class="shrink-0 bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-4 sm:px-6 pt-3.5 sm:pt-4 pb-3 sm:pb-3.5 z-20">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-amber-300 text-base sm:text-lg shrink-0">
-              <i class="fa-solid fa-bolt"></i>
-            </div>
-            <div class="min-w-0">
-              <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-amber-300 block truncate">
-                Mini-Game • Refleks Kosakata
-              </span>
-              <h1 class="font-serif font-extrabold text-lg sm:text-2xl leading-tight truncate">
-                Speed Word
-              </h1>
+    <!-- FULL SETUP HUD (Kaura Emerald Gradient Header) -->
+    <div id="wb-full-hud" class="shrink-0 relative z-30">
+      <header class="bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-3.5 sm:px-5 pt-3 sm:pt-3.5 pb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- Back to Home -->
+          <a href="index.html" title="Kembali ke Beranda"
+            class="btn-pill shrink-0 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center backdrop-blur-xs">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+          </a>
+
+          <!-- Quick Switch Other Menus Dropdown -->
+          <div class="relative shrink-0">
+            <button type="button" onclick="toggleWbNavMenu(event)" title="Pindah Menu Lainnya"
+              class="btn-pill h-9 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 backdrop-blur-xs">
+              <i class="fa-solid fa-grip text-amber-300"></i>
+              <span>Menu</span>
+              <i class="fa-solid fa-chevron-down text-[9px] text-emerald-100"></i>
+            </button>
+
+            <div id="wb-nav-dropdown" class="wb-solid-menu hidden absolute left-0 top-full mt-2 w-52 rounded-2xl border border-stone-200 py-1.5 z-50 text-xs font-extrabold text-resort-charcoal">
+              <a href="index.html" class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-resort-sand transition-colors">
+                <i class="fa-solid fa-house w-4 text-resort-emerald"></i> Beranda Utama
+              </a>
+              <div class="my-1 border-t border-stone-100"></div>
+              <span class="block px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Mini-Game Lainnya</span>
+              <a href="adjective-match.html" class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-resort-sand transition-colors">
+                <i class="fa-solid fa-wand-magic-sparkles w-4 text-resort-gold"></i> Adjective Match
+              </a>
+              <a href="word-jumble.html" class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-resort-sand transition-colors">
+                <i class="fa-solid fa-spell-check w-4 text-emerald-600"></i> Word Jumble
+              </a>
+              <a href="speed-word.html" class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-resort-sand transition-colors">
+                <i class="fa-solid fa-bolt w-4 text-amber-500"></i> Speed Word
+              </a>
+              <a href="story-translate.html" class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-resort-sand transition-colors">
+                <i class="fa-solid fa-book-open-reader w-4 text-teal-600"></i> Story Translate
+              </a>
+              <div class="my-1 border-t border-stone-100"></div>
+              <a href="leaderboard.html" class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-resort-sand transition-colors">
+                <i class="fa-solid fa-trophy w-4 text-resort-gold"></i> Leaderboard
+              </a>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button id="sw-mobile-menu-btn" type="button" onclick="resetSpeedWordSession()" class="hidden btn-touch h-9 sm:h-10 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold backdrop-blur-xs flex items-center gap-1.5">
-              <i class="fa-solid fa-sliders"></i>
-              <span>Mode</span>
-            </button>
+          <div class="min-w-0 pl-0.5">
+            <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-amber-300 block truncate">Space Translate Arcade</span>
+            <h1 class="font-serif font-extrabold text-base sm:text-xl text-white leading-tight truncate">Word Blaster</h1>
           </div>
         </div>
 
-        <!-- Score Pills Row -->
-        <div class="mt-3 grid grid-cols-3 gap-1.5">
-          <div class="px-2 py-1 rounded-xl bg-black/20 border border-white/10 text-center">
-            <span class="block text-[8px] sm:text-[9px] font-extrabold uppercase text-amber-200 leading-none">Streak</span>
-            <span id="sw-streak" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight tabular-nums">0</span>
+        <div class="flex items-center gap-1 sm:gap-1.5 text-xs font-bold shrink-0">
+          <div class="bg-black/20 border border-white/10 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[42px]">
+            <span class="text-[8px] uppercase text-emerald-200 block leading-none">Wave</span>
+            <span id="wb-wave" class="text-amber-300 text-xs sm:text-sm font-extrabold tabular-nums">1</span>
           </div>
-          <div class="px-2 py-1 rounded-xl bg-black/20 border border-white/10 text-center">
-            <span class="block text-[8px] sm:text-[9px] font-extrabold uppercase text-emerald-200 leading-none">Skor</span>
-            <span id="sw-score" class="text-xs sm:text-sm font-extrabold text-white leading-tight tabular-nums">0</span>
+          <div class="bg-black/20 border border-white/10 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[46px]">
+            <span class="text-[8px] uppercase text-emerald-200 block leading-none">Skor</span>
+            <span id="wb-score" class="text-white text-xs sm:text-sm font-extrabold tabular-nums">0</span>
           </div>
-          <div class="px-2 py-1 rounded-xl bg-amber-400/20 border border-amber-300/30 text-center">
-            <span class="block text-[8px] sm:text-[9px] font-extrabold uppercase text-amber-200 leading-none">Rekor</span>
-            <span id="sw-best-score" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight tabular-nums">0</span>
+          <div class="bg-amber-400/20 border border-amber-300/30 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[46px]">
+            <span class="text-[8px] uppercase text-amber-200 block leading-none">Rekor</span>
+            <span id="wb-best" class="text-amber-300 text-xs sm:text-sm font-extrabold tabular-nums">0</span>
           </div>
         </div>
       </header>
 
-      <!-- ========================================== -->
-      <!-- 2. START / MODE SELECTION LOBBY            -->
-      <!-- ========================================== -->
-      <div id="sw-start-overlay" class="flex-1 p-4 sm:p-6 space-y-5">
-        <div class="text-center space-y-1.5">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
-            <i class="fa-solid fa-bolt text-resort-gold"></i> Setup Tantangan
-          </span>
-          <h2 class="font-serif font-extrabold text-2xl sm:text-3xl text-resort-charcoal">
-            Pilih Mode Permainan
-          </h2>
-          <p class="text-xs sm:text-sm text-stone-500 max-w-md mx-auto">
-            Tebak kata bahasa Inggris dari definisi dan huruf awalnya. Atur mode, topik, dan durasi sebelum mulai!
-          </p>
-        </div>
+      <!-- Controls Bar (Kaura Sand Strip) -->
+      <div class="bg-resort-sand/95 border-b border-stone-200/80 px-3 sm:px-4 py-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <select id="wb-track-filter" onchange="resetWordBlasterSession()" aria-label="Filter Topik"
+          class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-extrabold text-resort-charcoal focus:outline-none focus:border-resort-emerald shadow-2xs">
+          <option value="all">Semua Topik</option>
+          <option value="hosp">Hospitality</option>
+          <option value="gen">General</option>
+        </select>
 
-        <!-- Pilihan Mode (Interactive Cards) -->
-        <div class="space-y-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 block">
-            1. Mode Tantangan
-          </span>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <button type="button" onclick="selectModeCard('timed60')" id="mode-card-timed60"
-              class="mode-card btn-touch text-left p-3.5 rounded-2xl border-2 border-resort-emerald bg-emerald-50/60 transition-all flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
-              <div class="w-10 h-10 rounded-xl bg-resort-emerald text-white flex items-center justify-center shrink-0 text-base">
-                <i class="fa-solid fa-stopwatch"></i>
-              </div>
-              <div>
-                <div class="font-extrabold text-sm text-resort-charcoal flex items-center gap-1.5 flex-wrap">
-                  Timed Rush
-                  <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-extrabold uppercase">Populer</span>
-                </div>
-                <p class="text-[11px] text-stone-600 mt-0.5 leading-snug">
-                  Jawab kata sebanyak mungkin sebelum total waktu habis.
-                </p>
-              </div>
-            </button>
+        <select id="wb-speed-filter" aria-label="Kecepatan"
+          class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-extrabold text-resort-charcoal focus:outline-none focus:border-resort-emerald shadow-2xs">
+          <option value="chill">Santai</option>
+          <option value="normal" selected>Normal</option>
+          <option value="turbo">Turbo</option>
+        </select>
 
-            <button type="button" onclick="selectModeCard('perword')" id="mode-card-perword"
-              class="mode-card btn-touch text-left p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-stone-300 transition-all flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
-              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 text-base">
-                <i class="fa-solid fa-hourglass-half"></i>
-              </div>
-              <div>
-                <div class="font-extrabold text-sm text-resort-charcoal">Per Kata</div>
-                <p class="text-[11px] text-stone-600 mt-0.5 leading-snug">
-                  Waktu di-reset setiap soal baru. Santai namun terukur.
-                </p>
-              </div>
-            </button>
-
-            <button type="button" onclick="selectModeCard('survival')" id="mode-card-survival"
-              class="mode-card btn-touch text-left p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-stone-300 transition-all flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
-              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 text-base">
-                <i class="fa-solid fa-heart-pulse"></i>
-              </div>
-              <div>
-                <div class="font-extrabold text-sm text-resort-charcoal flex items-center gap-1.5 flex-wrap">
-                  Survival
-                  <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold uppercase">3 Nyawa</span>
-                </div>
-                <p class="text-[11px] text-stone-600 mt-0.5 leading-snug">
-                  Bekal 3 nyawa! Salah, habis waktu, atau skip mengurangi 1 nyawa.
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Pilihan Topik & Durasi -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-          <div class="space-y-1.5">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 block">
-              2. Kategori Kosakata
-            </span>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" onclick="selectTrackPill('all')" id="track-pill-all"
-                class="track-pill btn-touch py-2.5 px-2 rounded-xl border-2 border-resort-emerald bg-emerald-50 text-resort-emerald font-extrabold text-xs text-center">
-                Semua
-              </button>
-              <button type="button" onclick="selectTrackPill('hosp')" id="track-pill-hosp"
-                class="track-pill btn-touch py-2.5 px-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 font-bold text-xs text-center">
-                Hospitality
-              </button>
-              <button type="button" onclick="selectTrackPill('gen')" id="track-pill-gen"
-                class="track-pill btn-touch py-2.5 px-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 font-bold text-xs text-center">
-                General
-              </button>
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 block">
-              3. Durasi Waktu
-            </span>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button type="button" onclick="selectTimePill(60)" id="time-pill-60"
-                class="time-pill btn-touch py-2.5 px-1 rounded-xl border-2 border-resort-emerald bg-emerald-50 text-resort-emerald font-extrabold text-xs text-center">
-                60s
-              </button>
-              <button type="button" onclick="selectTimePill(30)" id="time-pill-30"
-                class="time-pill btn-touch py-2.5 px-1 rounded-xl border-2 border-stone-200 bg-white text-stone-600 font-bold text-xs text-center">
-                30s
-              </button>
-              <button type="button" onclick="selectTimePill(20)" id="time-pill-20"
-                class="time-pill btn-touch py-2.5 px-1 rounded-xl border-2 border-stone-200 bg-white text-stone-600 font-bold text-xs text-center">
-                20s
-              </button>
-              <button type="button" onclick="selectTimePill(15)" id="time-pill-15"
-                class="time-pill btn-touch py-2.5 px-1 rounded-xl border-2 border-stone-200 bg-white text-stone-600 font-bold text-xs text-center">
-                15s
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-1">
-          <button type="button" onclick="startSpeedWordRound(true)" class="btn-touch w-full h-[52px] rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-sm uppercase tracking-wider shadow-sm flex items-center justify-center gap-2">
-            <i class="fa-solid fa-play"></i> Mulai Bermain Sekarang
+        <div class="flex rounded-xl overflow-hidden border border-stone-200 bg-white shadow-2xs">
+          <button id="wb-bgm-btn" onclick="toggleWordBlasterMusic()" title="Toggle Musik"
+            class="btn-pill flex-1 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-resort-emerald font-extrabold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-volume-high"></i> <span>Musik</span>
+          </button>
+          <button id="wb-track-btn" onclick="cycleWordBlasterTrack()" title="Ganti Lagu"
+            class="btn-pill px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border-l border-stone-200 text-amber-900 font-extrabold text-[11px] flex items-center gap-1">
+            <i class="fa-solid fa-music text-[9px] text-resort-gold"></i>
+            <span id="wb-track-label">Synth</span>
           </button>
         </div>
+
+        <button onclick="toggleManualFullscreen()" title="Layar Penuh"
+          class="btn-pill py-1.5 px-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-resort-charcoal font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-2xs">
+          <i class="fa-solid fa-expand wb-fs-icon text-resort-emerald"></i> <span>Layar Penuh</span>
+        </button>
       </div>
+    </div>
 
-      <!-- ========================================== -->
-      <!-- 3. ACTIVE PLAY AREA                        -->
-      <!-- ========================================== -->
-      <div id="sw-play-area" class="hidden flex-1 flex flex-col justify-between p-4 sm:p-6 gap-4">
-
-        <!-- Timer & Status Bar -->
-        <div class="space-y-2 bg-resort-sand/90 p-3 sm:p-3.5 rounded-2xl border border-stone-200/80">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-            <div class="flex items-center gap-2">
-              <span id="sw-level-badge" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100/80 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                Level 1 • Pemula
-              </span>
-              <span id="sw-time-badge" class="text-stone-500 text-[11px] sm:text-xs font-semibold">Timed Rush • 60s</span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <div id="sw-life-bar-container" class="hidden items-center gap-1.5 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl">
-                <div id="sw-life-hearts" class="flex items-center gap-1 text-xs sm:text-sm">
-                  <i class="fa-solid fa-heart text-rose-500"></i>
-                  <i class="fa-solid fa-heart text-rose-500"></i>
-                  <i class="fa-solid fa-heart text-rose-500"></i>
-                </div>
-              </div>
-
-              <span id="sw-timer-text" class="font-mono text-sm sm:text-base font-extrabold text-resort-emerald tabular-nums">60.0s</span>
-
-              <button type="button" onclick="endSpeedWordGame()" title="Akhiri Ronde"
-                class="btn-touch inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-700 hover:bg-rose-100 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl">
-                <i class="fa-solid fa-flag-checkered"></i> End
-              </button>
-            </div>
-          </div>
-          <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
-            <div id="sw-timer-bar" class="h-full bg-resort-emerald rounded-full transition-all duration-100" style="width: 100%"></div>
-          </div>
-        </div>
-
-        <!-- Clue & Letter Boxes -->
-        <div class="bg-gradient-to-b from-resort-sand to-stone-100/70 rounded-3xl p-4 sm:p-6 border border-stone-200/90 shadow-inner text-center space-y-3.5">
-          <div class="flex flex-wrap items-center justify-center gap-1.5">
-            <span id="sw-cat-badge" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-resort-emerald">
-              Hospitality
-            </span>
-            <span id="sw-word-len-badge" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
-              7 Huruf
-            </span>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-stone-200 text-[11px] font-extrabold">
-              <span class="text-stone-500">Awal:</span>
-              <span id="sw-first-letter" class="font-mono font-extrabold text-resort-emerald">W</span>
-            </div>
-          </div>
-
-          <p id="sw-definition" class="font-serif font-bold text-base sm:text-xl text-resort-charcoal leading-relaxed max-w-xl mx-auto px-1">
-            Memuat kosakata...
-          </p>
-
-          <div id="sw-letter-boxes" class="flex flex-wrap justify-center gap-1 sm:gap-1.5 pt-1"></div>
-        </div>
-
-        <!-- Feedback Banner -->
-        <div id="sw-feedback" aria-live="polite" class="hidden p-3 rounded-2xl text-center font-extrabold text-xs sm:text-sm"></div>
-
-        <!-- Input & Submit -->
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="sw-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
-            placeholder="Ketik jawaban di sini..."
-            oninput="handleSpeedWordTyping()" onkeydown="if(event.key==='Enter') submitSpeedWordAnswer()"
-            class="w-full sm:flex-1 h-[52px] px-4 rounded-2xl border-2 border-stone-300 focus:border-resort-emerald focus:outline-none font-mono font-extrabold text-center uppercase tracking-widest text-base sm:text-lg bg-white shadow-inner" />
-          <button type="button" onclick="submitSpeedWordAnswer()" class="btn-touch w-full sm:w-auto h-[52px] px-7 rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-sm">
-            Cek Jawaban
-          </button>
-        </div>
-
-        <!-- Action Helpers -->
-        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-stone-100">
-          <button type="button" onclick="revealSpeedWordExtraHint()" class="btn-touch h-11 px-3 rounded-2xl bg-amber-100 hover:bg-amber-200/80 text-amber-950 border border-amber-300 font-extrabold text-xs flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-lightbulb text-resort-gold"></i>
-            <span>Buka 1 Huruf <span class="opacity-75">(-2s)</span></span>
-          </button>
-          <button type="button" onclick="skipSpeedWordRound()" class="btn-touch h-11 px-3 rounded-2xl bg-stone-100 hover:bg-stone-200/80 text-stone-700 font-extrabold text-xs flex items-center justify-center gap-1.5">
-            <span>Lewati Kata</span>
-            <i class="fa-solid fa-forward"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- ========================================== -->
-      <!-- 4. SUMMARY / GAME OVER OVERLAY             -->
-      <!-- ========================================== -->
-      <div id="sw-summary-overlay" class="hidden flex-1 p-5 sm:p-8 text-center flex flex-col justify-center space-y-4">
-        <div class="space-y-1.5">
-          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-resort-gold text-xl flex items-center justify-center mx-auto mb-1">
-            <i class="fa-solid fa-trophy"></i>
-          </div>
-          <span id="sw-summary-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full bg-amber-100 text-amber-900">
-            Waktu Habis!
-          </span>
-          <h2 id="sw-summary-title" class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal">
-            Ronde Selesai
-          </h2>
-          <div id="sw-summary-lastword" class="text-xs sm:text-sm text-stone-700 font-medium bg-resort-sand p-3.5 rounded-2xl border border-stone-200 max-w-md mx-auto"></div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5 max-w-md mx-auto w-full bg-gradient-to-br from-emerald-50 to-amber-50/70 p-3.5 rounded-2xl border border-emerald-200/80">
-          <div class="bg-white p-3 rounded-xl border border-stone-200/70">
-            <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Skor Akhir</span>
-            <span id="sw-sum-score" class="font-extrabold text-xl text-resort-emerald tabular-nums">0</span>
-          </div>
-          <div class="bg-white p-3 rounded-xl border border-stone-200/70">
-            <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Max Streak</span>
-            <span id="sw-sum-streak" class="font-extrabold text-xl text-amber-600 tabular-nums">0</span>
-          </div>
-          <div class="bg-white p-3 rounded-xl border border-stone-200/70">
-            <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Rekor</span>
-            <span id="sw-sum-best" class="font-extrabold text-xl text-resort-charcoal tabular-nums">0</span>
-          </div>
-        </div>
-
-        <p id="sw-score-submit-status" class="text-xs font-medium text-stone-500 min-h-[1rem]" aria-live="polite"></p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-w-md mx-auto w-full">
-          <button type="button" onclick="startSpeedWordRound(true)" class="btn-touch h-[50px] px-6 rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
-            <i class="fa-solid fa-rotate-right text-xs"></i> Main Lagi
-          </button>
-          <button type="button" onclick="resetSpeedWordSession()" class="btn-touch h-[50px] px-6 rounded-2xl bg-white hover:bg-stone-50 text-resort-charcoal border-2 border-stone-200 font-extrabold text-sm flex items-center justify-center gap-2">
-            <i class="fa-solid fa-sliders text-xs text-resort-emerald"></i> Pilih Mode
-          </button>
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <footer class="hidden sm:flex items-center justify-between px-6 py-2.5 bg-resort-sand/80 border-t border-stone-200/80 text-[11px] font-semibold text-stone-500 shrink-0">
-        <span>Ketik kata bahasa Inggris & tekan <kbd class="px-1.5 py-0.5 rounded bg-white border border-stone-300 font-mono text-[10px] text-stone-700">Enter</kbd></span>
-        <span class="text-resort-emerald font-bold">Kaura Learning Centre</span>
-      </footer>
-
-    </section>
-  </main>
-
-  <!-- ========================================== -->
-  <!-- 5. POP-UP MODAL PENJELASAN (SURVIVAL MODE) -->
-  <!-- ========================================== -->
-  <div id="sw-life-modal" class="hidden fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="animate-pop-in bg-white w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] border border-stone-200 shadow-2xl p-5 sm:p-7 space-y-4 text-center">
-      <div class="space-y-2">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl">
-          <i class="fa-solid fa-heart-crack"></i>
-        </div>
-        <div class="flex items-center justify-center gap-1.5" id="sw-modal-hearts"></div>
-        <span id="sw-modal-reason" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-          Jawaban Kurang Tepat (-1 Nyawa)
+    <!-- MINIMIZED PLAY MICRO-BAR (Active only during gameplay) -->
+    <div id="wb-play-microbar" class="hidden shrink-0 bg-gradient-to-r from-[#064E3B] to-[#047857] text-white flex items-center justify-between gap-1.5 px-3 py-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/25 border border-white/15 text-[10px] font-extrabold text-emerald-200 tracking-wider uppercase">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span> Live
+        </span>
+        <span id="wb-mini-combo-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-300 text-resort-charcoal text-[10px] font-extrabold">
+          <i class="fa-solid fa-fire text-[9px] mr-0.5"></i><span id="wb-combo">0</span>x
         </span>
       </div>
 
-      <div id="sw-modal-user-guess-box" class="hidden text-xs bg-stone-100 text-stone-600 px-3 py-2 rounded-xl border border-stone-200">
-        Jawaban kamu: <span id="sw-modal-user-guess" class="font-mono font-bold text-rose-600 line-through"></span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="wb-clue-btn" onclick="triggerWordBlasterClue()" title="Petunjuk Kata (-10 Skor)"
+          class="btn-pill h-7 px-2.5 rounded-lg bg-amber-300 hover:bg-amber-200 text-resort-charcoal font-extrabold text-[11px] flex items-center gap-1">
+          <i class="fa-solid fa-lightbulb text-[10px]"></i> <span>Clue</span>
+        </button>
+
+        <button id="wb-mini-bgm-btn" onclick="toggleWordBlasterMusic()" title="Mute / Unmute"
+          class="btn-pill h-7 w-7 rounded-lg bg-white/15 border border-white/20 text-white text-[11px] flex items-center justify-center">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+
+        <button id="wb-mini-fs-btn" onclick="toggleManualFullscreen()" title="Toggle Fullscreen"
+          class="btn-pill h-7 w-7 rounded-lg bg-white/15 border border-white/20 text-white text-[11px] flex items-center justify-center">
+          <i class="fa-solid fa-compress wb-fs-icon"></i>
+        </button>
+
+        <button id="wb-pause-btn" onclick="toggleWordBlasterPause()" title="Jeda"
+          class="btn-pill h-7 px-2.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white font-extrabold text-[11px] flex items-center gap-1">
+          <i class="fa-solid fa-pause text-[10px]"></i> <span>Jeda</span>
+        </button>
       </div>
-
-      <div class="bg-resort-sand rounded-2xl p-4 border border-stone-200 text-left space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 block">Kata yang Benar</span>
-            <h3 id="sw-modal-word" class="font-mono font-extrabold text-xl sm:text-2xl text-resort-emerald tracking-wide">
-              WELCOME
-            </h3>
-          </div>
-          <button type="button" onclick="speakModalWord()" title="Dengarkan Pelafalan"
-            class="btn-touch w-10 h-10 rounded-full bg-resort-emerald text-white flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-volume-high text-xs"></i>
-          </button>
-        </div>
-
-        <div class="pt-1 border-t border-stone-200/80 space-y-1">
-          <p class="text-xs font-extrabold text-amber-800">
-            <i class="fa-solid fa-language mr-1 text-resort-gold"></i> Arti: <span id="sw-modal-meaning" class="text-resort-charcoal">Selamat datang</span>
-          </p>
-          <p id="sw-modal-definition" class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Ucapan ramah untuk menyambut kedatangan tamu.
-          </p>
-        </div>
-      </div>
-
-      <button id="sw-modal-continue-btn" type="button" onclick="closeLifeLostModal()"
-        class="btn-touch w-full h-[50px] rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
-        <span>Lanjut Bermain</span> <i class="fa-solid fa-arrow-right"></i>
-      </button>
     </div>
+
+    <!-- Canvas Arena -->
+    <div id="wb-canvas-wrapper" onclick="focusWordBlasterInput()"
+      class="relative flex-1 min-h-[120px] w-full overflow-hidden bg-[#041f18] arena-grid cursor-text">
+      <canvas id="wb-canvas" class="w-full h-full block"></canvas>
+
+      <!-- Dynamic Wave Notification Banner -->
+      <div id="wb-wave-banner" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-full bg-[#064E3B]/95 border border-amber-300/70 shadow-lg flex items-center gap-2 whitespace-nowrap">
+        <i class="fa-solid fa-meteor text-amber-300 text-xs"></i>
+        <span id="wb-wave-banner-text" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white">Wave 1</span>
+      </div>
+
+      <!-- Dynamic Score Gain Notification -->
+      <div id="wb-score-toast-slot" class="pointer-events-none absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-1"></div>
+
+      <!-- Clue Toast Banner -->
+      <div id="wb-clue-banner" class="hidden pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 bg-amber-100 border border-amber-400 text-amber-950 px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold shadow-lg whitespace-nowrap z-10">
+        <i class="fa-solid fa-lightbulb text-resort-gold mr-1"></i> <span id="wb-clue-text"></span>
+      </div>
+
+      <!-- Start Overlay (Unified Kaura Light Surface) -->
+      <div id="wb-start-overlay" class="absolute inset-0 bg-white/95 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-3.5 z-20 overflow-y-auto">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-100 border border-emerald-200 text-resort-emerald flex items-center justify-center text-2xl shrink-0">
+          <i class="fa-solid fa-jet-fighter-up"></i>
+        </div>
+        <div class="space-y-1 max-w-md">
+          <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+            <i class="fa-solid fa-crosshairs text-resort-gold"></i> Translate Shooter
+          </span>
+          <h2 class="font-serif font-extrabold text-xl sm:text-2xl text-resort-charcoal">Tembak Jatuh Kata dengan Terjemahannya!</h2>
+          <p class="text-xs text-stone-600 leading-relaxed">
+            Ketik <b>arti bahasa Indonesia</b> dari kata yang turun (contoh: <span class="text-resort-emerald font-mono font-extrabold bg-emerald-50 px-1.5 py-0.5 rounded">WELCOME → SELAMAT DATANG</span>).
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold text-stone-600">
+          <span class="px-2.5 py-1 rounded-full bg-resort-sand border border-stone-200"><i class="fa-solid fa-expand text-resort-emerald mr-1"></i> Auto Fullscreen di HP</span>
+          <span class="px-2.5 py-1 rounded-full bg-resort-sand border border-stone-200"><i class="fa-solid fa-bolt text-resort-gold mr-1"></i> EMP Hancurkan Target</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button onclick="startWordBlasterGame()" class="btn-pill h-11 px-6 rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-xs uppercase tracking-wider shadow-sm">
+            <i class="fa-solid fa-play mr-1.5"></i> Mulai Misi
+          </button>
+          <a href="index.html" class="btn-pill h-11 px-5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-resort-charcoal font-extrabold text-xs uppercase tracking-wider inline-flex items-center">
+            <i class="fa-solid fa-house mr-1.5 text-resort-emerald"></i> Menu Utama
+          </a>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="wb-pause-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center space-y-3.5 z-20">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-xl">
+          <i class="fa-solid fa-pause"></i>
+        </div>
+        <h2 class="font-serif font-extrabold text-xl sm:text-2xl text-resort-charcoal">Misi Dijeda</h2>
+        <div class="flex items-center gap-3 text-xs font-extrabold text-resort-charcoal bg-resort-sand border border-stone-200 px-4 py-2.5 rounded-2xl">
+          <span>Wave: <b id="wb-pause-wave" class="text-resort-emerald">1</b></span>
+          <span class="text-stone-300">•</span>
+          <span>Skor: <b id="wb-pause-score" class="text-resort-emerald">0</b></span>
+          <span class="text-stone-300">•</span>
+          <span>Akurasi: <b id="wb-pause-acc" class="text-amber-600">100%</b></span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button onclick="toggleWordBlasterPause()" class="btn-pill h-11 px-6 rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-play mr-1"></i> Lanjut
+          </button>
+          <button onclick="resetWordBlasterSession()" class="btn-pill h-11 px-5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs uppercase tracking-wider">
+            Ulang
+          </button>
+          <a href="index.html" class="btn-pill h-11 px-5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-resort-charcoal font-extrabold text-xs uppercase tracking-wider inline-flex items-center">
+            <i class="fa-solid fa-house mr-1 text-resort-emerald"></i> Menu Utama
+          </a>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="wb-gameover-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center space-y-3 overflow-y-auto z-20">
+        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <span class="px-3 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider">Pertahanan Tembus!</span>
+        <h2 class="font-serif font-extrabold text-2xl text-resort-charcoal">Game Over</h2>
+        <p id="wb-gameover-word" class="text-xs font-medium text-stone-600"></p>
+
+        <div class="grid grid-cols-3 gap-2 w-full max-w-sm bg-gradient-to-br from-emerald-50 to-amber-50/70 p-3 rounded-2xl border border-emerald-200/80">
+          <div class="bg-white border border-stone-200/70 p-2 rounded-xl">
+            <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Skor</span>
+            <span id="wb-end-score" class="font-extrabold text-base text-resort-emerald tabular-nums">0</span>
+          </div>
+          <div class="bg-white border border-stone-200/70 p-2 rounded-xl">
+            <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Wave</span>
+            <span id="wb-end-wave" class="font-extrabold text-base text-amber-600 tabular-nums">1</span>
+          </div>
+          <div class="bg-white border border-stone-200/70 p-2 rounded-xl">
+            <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Akurasi</span>
+            <span id="wb-end-acc" class="font-extrabold text-base text-resort-charcoal tabular-nums">100%</span>
+          </div>
+        </div>
+
+        <!-- Score Submission Status -->
+        <p id="wb-score-submit-status" class="text-xs font-medium text-stone-500 min-h-[16px]"></p>
+
+        <div class="w-full max-w-sm text-left space-y-1">
+          <span class="text-[10px] font-extrabold uppercase text-stone-500">Arti Kata di Layar:</span>
+          <div id="wb-gameover-answer-list" class="space-y-1 max-h-20 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button onclick="startWordBlasterGame()" class="btn-pill h-11 px-5 rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-xs uppercase tracking-wider shadow-sm">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Main Lagi
+          </button>
+          <a href="leaderboard.html" class="btn-pill h-11 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200/80 border border-amber-300 text-amber-950 font-extrabold text-xs uppercase tracking-wider inline-flex items-center">
+            <i class="fa-solid fa-trophy text-resort-gold mr-1"></i> Leaderboard
+          </a>
+          <a href="index.html" class="btn-pill h-11 px-4 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-resort-charcoal font-extrabold text-xs uppercase tracking-wider inline-flex items-center">
+            <i class="fa-solid fa-house text-resort-emerald mr-1"></i> Menu
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Typing Dock (Kaura Sand Footer Dock) -->
+    <div id="wb-input-dock" class="shrink-0 bg-resort-sand border-t border-stone-200/80 p-2.5 sm:p-3 space-y-1.5">
+      <!-- Live Target Preview Bar -->
+      <div id="wb-target-guide" class="flex items-center justify-between px-3 py-1 rounded-xl bg-white border border-stone-200 text-[11px]">
+        <div class="flex items-center gap-1.5 truncate">
+          <i class="fa-solid fa-crosshairs text-resort-emerald text-[10px]"></i>
+          <span id="wb-guide-label" class="text-stone-500 font-semibold">Siap menembak — ketik huruf pertama arti kata</span>
+        </div>
+        <button id="wb-unlock-btn" onclick="unlockWordBlasterTarget()" title="Ganti Target (Esc)"
+          class="hidden shrink-0 ml-2 px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-extrabold">
+          <i class="fa-solid fa-rotate-left mr-0.5"></i> Ganti
+        </button>
+      </div>
+
+      <!-- Input Field & EMP -->
+      <div class="flex items-stretch gap-2">
+        <div class="relative flex-1">
+          <input id="wb-mobile-input" type="text"
+            autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+            enterkeyhint="done" inputmode="text"
+            placeholder="Ketik arti Bahasa Indonesia..."
+            oninput="handleWordBlasterMobileInput(this)"
+            class="w-full h-11 sm:h-12 px-3.5 rounded-2xl bg-white border-2 border-stone-300 focus:border-resort-emerald focus:outline-none text-resort-charcoal text-sm sm:text-base font-extrabold placeholder-stone-400 tracking-wide transition-colors" />
+        </div>
+        <button id="wb-emp-btn" onclick="triggerWordBlasterEmp()"
+          class="btn-pill h-11 sm:h-12 px-3.5 sm:px-4 rounded-2xl bg-amber-300 hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-resort-charcoal font-extrabold text-xs flex items-center gap-1.5 shrink-0 shadow-2xs">
+          <i class="fa-solid fa-bolt"></i>
+          <span>EMP</span>
+          <span class="px-1.5 py-0.5 rounded-lg bg-resort-charcoal text-amber-300 text-[11px]" id="wb-emp-count">2</span>
+        </button>
+      </div>
+    </div>
+
   </div>
 
-  <div id="app-modals"></div>
-  <script src="js/layout.js"></script>
-  <script src="js/data-modules.js"></script>
-  <script src="js/vocab-normalizer.js"></script>
-  <script src="js/speed-word-data.js"></script>
-  <script src="js/speed-word.js"></script>
-  <script>renderKauraLayout('Speed Word', 'fa-bolt');</script>
+  <!-- Quick Menu Dropdown Handler -->
+  <script>
+    function toggleWbNavMenu(event) {
+      if (event) event.stopPropagation();
+      const dropdown = document.getElementById('wb-nav-dropdown');
+      if (dropdown) dropdown.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function (event) {
+      const dropdown = document.getElementById('wb-nav-dropdown');
+      if (dropdown && !dropdown.classList.contains('hidden') && !dropdown.contains(event.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+  </script>
+
+  <!-- Auth & Config Scripts -->
+  <script src="js/auth.js"></script>
+  <!-- Data & Game Logic Scripts -->
+  <script src="js/word-blaster-data.js"></script>
+  <script src="js/word-blaster.js"></script>
 </body>
 </html>
