@@ -15,9 +15,14 @@
       --wb-vh: 100dvh;
     }
 
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     html, body {
       height: var(--wb-vh);
       max-height: var(--wb-vh);
+      margin: 0;
       overflow: hidden;
       overscroll-behavior: none;
       touch-action: manipulation;
@@ -34,7 +39,7 @@
 
     @media (min-width: 640px) {
       body {
-        padding: 1rem;
+        padding: 0.85rem;
       }
     }
 
@@ -51,7 +56,7 @@
       max-height: var(--wb-vh) !important;
       border-radius: 0 !important;
       border-width: 0 !important;
-      padding: env(safe-area-inset-top, 0.35rem) 0.5rem env(safe-area-inset-bottom, 0.45rem) 0.5rem !important;
+      padding: env(safe-area-inset-top, 0.35rem) 0.5rem env(safe-area-inset-bottom, 0.5rem) 0.5rem !important;
     }
 
     #wb-arena-container {
@@ -62,24 +67,31 @@
 
     @media (min-width: 640px) {
       #wb-arena-container {
-        height: min(760px, calc(var(--wb-vh) - 2rem));
-        max-height: calc(var(--wb-vh) - 2rem);
+        height: min(720px, calc(var(--wb-vh) - 1.7rem));
+        max-height: calc(var(--wb-vh) - 1.7rem);
       }
     }
 
     .btn-pill {
-      transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-pill:active {
-      transform: scale(0.95);
+      transform: scale(0.96);
+    }
+
+    /* Solid Dropdown Menu (Fixes transparent bleed-through) */
+    .wb-solid-menu {
+      background-color: #0B1120;
+      box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(56, 189, 248, 0.25);
     }
 
     /* Sci-fi subtle grid overlay */
     .arena-grid {
       background-image:
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08), transparent 60%),
         linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
-      background-size: 32px 32px;
+      background-size: 100% 100%, 32px 32px, 32px 32px;
     }
 
     @keyframes pulseDanger {
@@ -110,7 +122,6 @@
       animation: scoreToastPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Custom thin scrollbar for overlays */
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.8); border-radius: 9999px; }
@@ -118,107 +129,108 @@
 </head>
 <body class="text-slate-100 font-sans select-none">
 
-  <div id="wb-arena-container" class="max-w-3xl w-full rounded-2xl sm:rounded-3xl bg-[#050814] text-slate-100 p-2.5 sm:p-5 border border-slate-800/90 shadow-2xl flex flex-col gap-1.5 sm:gap-2.5 overflow-hidden">
+  <div id="wb-arena-container" class="max-w-3xl w-full rounded-2xl sm:rounded-3xl bg-[#050814] text-slate-100 p-2.5 sm:p-4 border border-slate-800 shadow-2xl flex flex-col gap-2 overflow-hidden">
 
     <!-- FULL SETUP HUD (Visible on Start / Pause / Game Over) -->
-    <div id="wb-full-hud" class="shrink-0 space-y-2">
-      <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+    <div id="wb-full-hud" class="shrink-0 space-y-2 relative z-30">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-800/90 pb-2">
         <div class="flex items-center gap-2 min-w-0">
           <!-- Back to Main Menu Button -->
           <a href="index.html" title="Kembali ke Beranda"
-            class="btn-pill shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center justify-center">
-            <i class="fa-solid fa-arrow-left text-xs sm:text-sm"></i>
+            class="btn-pill shrink-0 w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
           </a>
 
           <!-- Quick Switch Other Menus Dropdown -->
           <div class="relative shrink-0">
             <button type="button" onclick="toggleWbNavMenu(event)" title="Pindah Menu Lainnya"
-              class="btn-pill h-9 sm:h-10 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 text-xs font-bold flex items-center gap-1.5">
+              class="btn-pill h-9 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5">
               <i class="fa-solid fa-grip text-sky-400"></i>
-              <span class="hidden sm:inline">Menu</span>
+              <span>Menu</span>
+              <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
             </button>
 
-            <div id="wb-nav-dropdown" class="hidden absolute left-0 mt-1.5 w-48 rounded-2xl bg-slate-900/98 border border-slate-700 shadow-2xl py-1.5 z-40 text-xs font-bold">
-              <a href="index.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+            <div id="wb-nav-dropdown" class="wb-solid-menu hidden absolute left-0 top-full mt-2 w-52 rounded-2xl border border-slate-700 py-1.5 z-50 text-xs font-bold">
+              <a href="index.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-100 hover:bg-slate-800 transition-colors">
                 <i class="fa-solid fa-house w-4 text-emerald-400"></i> Beranda Utama
               </a>
               <div class="my-1 border-t border-slate-800"></div>
-              <span class="block px-3.5 py-1 text-[10px] uppercase tracking-wider text-slate-500">Mini-Game Lainnya</span>
-              <a href="word-jumble.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+              <span class="block px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Mini-Game Lainnya</span>
+              <a href="word-jumble.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-100 hover:bg-slate-800 transition-colors">
                 <i class="fa-solid fa-shuffle w-4 text-amber-400"></i> Word Jumble
               </a>
-              <a href="speed-word.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+              <a href="speed-word.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-100 hover:bg-slate-800 transition-colors">
                 <i class="fa-solid fa-bolt w-4 text-sky-400"></i> Speed Word
               </a>
-              <a href="story-translate.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+              <a href="story-translate.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-100 hover:bg-slate-800 transition-colors">
                 <i class="fa-solid fa-book-open w-4 text-purple-400"></i> Story Translate
               </a>
               <div class="my-1 border-t border-slate-800"></div>
-              <a href="word-bank.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+              <a href="word-bank.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-100 hover:bg-slate-800 transition-colors">
                 <i class="fa-solid fa-layer-group w-4 text-teal-400"></i> Word Bank
               </a>
-              <a href="leaderboard.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+              <a href="leaderboard.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-100 hover:bg-slate-800 transition-colors">
                 <i class="fa-solid fa-trophy w-4 text-amber-400"></i> Leaderboard
               </a>
             </div>
           </div>
 
-          <div class="min-w-0">
+          <div class="min-w-0 pl-0.5">
             <div class="flex items-center gap-1.5">
-              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-amber-400 truncate">Space Translate Arcade</span>
             </div>
-            <h1 class="font-extrabold text-sm sm:text-xl text-white tracking-tight leading-tight truncate">Word Blaster</h1>
+            <h1 class="font-extrabold text-sm sm:text-lg text-white tracking-tight leading-tight truncate">Word Blaster</h1>
           </div>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-2 text-xs font-bold shrink-0">
-          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[40px] sm:min-w-[44px]">
-            <span class="text-[8px] sm:text-[9px] uppercase text-slate-400 block leading-none">Wave</span>
+        <div class="flex items-center gap-1.5 text-xs font-bold shrink-0">
+          <div class="bg-slate-900 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[42px]">
+            <span class="text-[8px] uppercase text-slate-400 block leading-none">Wave</span>
             <span id="wb-wave" class="text-sky-400 text-xs sm:text-sm font-extrabold">1</span>
           </div>
-          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[44px] sm:min-w-[48px]">
-            <span class="text-[8px] sm:text-[9px] uppercase text-slate-400 block leading-none">Skor</span>
+          <div class="bg-slate-900 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[46px]">
+            <span class="text-[8px] uppercase text-slate-400 block leading-none">Skor</span>
             <span id="wb-score" class="text-emerald-400 text-xs sm:text-sm font-extrabold">0</span>
           </div>
-          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[44px] sm:min-w-[48px]">
-            <span class="text-[8px] sm:text-[9px] uppercase text-slate-400 block leading-none">Rekor</span>
+          <div class="bg-slate-900 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[46px]">
+            <span class="text-[8px] uppercase text-slate-400 block leading-none">Rekor</span>
             <span id="wb-best" class="text-white text-xs sm:text-sm font-extrabold">0</span>
           </div>
         </div>
       </div>
 
       <!-- Controls Bar -->
-      <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         <select id="wb-track-filter" onchange="resetWordBlasterSession()" aria-label="Filter Topik"
-          class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500">
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500">
           <option value="all">Semua Topik</option>
           <option value="hosp">Hospitality</option>
           <option value="gen">General</option>
         </select>
 
         <select id="wb-speed-filter" aria-label="Kecepatan"
-          class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500">
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 focus:outline-none focus:border-sky-500">
           <option value="chill">Santai</option>
           <option value="normal" selected>Normal</option>
           <option value="turbo">Turbo</option>
         </select>
 
-        <div class="flex rounded-xl overflow-hidden border border-sky-400/40 bg-sky-500/15">
+        <div class="flex rounded-xl overflow-hidden border border-sky-500/40 bg-slate-900">
           <button id="wb-bgm-btn" onclick="toggleWordBlasterMusic()" title="Toggle Musik"
-            class="btn-pill flex-1 py-1.5 px-2 text-sky-300 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
-            <i class="fa-solid fa-volume-high"></i> <span class="hidden sm:inline">Musik</span>
+            class="btn-pill flex-1 py-1.5 px-2 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-volume-high"></i> <span>Musik</span>
           </button>
           <button id="wb-track-btn" onclick="cycleWordBlasterTrack()" title="Ganti Lagu"
-            class="btn-pill px-2 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 border-l border-sky-400/30 text-sky-200 font-bold text-[10px] sm:text-[11px] flex items-center gap-1">
+            class="btn-pill px-2.5 py-1.5 bg-sky-500/25 hover:bg-sky-500/35 border-l border-sky-500/30 text-sky-200 font-bold text-[11px] flex items-center gap-1">
             <i class="fa-solid fa-music text-[9px]"></i>
             <span id="wb-track-label">Synth</span>
           </button>
         </div>
 
         <button onclick="toggleManualFullscreen()" title="Layar Penuh"
-          class="btn-pill py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-expand wb-fs-icon"></i> <span>Layar Penuh</span>
+          class="btn-pill py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-expand wb-fs-icon text-slate-400"></i> <span>Layar Penuh</span>
         </button>
       </div>
     </div>
@@ -226,10 +238,9 @@
     <!-- MINIMIZED PLAY MICRO-BAR (Active only during gameplay) -->
     <div id="wb-play-microbar" class="hidden shrink-0 flex items-center justify-between gap-1.5 px-1 py-0.5">
       <div class="flex items-center gap-1.5 min-w-0">
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-800 text-[10px] font-extrabold text-slate-400 tracking-wider uppercase">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-extrabold text-slate-400 tracking-wider uppercase">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live
         </span>
-        <!-- Combo Pill (shown dynamically when combo > 1) -->
         <span id="wb-mini-combo-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-300">
           <i class="fa-solid fa-fire text-[9px] mr-0.5"></i><span id="wb-combo">0</span>x
         </span>
@@ -242,17 +253,17 @@
         </button>
 
         <button id="wb-mini-bgm-btn" onclick="toggleWordBlasterMusic()" title="Mute / Unmute"
-          class="btn-pill h-7 w-7 rounded-lg bg-slate-900/90 border border-slate-700/80 text-sky-300 text-[11px] flex items-center justify-center">
+          class="btn-pill h-7 w-7 rounded-lg bg-slate-900 border border-slate-700/80 text-sky-300 text-[11px] flex items-center justify-center">
           <i class="fa-solid fa-volume-high"></i>
         </button>
 
         <button id="wb-mini-fs-btn" onclick="toggleManualFullscreen()" title="Toggle Fullscreen"
-          class="btn-pill h-7 w-7 rounded-lg bg-slate-900/90 border border-slate-700/80 text-slate-300 text-[11px] flex items-center justify-center">
+          class="btn-pill h-7 w-7 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 text-[11px] flex items-center justify-center">
           <i class="fa-solid fa-compress wb-fs-icon"></i>
         </button>
 
         <button id="wb-pause-btn" onclick="toggleWordBlasterPause()" title="Jeda"
-          class="btn-pill h-7 px-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] flex items-center gap-1">
+          class="btn-pill h-7 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] flex items-center gap-1">
           <i class="fa-solid fa-pause text-[10px]"></i> <span>Jeda</span>
         </button>
       </div>
@@ -260,11 +271,11 @@
 
     <!-- Canvas Arena (Flex-1 automatically shrinks cleanly above mobile keyboard) -->
     <div id="wb-canvas-wrapper" onclick="focusWordBlasterInput()"
-      class="relative flex-1 min-h-[135px] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-800 bg-[#070B19] arena-grid cursor-text">
+      class="relative flex-1 min-h-[120px] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-800 bg-[#070B19] arena-grid cursor-text">
       <canvas id="wb-canvas" class="w-full h-full block"></canvas>
 
       <!-- Dynamic Wave Notification Banner -->
-      <div id="wb-wave-banner" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/60 shadow-lg backdrop-blur-xs flex items-center gap-2 whitespace-nowrap">
+      <div id="wb-wave-banner" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-full bg-sky-950/95 border border-sky-400/60 shadow-lg flex items-center gap-2 whitespace-nowrap">
         <i class="fa-solid fa-meteor text-sky-400 text-xs"></i>
         <span id="wb-wave-banner-text" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-sky-200">Wave 1</span>
       </div>
@@ -273,42 +284,42 @@
       <div id="wb-score-toast-slot" class="pointer-events-none absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-1"></div>
 
       <!-- Clue Toast Banner -->
-      <div id="wb-clue-banner" class="hidden pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 bg-amber-950/95 border border-amber-400/80 text-amber-200 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-lg whitespace-nowrap z-10">
+      <div id="wb-clue-banner" class="hidden pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 bg-amber-950 border border-amber-400/80 text-amber-200 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-lg whitespace-nowrap z-10">
         <i class="fa-solid fa-lightbulb text-amber-400 mr-1"></i> <span id="wb-clue-text"></span>
       </div>
 
-      <!-- Start Overlay -->
-      <div id="wb-start-overlay" class="absolute inset-0 bg-[#050814]/92 backdrop-blur-xs flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-3 sm:space-y-4 z-20">
-        <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center text-2xl sm:text-3xl shadow-lg shadow-emerald-500/10">
+      <!-- Start Overlay (Solid background so canvas elements don't bleed through) -->
+      <div id="wb-start-overlay" class="absolute inset-0 bg-[#060A18] arena-grid flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-3 z-20 overflow-y-auto">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 flex items-center justify-center text-2xl shadow-lg shadow-emerald-500/10 shrink-0">
           <i class="fa-solid fa-jet-fighter-up"></i>
         </div>
-        <div class="space-y-1">
-          <h2 class="font-extrabold text-lg sm:text-2xl text-white">Tembak Jatuh Kata dengan Terjemahannya!</h2>
-          <p class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+        <div class="space-y-1 max-w-md">
+          <h2 class="font-extrabold text-base sm:text-xl text-white">Tembak Jatuh Kata dengan Terjemahannya!</h2>
+          <p class="text-xs text-slate-300 leading-relaxed">
             Ketik <b>arti bahasa Indonesia</b> dari kata yang turun (contoh: <span class="text-amber-300 font-mono font-bold">WELCOME → SELAMAT DATANG</span>).
           </p>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-slate-300">
           <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800"><i class="fa-solid fa-expand text-emerald-400 mr-1"></i> Auto Fullscreen di HP</span>
           <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800"><i class="fa-solid fa-bolt text-sky-400 mr-1"></i> EMP Hancurkan Target Terdekat</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button onclick="startWordBlasterGame()" class="btn-pill px-7 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/25">
+          <button onclick="startWordBlasterGame()" class="btn-pill px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/25">
             <i class="fa-solid fa-play mr-1.5"></i> Mulai Misi
           </button>
-          <a href="index.html" class="btn-pill px-5 py-3 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
+          <a href="index.html" class="btn-pill px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-house mr-1.5"></i> Menu Utama
           </a>
         </div>
       </div>
 
       <!-- Pause Overlay -->
-      <div id="wb-pause-overlay" class="hidden absolute inset-0 bg-[#050814]/88 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center space-y-3 z-20">
-        <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center text-xl">
+      <div id="wb-pause-overlay" class="hidden absolute inset-0 bg-[#060A18]/95 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center space-y-3 z-20">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center text-lg">
           <i class="fa-solid fa-pause"></i>
         </div>
-        <h2 class="font-extrabold text-xl text-white">Misi Dijeda</h2>
-        <div class="flex items-center gap-3 text-xs font-bold text-slate-300 bg-slate-900/90 border border-slate-800 px-4 py-2 rounded-xl">
+        <h2 class="font-extrabold text-lg sm:text-xl text-white">Misi Dijeda</h2>
+        <div class="flex items-center gap-3 text-xs font-bold text-slate-300 bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
           <span>Wave: <b id="wb-pause-wave" class="text-sky-400">1</b></span>
           <span class="text-slate-600">•</span>
           <span>Skor: <b id="wb-pause-score" class="text-emerald-400">0</b></span>
@@ -329,52 +340,52 @@
       </div>
 
       <!-- Game Over Overlay -->
-      <div id="wb-gameover-overlay" class="hidden absolute inset-0 bg-[#050814]/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-5 text-center space-y-2.5 overflow-y-auto z-20">
+      <div id="wb-gameover-overlay" class="hidden absolute inset-0 bg-[#060A18] flex flex-col items-center justify-center p-4 text-center space-y-2.5 overflow-y-auto z-20">
         <span class="px-3 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold uppercase tracking-wider">Pertahanan Tembus!</span>
-        <h2 class="font-extrabold text-xl sm:text-2xl text-white">Game Over</h2>
+        <h2 class="font-extrabold text-xl text-white">Game Over</h2>
         <p id="wb-gameover-word" class="text-xs text-slate-300"></p>
 
         <div class="grid grid-cols-3 gap-2 w-full max-w-sm">
           <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl">
             <span class="text-[10px] text-slate-400 block">Skor</span>
-            <span id="wb-end-score" class="font-extrabold text-base sm:text-lg text-emerald-400">0</span>
+            <span id="wb-end-score" class="font-extrabold text-base text-emerald-400">0</span>
           </div>
           <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl">
             <span class="text-[10px] text-slate-400 block">Wave</span>
-            <span id="wb-end-wave" class="font-extrabold text-base sm:text-lg text-sky-400">1</span>
+            <span id="wb-end-wave" class="font-extrabold text-base text-sky-400">1</span>
           </div>
           <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl">
             <span class="text-[10px] text-slate-400 block">Akurasi</span>
-            <span id="wb-end-acc" class="font-extrabold text-base sm:text-lg text-amber-400">100%</span>
+            <span id="wb-end-acc" class="font-extrabold text-base text-amber-400">100%</span>
           </div>
         </div>
 
-        <!-- Score Submission Status (Google Sheet & Leaderboard) -->
+        <!-- Score Submission Status -->
         <p id="wb-score-submit-status" class="text-xs text-slate-400 min-h-[16px]"></p>
 
         <div class="w-full max-w-sm text-left space-y-1">
           <span class="text-[10px] font-bold uppercase text-slate-400">Arti Kata di Layar:</span>
-          <div id="wb-gameover-answer-list" class="space-y-1 max-h-24 overflow-y-auto text-xs"></div>
+          <div id="wb-gameover-answer-list" class="space-y-1 max-h-20 overflow-y-auto text-xs"></div>
         </div>
 
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button onclick="startWordBlasterGame()" class="btn-pill px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg">
+          <button onclick="startWordBlasterGame()" class="btn-pill px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg">
             <i class="fa-solid fa-rotate-right mr-1"></i> Main Lagi
           </button>
           <a href="leaderboard.html" class="btn-pill px-4 py-2.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-trophy mr-1"></i> Leaderboard
           </a>
-          <a href="index.html" class="btn-pill px-4 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
+          <a href="index.html" class="btn-pill px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-house mr-1"></i> Menu Utama
           </a>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Typing Dock (Always docked right above mobile virtual keyboard) -->
-    <div id="wb-input-dock" class="shrink-0 space-y-1.5">
+    <!-- Bottom Typing Dock (Always docked cleanly at bottom, never clipped) -->
+    <div id="wb-input-dock" class="shrink-0 space-y-1.5 pt-0.5">
       <!-- Live Target Preview Bar -->
-      <div id="wb-target-guide" class="flex items-center justify-between px-3 py-1 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px]">
+      <div id="wb-target-guide" class="flex items-center justify-between px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px]">
         <div class="flex items-center gap-1.5 truncate">
           <i class="fa-solid fa-crosshairs text-emerald-400 text-[10px]"></i>
           <span id="wb-guide-label" class="text-slate-400 font-medium">Siap menembak — ketik huruf pertama arti kata</span>
@@ -386,20 +397,20 @@
       </div>
 
       <!-- Input Field & EMP -->
-      <div class="flex gap-1.5 sm:gap-2">
+      <div class="flex items-stretch gap-2">
         <div class="relative flex-1">
           <input id="wb-mobile-input" type="text"
             autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
             enterkeyhint="done" inputmode="text"
             placeholder="Ketik arti Bahasa Indonesia..."
             oninput="handleWordBlasterMobileInput(this)"
-            class="w-full px-3.5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-slate-900 border-2 border-slate-700/90 focus:border-emerald-500 focus:outline-none text-white text-base font-bold placeholder-slate-500 tracking-wide transition-colors" />
+            class="w-full h-11 sm:h-12 px-3.5 rounded-xl sm:rounded-2xl bg-slate-900 border-2 border-slate-700 focus:border-emerald-500 focus:outline-none text-white text-sm sm:text-base font-bold placeholder-slate-500 tracking-wide transition-colors" />
         </div>
         <button id="wb-emp-btn" onclick="triggerWordBlasterEmp()"
-          class="btn-pill px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-sky-600/20">
+          class="btn-pill h-11 sm:h-12 px-3.5 sm:px-4 rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-sky-600/20">
           <i class="fa-solid fa-bolt"></i>
           <span>EMP</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-sky-950/60 text-[11px]" id="wb-emp-count">2</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-sky-950/70 text-[11px]" id="wb-emp-count">2</span>
         </button>
       </div>
     </div>
