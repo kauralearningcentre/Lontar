@@ -34,7 +34,7 @@
 
     nextButton?.addEventListener("click", function () {
         const thisWeekStart = getWeekStart(new Date());
-        if (selectedWeekStart < thisWeekStart) {
+        if (selectedWeekStart.getTime() < thisWeekStart.getTime()) {
             selectedWeekStart = addDays(selectedWeekStart, 7);
             loadLeaderboard();
         }
@@ -52,8 +52,7 @@
     }
 
     function addDays(date, days) {
-        const result = new Date(date);
-        result.setDate(result.getDate() + days);
+        const result = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
         return result;
     }
 
@@ -113,6 +112,12 @@
         rowsContainer.appendChild(row);
     }
 
+    function parseNonNegativeNumber(value, fallback = 0) {
+        if (value == null || value === "") return fallback;
+        const num = Number(value);
+        return Number.isFinite(num) && num >= 0 ? num : NaN;
+    }
+
     function calculatePoints({ learningSeconds, achievements, wordJumbleScore, speedWordScore, storyTranslateScore }) {
         return (learningSeconds / 3600) * 10
             + achievements
@@ -126,24 +131,37 @@
 
         const achievements = Array.isArray(entry.achievements)
             ? entry.achievements.length
-            : Number(entry.achievementCount ?? entry.totalAchievements ?? entry.achievements ?? 0);
+            : parseNonNegativeNumber(entry.achievementCount ?? entry.totalAchievements ?? entry.achievements, 0);
 
-        let learningSeconds = Number(entry.learningSeconds ?? entry.totalSeconds ?? entry.durationSec ?? 0);
+        let learningSeconds = parseNonNegativeNumber(
+            entry.learningSeconds ?? entry.totalSeconds ?? entry.durationSec,
+            0
+        );
         const hoursValue = entry.learningHours ?? entry.hours;
         if (hoursValue != null && hoursValue !== "") {
-            learningSeconds = Number(hoursValue) * 3600;
+            const parsedHours = Number(hoursValue);
+            learningSeconds = Number.isFinite(parsedHours) && parsedHours >= 0 ? parsedHours * 3600 : NaN;
         }
 
-        const wordJumbleScore = Number(entry.wordJumbleScore ?? 0);
-        const speedWordScore = Number(entry.speedWordScore ?? entry.speed_word_score ?? 0);
-        const storyTranslateScore = Number(entry.storyTranslateScore ?? entry.story_translate_score ?? 0);
+        const wordJumbleScore = parseNonNegativeNumber(
+            entry.wordJumbleScore ?? entry.word_jumble_score ?? entry.wordBlasterScore ?? entry.word_blaster_score,
+            0
+        );
+        const speedWordScore = parseNonNegativeNumber(
+            entry.speedWordScore ?? entry.speed_word_score,
+            0
+        );
+        const storyTranslateScore = parseNonNegativeNumber(
+            entry.storyTranslateScore ?? entry.story_translate_score,
+            0
+        );
 
         if (
-            !Number.isFinite(learningSeconds) || learningSeconds < 0 ||
-            !Number.isFinite(achievements) || achievements < 0 ||
-            !Number.isFinite(wordJumbleScore) || wordJumbleScore < 0 ||
-            !Number.isFinite(speedWordScore) || speedWordScore < 0 ||
-            !Number.isFinite(storyTranslateScore) || storyTranslateScore < 0
+            !Number.isFinite(learningSeconds) ||
+            !Number.isFinite(achievements) ||
+            !Number.isFinite(wordJumbleScore) ||
+            !Number.isFinite(speedWordScore) ||
+            !Number.isFinite(storyTranslateScore)
         ) {
             return null;
         }
@@ -307,13 +325,13 @@
                 createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.storyTranslateScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
 
-                const pointsCell = createCell(row, `${entry.points.toFixed(1)} poin`, "px-5 py-4 text-right");
+                const pointsCell = document.createElement("td");
                 pointsCell.className = "px-5 py-4 text-right";
                 const pointsBadge = document.createElement("span");
                 pointsBadge.className = "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
                 pointsBadge.textContent = `${entry.points.toFixed(1)} poin`;
-                pointsCell.textContent = "";
                 pointsCell.appendChild(pointsBadge);
+                row.appendChild(pointsCell);
 
                 fragment.appendChild(row);
             });
@@ -323,6 +341,14 @@
         renderPodium(entries.slice(0, 3));
     }
 
+    function buildEndpointUrl(weekStart, weekEnd) {
+        const url = new URL(apiUrl);
+        url.searchParams.set("action", "get_weekly_leaderboard");
+        url.searchParams.set("weekStart", dateString(weekStart));
+        url.searchParams.set("weekEnd", dateString(weekEnd));
+        return url.href;
+    }
+
     async function fetchWeek(weekStart, signal, { forceRefresh = false } = {}) {
         const key = dateString(weekStart);
         if (!forceRefresh && weekCache.has(key)) {
@@ -330,12 +356,9 @@
         }
 
         const weekEnd = addDays(weekStart, 6);
-        const url = new URL(apiUrl);
-        url.searchParams.set("action", "get_weekly_leaderboard");
-        url.searchParams.set("weekStart", key);
-        url.searchParams.set("weekEnd", dateString(weekEnd));
+        const endpoint = buildEndpointUrl(weekStart, weekEnd);
 
-        const response = await fetch(url.href, { signal });
+        const response = await fetch(endpoint, { signal });
         if (!response.ok) {
             throw new Error("Server leaderboard tidak dapat dihubungi.");
         }
@@ -358,7 +381,15 @@
         if (previousButton) previousButton.disabled = disabled;
         if (currentButton) currentButton.disabled = disabled;
         if (refreshButton) refreshButton.disabled = disabled;
-        if (nextButton) nextButton.disabled = disabled || selectedWeekStart >= currentWeekStart;
+        if (nextButton) {
+            nextButton.disabled = disabled || selectedWeekStart.getTime() >= currentWeekStart.getTime();
+        }
+    }
+
+    function getErrorMessage(reason, fallback) {
+        if (!reason) return fallback;
+        if (reason.name === "AbortError") return "";
+        return reason.message || fallback;
     }
 
     async function loadLeaderboard({ forceRefresh = false } = {}) {
@@ -403,12 +434,11 @@
             if (currentResult.status === "fulfilled") {
                 renderRows(currentResult.value);
             } else {
+                const msg = getErrorMessage(currentResult.reason, "Gagal memuat leaderboard.");
                 renderTableMessage("Data belum dapat ditampilkan.");
-                applyStatusBox(
-                    statusBox,
-                    currentResult.reason?.message || "Gagal memuat leaderboard.",
-                    "error"
-                );
+                if (msg) {
+                    applyStatusBox(statusBox, msg, "error");
+                }
             }
 
             if (previousWinnersSection) {
@@ -433,12 +463,13 @@
                     );
                 }
             } else {
-                applyStatusBox(
-                    previousWinnersStatus,
-                    previousResult.reason?.message || "Gagal memuat pemenang minggu sebelumnya.",
-                    "error",
-                    "mb-4"
+                const prevMsg = getErrorMessage(
+                    previousResult.reason,
+                    "Gagal memuat pemenang minggu sebelumnya."
                 );
+                if (prevMsg) {
+                    applyStatusBox(previousWinnersStatus, prevMsg, "error", "mb-4");
+                }
             }
         } finally {
             if (currentRequestId === requestId) {
