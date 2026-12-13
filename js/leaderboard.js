@@ -15,7 +15,7 @@
     const nextButton = document.getElementById("week-next");
     const refreshButton = document.getElementById("leaderboard-refresh");
 
-    const TABLE_COLUMNS = 8;
+    const TABLE_COLUMNS = 9;
     const weekCache = new Map();
 
     let selectedWeekStart = getWeekStart(new Date());
@@ -52,8 +52,7 @@
     }
 
     function addDays(date, days) {
-        const result = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-        return result;
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
     }
 
     function dateString(date) {
@@ -118,12 +117,20 @@
         return Number.isFinite(num) && num >= 0 ? num : NaN;
     }
 
-    function calculatePoints({ learningSeconds, achievements, wordJumbleScore, speedWordScore, storyTranslateScore }) {
+    function calculatePoints({
+        learningSeconds,
+        achievements,
+        wordJumbleScore,
+        speedWordScore,
+        storyTranslateScore,
+        wordBlasterScore
+    }) {
         return (learningSeconds / 3600) * 10
             + achievements
             + wordJumbleScore / 100
             + speedWordScore / 100
-            + storyTranslateScore / 100;
+            + storyTranslateScore / 100
+            + wordBlasterScore / 100;
     }
 
     function normalizeEntry(entry) {
@@ -144,7 +151,7 @@
         }
 
         const wordJumbleScore = parseNonNegativeNumber(
-            entry.wordJumbleScore ?? entry.word_jumble_score ?? entry.wordBlasterScore ?? entry.word_blaster_score,
+            entry.wordJumbleScore ?? entry.word_jumble_score,
             0
         );
         const speedWordScore = parseNonNegativeNumber(
@@ -155,13 +162,18 @@
             entry.storyTranslateScore ?? entry.story_translate_score,
             0
         );
+        const wordBlasterScore = parseNonNegativeNumber(
+            entry.wordBlasterScore ?? entry.word_blaster_score,
+            0
+        );
 
         if (
             !Number.isFinite(learningSeconds) ||
             !Number.isFinite(achievements) ||
             !Number.isFinite(wordJumbleScore) ||
             !Number.isFinite(speedWordScore) ||
-            !Number.isFinite(storyTranslateScore)
+            !Number.isFinite(storyTranslateScore) ||
+            !Number.isFinite(wordBlasterScore)
         ) {
             return null;
         }
@@ -173,6 +185,7 @@
             wordJumbleScore,
             speedWordScore,
             storyTranslateScore,
+            wordBlasterScore,
             points: 0
         };
         normalized.points = calculatePoints(normalized);
@@ -186,6 +199,7 @@
             || b.wordJumbleScore - a.wordJumbleScore
             || b.speedWordScore - a.speedWordScore
             || b.storyTranslateScore - a.storyTranslateScore
+            || b.wordBlasterScore - a.wordBlasterScore
             || a.name.localeCompare(b.name, "id");
     }
 
@@ -283,6 +297,7 @@
             statsWrap.appendChild(createStatPill(`WJ ${entry.wordJumbleScore}`));
             statsWrap.appendChild(createStatPill(`SW ${entry.speedWordScore}`));
             statsWrap.appendChild(createStatPill(`ST ${entry.storyTranslateScore}`));
+            statsWrap.appendChild(createStatPill(`WB ${entry.wordBlasterScore}`));
             card.appendChild(statsWrap);
 
             fragment.appendChild(card);
@@ -324,6 +339,7 @@
                 createCell(row, `${entry.wordJumbleScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.storyTranslateScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                createCell(row, `${entry.wordBlasterScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
 
                 const pointsCell = document.createElement("td");
                 pointsCell.className = "px-5 py-4 text-right";
