@@ -2,25 +2,31 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#064e3b" />
   <title>Story Translate — Kaura Learning Centre</title>
   <script src="js/auth.js"></script>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+
   <style>
-    .btn-pill {
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background-color 0.16s ease;
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
     }
-    .btn-pill:hover {
-      transform: translateY(-1px);
+    .btn-pill, .btn-touch {
+      touch-action: manipulation;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    .btn-pill:active {
+    .btn-pill:active:not(:disabled), .btn-touch:active:not(:disabled) {
       transform: scale(0.97);
     }
     @keyframes fadeSlideUp {
@@ -29,13 +35,6 @@
     }
     .animate-fade-up {
       animation: fadeSlideUp 0.28s ease-out forwards;
-    }
-    @keyframes gentlePulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
-    }
-    .speaking-pulse {
-      animation: gentlePulse 1.2s infinite ease-in-out;
     }
     @keyframes floatPointToast {
       0% { opacity: 0; transform: translate(-50%, 16px) scale(0.9); }
@@ -48,13 +47,13 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
+<body class="bg-resort-sand text-resort-charcoal min-h-[100dvh] font-sans antialiased selection:bg-resort-emerald selection:text-white pb-12">
   <div id="app-layout"></div>
 
   <!-- Floating Point Gain Toast -->
   <div id="st-point-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
-    <div class="bg-gradient-to-r from-resort-emerald to-emerald-800 text-white px-5 py-2.5 rounded-full shadow-xl border border-amber-300/60 flex items-center gap-2.5">
-      <span class="w-6 h-6 rounded-full bg-amber-400 text-resort-charcoal flex items-center justify-center text-xs font-extrabold">
+    <div class="bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-5 py-2.5 rounded-full shadow-xl border border-amber-300/60 flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-full bg-amber-300 text-resort-charcoal flex items-center justify-center text-xs font-extrabold">
         <i class="fa-solid fa-coins"></i>
       </span>
       <span id="st-point-toast-text" class="font-extrabold text-sm tracking-wide">+100 Poin!</span>
@@ -62,269 +61,281 @@
   </div>
 
   <!-- Main Card Container -->
-  <main class="max-w-4xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
-    <div class="w-full bg-white rounded-3xl border border-stone-200/90 shadow-xl shadow-stone-900/5 p-5 sm:p-8 space-y-5 relative overflow-hidden">
-      <!-- Subtle Top Accent Bar -->
-      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-resort-emerald via-emerald-600 to-resort-gold"></div>
+  <main class="max-w-3xl mx-auto px-3 py-3 sm:px-5 sm:py-6">
+    <section class="w-full bg-white rounded-[2rem] border border-stone-200/90 shadow-xl shadow-stone-900/5 overflow-hidden flex flex-col">
 
-      <!-- Header & Progress Overview -->
-      <header class="space-y-4 border-b border-stone-200/80 pb-4 pt-1">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-widest text-resort-gold">Kaura Manggis • Pemahaman Bacaan</span>
-              <span id="st-rank-badge" class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-stone-900 text-amber-300 border border-amber-500/30">
-                <i class="fa-solid fa-crown text-[9px] text-amber-400"></i>
-                <span id="st-rank-title">Pemula</span>
-              </span>
+      <!-- 1. TOP HUD (Kaura Emerald Gradient Header) -->
+      <header class="shrink-0 bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-4 sm:px-6 pt-3.5 sm:pt-4 pb-3.5 sm:pb-4 z-10 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-amber-300 text-base sm:text-lg shrink-0">
+              <i class="fa-solid fa-book-open-reader"></i>
             </div>
-            <h1 class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal tracking-tight mt-0.5">Story Translate</h1>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-amber-300 truncate">
+                  Kaura Manggis • Pemahaman Bacaan
+                </span>
+                <span id="st-rank-badge" class="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/25 text-amber-300 border border-amber-300/30">
+                  <i class="fa-solid fa-crown text-[9px]"></i>
+                  <span id="st-rank-title">Pemula</span>
+                </span>
+              </div>
+              <h1 class="font-serif font-extrabold text-lg sm:text-2xl leading-tight truncate">
+                Story Translate
+              </h1>
+            </div>
           </div>
 
-          <!-- 3 Stat Pills: Poin, Tuntas, Streak -->
-          <div class="flex items-center gap-2 text-xs font-bold">
-            <div class="bg-stone-900 text-white border border-stone-700 px-3 py-2 rounded-2xl text-center min-w-[82px] shadow-xs">
-              <span class="text-[10px] uppercase tracking-wider text-amber-300 block">Poin</span>
-              <div class="flex items-center justify-center gap-1 text-amber-400 text-sm sm:text-base font-extrabold">
-                <i class="fa-solid fa-coins text-xs"></i>
-                <span id="st-total-points">0</span>
-              </div>
+          <!-- 3 Stat Pills -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-300/30 text-center min-w-[56px]">
+              <span class="block text-[8px] sm:text-[9px] font-extrabold uppercase text-amber-200 leading-none">Poin</span>
+              <span id="st-total-points" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight tabular-nums">0</span>
             </div>
-            <div class="bg-emerald-50/90 border border-emerald-200/80 px-3 py-2 rounded-2xl text-center min-w-[76px]">
-              <span class="text-[10px] uppercase tracking-wider text-emerald-800 block">Tuntas</span>
-              <span id="st-passed" class="text-resort-emerald text-sm sm:text-base font-extrabold">0 / 6</span>
+            <div class="px-2.5 py-1 rounded-xl bg-black/20 border border-white/10 text-center min-w-[58px]">
+              <span class="block text-[8px] sm:text-[9px] font-extrabold uppercase text-emerald-200 leading-none">Tuntas</span>
+              <span id="st-passed" class="text-xs sm:text-sm font-extrabold text-white leading-tight tabular-nums">0 / 6</span>
             </div>
-            <div class="bg-amber-50/90 border border-amber-200/80 px-3 py-2 rounded-2xl text-center min-w-[70px]">
-              <span class="text-[10px] uppercase tracking-wider text-amber-800 block">Streak</span>
-              <div class="flex items-center justify-center gap-1 text-amber-600 text-sm sm:text-base font-extrabold">
-                <i class="fa-solid fa-fire text-xs"></i>
-                <span id="st-streak">0</span>
-              </div>
+            <div class="px-2.5 py-1 rounded-xl bg-black/20 border border-white/10 text-center min-w-[50px]">
+              <span class="block text-[8px] sm:text-[9px] font-extrabold uppercase text-amber-200 leading-none">Streak</span>
+              <span id="st-streak" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight tabular-nums">0</span>
             </div>
           </div>
         </div>
 
         <!-- Overall Completion Progress Bar & Rank Milestone -->
-        <div class="space-y-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-stone-500">
-            <span>Progres Kurikulum: <strong id="st-progress-pct" class="text-resort-emerald">0% Selesai</strong></span>
-            <span id="st-next-rank-info" class="text-stone-500">Target berikutnya: <strong class="text-resort-charcoal">Penjelajah Bahasa (250 Poin)</strong></span>
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-xs font-extrabold">
+            <span class="text-emerald-100">Progres: <span id="st-progress-pct" class="text-amber-300">0% Selesai</span></span>
+            <span id="st-next-rank-info" class="text-emerald-100/90 font-semibold">Target: <strong class="text-white">Penjelajah Bahasa (250 Poin)</strong></span>
           </div>
-          <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden border border-stone-200/60">
-            <div id="st-overall-bar" class="h-full bg-gradient-to-r from-resort-emerald to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div class="w-full h-1.5 sm:h-2 bg-black/25 rounded-full overflow-hidden">
+            <div id="st-overall-bar" class="h-full bg-gradient-to-r from-amber-300 to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
       </header>
 
-      <!-- Story Filter & Selector -->
-      <section aria-label="Pilih Cerita" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-        <div class="sm:col-span-5 relative">
-          <select id="st-level-filter" onchange="filterStoryTranslateList()"
-            class="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl border border-stone-300 text-xs font-bold bg-stone-50/60 hover:bg-white focus:bg-white focus:border-resort-emerald focus:outline-none transition-colors cursor-pointer">
-            <option value="all">Semua Tingkat Kesulitan</option>
-            <option value="1">Level 1 • Mudah</option>
-            <option value="2">Level 2 • Menengah</option>
-            <option value="3">Level 3 • Mahir</option>
-          </select>
-          <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-        </div>
-        <div class="sm:col-span-7 relative">
-          <select id="st-story-select" onchange="selectStoryTranslateById(this.value)"
-            class="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl border border-stone-300 text-xs font-bold bg-stone-50/60 hover:bg-white focus:bg-white focus:border-resort-emerald focus:outline-none transition-colors cursor-pointer"></select>
-          <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      <!-- 2. STORY FILTER & SELECTOR BAR -->
+      <section aria-label="Pilih Cerita" class="shrink-0 bg-resort-sand/90 border-b border-stone-200/70 px-3.5 sm:px-6 py-2.5 sm:py-3">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <div class="sm:col-span-5 relative">
+            <select id="st-level-filter" onchange="filterStoryTranslateList()"
+              class="w-full appearance-none px-3.5 py-2 pr-9 rounded-xl border border-stone-200 text-xs font-extrabold bg-white hover:border-resort-emerald focus:border-resort-emerald focus:outline-none transition-colors cursor-pointer shadow-2xs">
+              <option value="all">Semua Tingkat Kesulitan</option>
+              <option value="1">Level 1 • Mudah</option>
+              <option value="2">Level 2 • Menengah</option>
+              <option value="3">Level 3 • Mahir</option>
+            </select>
+            <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+          <div class="sm:col-span-7 relative">
+            <select id="st-story-select" onchange="selectStoryTranslateById(this.value)"
+              class="w-full appearance-none px-3.5 py-2 pr-9 rounded-xl border border-stone-200 text-xs font-extrabold bg-white hover:border-resort-emerald focus:border-resort-emerald focus:outline-none transition-colors cursor-pointer shadow-2xs"></select>
+            <i class="fa-solid fa-chevron-down text-[10px] text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
         </div>
       </section>
 
-      <!-- English Story Reading Card -->
-      <section class="bg-resort-sand rounded-2xl p-5 sm:p-6 border border-stone-200/90 space-y-3.5 relative">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span id="st-num-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-resort-emerald text-white">Cerita #01 / 06</span>
-            <span id="st-level-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">Level 1</span>
-            <span id="st-sentence-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-stone-200 text-stone-600">5 Kalimat</span>
-            <span id="st-passed-badge" class="hidden text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-emerald-100 text-resort-emerald border border-emerald-200">
-              <i class="fa-solid fa-circle-check mr-1"></i>Tuntas
-            </span>
-          </div>
-          <span id="st-topic-tag" class="text-xs font-bold text-resort-gold">Level 1 • Hospitality</span>
-        </div>
-
-        <h2 id="st-title" class="font-serif font-bold text-xl sm:text-2xl text-resort-charcoal leading-snug">A Warm Welcome at Kaura Manggis</h2>
-
-        <!-- Reading Passage -->
-        <div class="bg-white p-4 sm:p-5 rounded-xl border border-stone-200/90 shadow-sm">
-          <p id="st-english-text" class="text-sm sm:text-[15.5px] text-stone-800 leading-relaxed font-medium selection:bg-amber-100"></p>
-        </div>
-
-        <!-- Audio Controls & Pedagogical Vocabulary Hint Toggle -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="st-btn-speak-normal" onclick="toggleSpeakStory(0.95, 'normal')"
-              class="btn-pill px-3.5 py-2 rounded-full bg-resort-emerald hover:bg-resort-emerald-light text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-              <i id="st-icon-speak-normal" class="fa-solid fa-volume-high"></i>
-              <span id="st-label-speak-normal">Dengar Cerita</span>
-            </button>
-            <button id="st-btn-speak-slow" onclick="toggleSpeakStory(0.68, 'slow')"
-              class="btn-pill px-3.5 py-2 rounded-full bg-amber-100 hover:bg-amber-200/80 text-amber-950 border border-amber-300 text-xs font-bold flex items-center gap-1.5">
-              <span id="st-icon-speak-slow">🐢</span>
-              <span id="st-label-speak-slow">Pelan</span>
-            </button>
+      <!-- 3. MAIN WORKSPACE CONTENT -->
+      <div class="p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <!-- English Story Reading Card -->
+        <section class="bg-gradient-to-b from-resort-sand to-stone-100/70 rounded-3xl p-4 sm:p-6 border border-stone-200/90 shadow-inner space-y-3.5 relative">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="st-num-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-resort-emerald text-white">Cerita #01 / 06</span>
+              <span id="st-level-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">Level 1</span>
+              <span id="st-sentence-badge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white border border-stone-200 text-stone-600">5 Kalimat</span>
+              <span id="st-passed-badge" class="hidden text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-resort-emerald border border-emerald-200">
+                <i class="fa-solid fa-circle-check mr-1"></i>Tuntas
+              </span>
+            </div>
+            <span id="st-topic-tag" class="text-xs font-extrabold text-resort-gold">Level 1 • Hospitality</span>
           </div>
 
-          <button id="st-vocab-toggle-btn" onclick="toggleVocabHints()"
-            class="btn-pill px-3.5 py-2 rounded-full bg-white hover:bg-amber-50/70 border border-stone-300 text-stone-700 text-xs font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-lightbulb text-resort-gold"></i>
-            <span>Petunjuk Kosakata (<span id="st-vocab-count">3</span>)</span>
+          <h2 id="st-title" class="font-serif font-bold text-xl sm:text-2xl text-resort-charcoal leading-snug">A Warm Welcome at Kaura Manggis</h2>
+
+          <!-- Reading Passage -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs">
+            <p id="st-english-text" class="text-sm sm:text-[15.5px] text-stone-800 leading-relaxed font-medium selection:bg-amber-100"></p>
+          </div>
+
+          <!-- Audio Controls & Pedagogical Vocabulary Hint Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="st-btn-speak-normal" onclick="toggleSpeakStory(0.95, 'normal')"
+                class="btn-touch h-10 px-4 rounded-full bg-resort-emerald hover:bg-resort-emerald-light text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                <i id="st-icon-speak-normal" class="fa-solid fa-volume-high"></i>
+                <span id="st-label-speak-normal">Listen</span>
+              </button>
+              <button type="button" id="st-btn-speak-slow" onclick="toggleSpeakStory(0.68, 'slow')"
+                class="btn-touch h-10 px-3.5 rounded-full bg-amber-100 hover:bg-amber-200/80 text-amber-950 border border-amber-300 text-xs font-bold flex items-center gap-1.5">
+                <span id="st-icon-speak-slow">🐢</span>
+                <span id="st-label-speak-slow">Slow</span>
+              </button>
+            </div>
+
+            <button type="button" id="st-vocab-toggle-btn" onclick="toggleVocabHints()"
+              class="btn-touch h-10 px-3.5 rounded-full bg-white hover:bg-amber-50/70 border border-stone-200 text-stone-700 text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-solid fa-lightbulb text-resort-gold"></i>
+              <span>Kosakata (<span id="st-vocab-count">3</span>)</span>
+            </button>
+          </div>
+
+          <!-- Pedagogical Vocabulary Hint Drawer -->
+          <div id="st-vocab-box" class="hidden animate-fade-up p-3.5 rounded-2xl bg-amber-50/95 border border-amber-200/90 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-book-open text-resort-gold"></i> Kosakata Kunci Cerita Ini
+              </span>
+              <span class="text-[10px] font-semibold text-amber-800">Bantuan merangkai kalimat</span>
+            </div>
+            <div id="st-vocab-chips" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+          </div>
+        </section>
+
+        <!-- Inline Validation Toast / Notice -->
+        <div id="st-inline-notice" class="hidden animate-fade-up p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-amber-600 text-sm"></i>
+            <span id="st-inline-notice-text">Tuliskan terjemahan lengkap cerita terlebih dahulu.</span>
+          </div>
+          <button type="button" onclick="hideInlineNotice()" class="text-amber-700 hover:text-amber-950 p-1">
+            <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
-        <!-- Pedagogical Vocabulary Hint Drawer -->
-        <div id="st-vocab-box" class="hidden animate-fade-up p-4 rounded-xl bg-amber-50/90 border border-amber-200/90 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-              <i class="fa-solid fa-book-open text-resort-gold"></i> Kosakata Kunci Cerita Ini
-            </span>
-            <span class="text-[10px] font-medium text-amber-800">Gunakan sebagai bantuan merangkai kalimat</span>
-          </div>
-          <div id="st-vocab-chips" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
-        </div>
-      </section>
-
-      <!-- Inline Validation Toast / Notice -->
-      <div id="st-inline-notice" class="hidden animate-fade-up p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-circle-exclamation text-amber-600 text-sm"></i>
-          <span id="st-inline-notice-text">Tuliskan terjemahan lengkap cerita terlebih dahulu.</span>
-        </div>
-        <button onclick="hideInlineNotice()" class="text-amber-700 hover:text-amber-950 p-1">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- User Indonesian Translation Workspace -->
-      <section class="space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-          <label for="st-user-input" class="text-resort-charcoal flex items-center gap-1.5">
-            <i class="fa-solid fa-pen-nib text-resort-emerald"></i>
-            <span>Terjemahkan seluruh makna cerita di atas ke Bahasa Indonesia:</span>
-          </label>
-          <div class="flex items-center gap-3 text-[11px]">
-            <span class="hidden sm:inline text-stone-400 font-medium">Tekan <kbd class="px-1.5 py-0.5 bg-stone-100 border border-stone-300 rounded text-[10px] font-mono text-stone-600">Ctrl+Enter</kbd> untuk periksa</span>
-            <span id="st-word-count" class="text-stone-500 bg-stone-100 px-2.5 py-0.5 rounded-full">0 kata</span>
-          </div>
-        </div>
-
-        <div class="relative">
-          <textarea id="st-user-input" rows="4"
-            oninput="updateStoryWordCount(); hideInlineNotice();"
-            onkeydown="handleTextareaKeydown(event)"
-            placeholder="Tulis terjemahan bahasa Indonesia yang alami, lengkap, dan mencakup semua kalimat cerita di atas..."
-            class="w-full p-4 rounded-2xl border-2 border-stone-300 focus:border-resort-emerald focus:ring-4 focus:ring-emerald-900/5 focus:outline-none text-sm leading-relaxed transition-all resize-y"></textarea>
-          <button id="st-clear-btn" onclick="clearUserInput()" title="Hapus teks"
-            class="hidden absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-500 text-[11px] font-bold transition-colors">
-            <i class="fa-solid fa-eraser mr-1"></i>Bersihkan
-          </button>
-        </div>
-      </section>
-
-      <!-- Inline Semantic Checkpoint Result Box -->
-      <section id="st-result-box" class="hidden animate-fade-up rounded-2xl p-4 sm:p-5 border-2 space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div id="st-result-icon" class="w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0"></div>
-            <div>
-              <span id="st-result-status" class="text-[11px] font-extrabold uppercase tracking-wider block"></span>
-              <h3 id="st-result-headline" class="font-bold text-sm sm:text-base"></h3>
+        <!-- User Indonesian Translation Workspace -->
+        <section class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+            <label for="st-user-input" class="text-resort-charcoal flex items-center gap-1.5">
+              <i class="fa-solid fa-pen-nib text-resort-emerald"></i>
+              <span>Terjemahkan ke Bahasa Indonesia:</span>
+            </label>
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <span class="hidden sm:inline text-stone-400 font-semibold"><kbd class="px-1.5 py-0.5 bg-white border border-stone-300 rounded text-[10px] font-mono text-stone-600">Ctrl+Enter</kbd> periksa</span>
+              <span id="st-word-count" class="text-stone-600 bg-resort-sand border border-stone-200 px-2.5 py-0.5 rounded-full">0 kata</span>
             </div>
           </div>
-          <div class="text-right">
-            <span id="st-score-pct" class="font-serif font-extrabold text-2xl sm:text-3xl">0%</span>
-            <span class="block text-[10px] font-bold uppercase text-stone-500">Akurasi Makna</span>
+
+          <div class="relative">
+            <textarea id="st-user-input" rows="4"
+              oninput="updateStoryWordCount(); hideInlineNotice();"
+              onkeydown="handleTextareaKeydown(event)"
+              placeholder="Tulis terjemahan bahasa Indonesia yang alami, lengkap, dan mencakup semua kalimat cerita di atas..."
+              class="w-full p-4 rounded-2xl border-2 border-stone-300 focus:border-resort-emerald focus:ring-4 focus:ring-emerald-900/5 focus:outline-none text-sm leading-relaxed transition-all resize-y"></textarea>
+            <button type="button" id="st-clear-btn" onclick="clearUserInput()" title="Hapus teks"
+              class="hidden btn-touch absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-[11px] font-extrabold">
+              <i class="fa-solid fa-eraser mr-1"></i>Bersihkan
+            </button>
           </div>
-        </div>
+        </section>
 
-        <p id="st-ai-feedback" class="text-xs sm:text-sm text-stone-700 leading-relaxed"></p>
-
-        <!-- Story Beats / Checkpoint Breakdown -->
-        <div class="pt-2 border-t border-stone-200/70 space-y-1.5">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 block">Evaluasi Poin Cerita:</span>
-          <ul id="st-inline-checkpoints" class="space-y-1.5 text-xs"></ul>
-        </div>
-
-        <!-- Inline Point Breakdown Summary -->
-        <div id="st-inline-points-box" class="hidden pt-2 border-t border-emerald-200/80 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-resort-emerald flex items-center gap-1.5">
-              <i class="fa-solid fa-coins text-amber-500"></i> Rincian Perolehan Poin
-            </span>
-            <span id="st-inline-points-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">+0 Poin</span>
+        <!-- Inline Semantic Checkpoint Result Box -->
+        <section id="st-result-box" class="hidden animate-fade-up rounded-2xl p-4 sm:p-5 border-2 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="st-result-icon" class="w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0"></div>
+              <div>
+                <span id="st-result-status" class="text-[11px] font-extrabold uppercase tracking-wider block"></span>
+                <h3 id="st-result-headline" class="font-extrabold text-sm sm:text-base"></h3>
+              </div>
+            </div>
+            <div class="text-right">
+              <span id="st-score-pct" class="font-serif font-extrabold text-2xl sm:text-3xl">0%</span>
+              <span class="block text-[10px] font-extrabold uppercase text-stone-500">Akurasi Makna</span>
+            </div>
           </div>
-          <div id="st-inline-points-list" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]"></div>
-          <div class="flex items-center justify-between text-[11px] pt-1">
-            <span id="st-sync-status" class="text-stone-500 font-semibold"></span>
-            <button id="st-sync-retry-btn" type="button" onclick="retryStoryScoreSync()" class="hidden text-resort-emerald font-bold underline hover:text-resort-emerald-light">Kirim ulang skor</button>
+
+          <p id="st-ai-feedback" class="text-xs sm:text-sm text-stone-700 leading-relaxed"></p>
+
+          <!-- Story Beats / Checkpoint Breakdown -->
+          <div class="pt-2 border-t border-stone-200/70 space-y-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-600 block">Evaluasi Poin Cerita:</span>
+            <ul id="st-inline-checkpoints" class="space-y-1.5 text-xs"></ul>
           </div>
-        </div>
-      </section>
 
-      <!-- Navigation & Submit Footer -->
-      <footer class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-stone-100">
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="prevStoryTranslate()" class="btn-pill px-3.5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center gap-1">
-            <i class="fa-solid fa-chevron-left"></i> <span>Sebelumnya</span>
-          </button>
-          <button onclick="nextStoryTranslate()" class="btn-pill px-3.5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center gap-1">
-            <span>Berikutnya</span> <i class="fa-solid fa-chevron-right"></i>
-          </button>
-          <button onclick="randomStoryTranslate()" title="Pilih cerita acak yang belum tuntas"
-            class="btn-pill px-3.5 py-2.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs flex items-center gap-1.5">
-            <i class="fa-solid fa-shuffle"></i> <span class="hidden sm:inline">Acak</span>
-          </button>
-          <button onclick="confirmResetProgress()" title="Atur ulang poin, streak, dan progres cerita"
-            class="btn-pill px-3 py-2.5 rounded-full bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 hover:border-rose-200 font-bold text-xs flex items-center gap-1">
-            <i class="fa-solid fa-rotate-left"></i> <span class="hidden md:inline">Reset</span>
+          <!-- Inline Point Breakdown Summary -->
+          <div id="st-inline-points-box" class="hidden pt-2 border-t border-emerald-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-resort-emerald flex items-center gap-1.5">
+                <i class="fa-solid fa-coins text-amber-500"></i> Rincian Perolehan Poin
+              </span>
+              <span id="st-inline-points-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">+0 Poin</span>
+            </div>
+            <div id="st-inline-points-list" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]"></div>
+            <div class="flex items-center justify-between text-[11px] pt-1">
+              <span id="st-sync-status" class="text-stone-500 font-semibold"></span>
+              <button id="st-sync-retry-btn" type="button" onclick="retryStoryScoreSync()" class="hidden text-resort-emerald font-bold underline hover:text-resort-emerald-light">Kirim ulang skor</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Navigation & Submit Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-stone-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="prevStoryTranslate()" class="btn-touch h-10 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs flex items-center gap-1">
+              <i class="fa-solid fa-chevron-left"></i> <span>Prev</span>
+            </button>
+            <button type="button" onclick="nextStoryTranslate()" class="btn-touch h-10 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs flex items-center gap-1">
+              <span>Next</span> <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button type="button" onclick="randomStoryTranslate()" title="Pilih cerita acak"
+              class="btn-touch h-10 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-extrabold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-shuffle text-resort-gold"></i> <span class="hidden sm:inline">Acak</span>
+            </button>
+            <button type="button" onclick="confirmResetProgress()" title="Reset progres"
+              class="btn-touch h-10 px-3 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 hover:border-rose-200 font-bold text-xs flex items-center gap-1">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+
+          <button type="button" id="st-check-btn" onclick="evaluateStoryTranslation()"
+            class="btn-touch h-11 px-6 rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-xs uppercase tracking-wider shadow-sm flex items-center gap-2 ml-auto sm:ml-0">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+            <span>Periksa Terjemahan</span>
           </button>
         </div>
+      </div>
 
-        <button id="st-check-btn" onclick="evaluateStoryTranslation()"
-          class="btn-pill px-6 py-3.5 rounded-full bg-resort-emerald hover:bg-resort-emerald-light text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-emerald-950/15 flex items-center gap-2 ml-auto sm:ml-0">
-          <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>Periksa Makna Terjemahan</span>
-        </button>
+      <!-- Footer -->
+      <footer class="hidden sm:flex items-center justify-between px-6 py-2.5 bg-resort-sand/80 border-t border-stone-200/80 text-[11px] font-semibold text-stone-500 shrink-0">
+        <span>Standar kelulusan: 80% – 100% akurasi makna keseluruhan cerita</span>
+        <span class="text-resort-emerald font-bold">Kaura Learning Centre</span>
       </footer>
-    </div>
+    </section>
   </main>
 
   <!-- Reset Progress Confirmation Modal -->
-  <div id="st-reset-modal" class="fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 text-center space-y-4 animate-fade-up">
-      <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl">
+  <div id="st-reset-modal" class="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-6 shadow-2xl border border-stone-200 text-center space-y-4 animate-fade-up">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl">
         <i class="fa-solid fa-triangle-exclamation"></i>
       </div>
       <div class="space-y-1">
         <h3 class="font-serif font-bold text-xl text-resort-charcoal">Reset Semua Progres?</h3>
         <p class="text-xs text-stone-600 leading-relaxed">Total poin, gelar rank, streak, dan daftar cerita yang sudah tuntas di perangkat ini akan diatur ulang ke 0.</p>
       </div>
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button onclick="closeResetModal()" class="btn-pill py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs">Batal</button>
-        <button onclick="executeResetProgress()" class="btn-pill py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Ya, Reset</button>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeResetModal()" class="btn-touch h-11 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs">Batal</button>
+        <button type="button" onclick="executeResetProgress()" class="btn-touch h-11 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs">Ya, Reset</button>
       </div>
     </div>
   </div>
 
   <!-- Evaluation Modal -->
-  <div id="st-eval-modal" class="fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-stone-200 relative space-y-4 max-h-[90vh] overflow-y-auto animate-fade-up">
-      <button onclick="closeStoryEvalModal()" aria-label="Tutup modal"
-        class="absolute top-4 right-4 w-9 h-9 rounded-full hover:bg-stone-100 text-stone-500 flex items-center justify-center transition-colors">
+  <div id="st-eval-modal" class="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-[2rem] sm:rounded-[2rem] max-w-lg w-full p-5 sm:p-7 shadow-2xl border border-stone-200 relative space-y-4 max-h-[90dvh] overflow-y-auto animate-fade-up">
+      <button type="button" onclick="closeStoryEvalModal()" aria-label="Tutup modal"
+        class="btn-touch absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <div class="text-center">
-        <div id="st-modal-icon" class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-3xl mb-3"></div>
+        <div id="st-modal-icon" class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl mb-2.5"></div>
         <div class="flex items-center justify-center gap-2 flex-wrap">
-          <span id="st-modal-badge" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full"></span>
-          <span id="st-modal-points-pill" class="hidden items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400 text-resort-charcoal shadow-xs">
+          <span id="st-modal-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full"></span>
+          <span id="st-modal-points-pill" class="hidden items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-300 text-resort-charcoal">
             <i class="fa-solid fa-coins"></i> <span id="st-modal-points-earned">+0 Poin!</span>
           </span>
         </div>
@@ -332,25 +343,25 @@
       </div>
 
       <!-- Score Banner -->
-      <div class="p-4 rounded-2xl bg-resort-sand border border-stone-200 flex items-center justify-between">
+      <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-amber-50/70 border border-emerald-200/80 flex items-center justify-between">
         <div>
-          <span class="text-[11px] font-bold uppercase text-stone-500 block">Predikat Kualitas</span>
+          <span class="text-[10px] font-extrabold uppercase text-resort-emerald block">Predikat Kualitas</span>
           <span id="st-modal-grade" class="font-serif font-bold text-base text-resort-charcoal"></span>
           <span class="text-[11px] text-stone-500 block">Standar Lulus: 80% – 100%</span>
         </div>
-        <div class="bg-white px-4 py-2 rounded-2xl border border-stone-200 text-center shadow-sm">
-          <span class="text-[10px] font-bold uppercase text-stone-400 block">Skor</span>
+        <div class="bg-white px-4 py-2 rounded-xl border border-stone-200/80 text-center">
+          <span class="text-[10px] font-extrabold uppercase text-stone-400 block">Skor</span>
           <span id="st-modal-score" class="font-serif font-extrabold text-2xl"></span>
         </div>
       </div>
 
       <!-- Progress Bar -->
-      <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+      <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
         <div id="st-modal-bar" class="h-full rounded-full transition-all duration-500" style="width: 0%"></div>
       </div>
 
       <!-- Point Breakdown Card -->
-      <div id="st-modal-points-breakdown" class="hidden p-4 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2">
+      <div id="st-modal-points-breakdown" class="hidden p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
             <i class="fa-solid fa-coins text-resort-gold"></i> Rincian Poin Didapat
@@ -361,20 +372,20 @@
       </div>
 
       <!-- Detailed Feedback & Checkpoints -->
-      <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-3 text-xs sm:text-sm">
-        <p id="st-modal-feedback" class="text-resort-charcoal font-medium leading-relaxed"></p>
+      <div class="p-4 rounded-2xl bg-resort-sand border border-stone-200/90 space-y-3 text-xs sm:text-sm">
+        <p id="st-modal-feedback" class="text-resort-charcoal font-semibold leading-relaxed"></p>
         <div class="pt-2 border-t border-stone-200 space-y-1.5">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500 block">Rincian Kelengkapan Gagasan:</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500 block">Rincian Kelengkapan Gagasan:</span>
           <ul id="st-modal-checkpoints" class="space-y-1.5 text-xs"></ul>
         </div>
       </div>
 
       <!-- Modal Action Buttons -->
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button onclick="closeStoryEvalModal()" class="btn-pill py-3 rounded-full bg-white hover:bg-stone-50 border border-stone-300 text-stone-700 font-bold text-xs">
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeStoryEvalModal()" class="btn-touch h-[50px] rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-resort-charcoal font-extrabold text-xs">
           Tutup
         </button>
-        <button id="st-modal-primary-btn" onclick="handleStoryModalPrimaryAction()" class="btn-pill py-3 rounded-full bg-resort-emerald hover:bg-resort-emerald-light text-white font-bold text-xs shadow-sm">
+        <button type="button" id="st-modal-primary-btn" onclick="handleStoryModalPrimaryAction()" class="btn-touch h-[50px] rounded-2xl bg-resort-emerald hover:bg-resort-emerald-light text-white font-extrabold text-xs shadow-sm">
           Cerita Berikutnya →
         </button>
       </div>
