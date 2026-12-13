@@ -73,6 +73,14 @@
         return `${displayDate(weekStart)} – ${displayDate(addDays(weekStart, 6))}`;
     }
 
+    function updateCurrentWeekButtonState(currentWeekStart) {
+        if (!currentButton) return;
+        const isCurrentWeek = selectedWeekStart.getTime() === currentWeekStart.getTime();
+        currentButton.className = isCurrentWeek
+            ? "btn-pill px-4 h-10 sm:h-11 rounded-xl border border-resort-emerald bg-resort-emerald text-xs sm:text-sm font-bold text-white shadow-sm transition"
+            : "btn-pill px-4 h-10 sm:h-11 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm font-bold text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition";
+    }
+
     function applyStatusBox(element, message, type, extraClasses = "") {
         if (!element) return;
         element.textContent = message;
@@ -100,7 +108,7 @@
         if (!rowsContainer) return;
         rowsContainer.replaceChildren();
         const row = document.createElement("tr");
-        const cell = createCell(row, message, "px-5 py-10 text-center text-sm text-stone-500");
+        const cell = createCell(row, message, "px-5 py-11 text-center text-sm text-stone-500");
         cell.colSpan = colspan;
         rowsContainer.appendChild(row);
     }
@@ -176,6 +184,13 @@
         return "fa-medal text-stone-400";
     }
 
+    function createStatPill(labelText) {
+        const pill = document.createElement("span");
+        pill.className = "inline-flex items-center px-2 py-0.5 rounded-md bg-white/80 border border-stone-200/80 text-[11px] font-medium text-stone-600";
+        pill.textContent = labelText;
+        return pill;
+    }
+
     function renderPodium(entries, container = podiumContainer, section = podiumSection) {
         if (!container || !section) return;
         container.replaceChildren();
@@ -202,41 +217,55 @@
         }
 
         const cardStyles = {
-            "1": "border-amber-300 bg-amber-50 sm:-translate-y-3",
-            "2": "border-stone-300 bg-white",
-            "3": "border-orange-200 bg-orange-50"
+            "1": "border-amber-300 bg-gradient-to-b from-amber-50/90 to-white shadow-md sm:-translate-y-3 ring-1 ring-amber-200/60",
+            "2": "border-stone-200 bg-white shadow-sm",
+            "3": "border-orange-200/90 bg-gradient-to-b from-orange-50/70 to-white shadow-sm"
+        };
+
+        const badgeStyles = {
+            "1": "bg-amber-100 text-amber-800",
+            "2": "bg-stone-100 text-stone-700",
+            "3": "bg-orange-100 text-orange-800"
         };
 
         const fragment = document.createDocumentFragment();
 
         orderedItems.forEach(({ entry, rank }) => {
             const card = document.createElement("article");
-            card.className = `resort-card rounded-3xl border-2 p-5 text-center ${cardStyles[rank] || "border-stone-200 bg-white"}`;
+            card.className = `resort-card rounded-3xl border p-5 sm:p-6 text-center transition ${cardStyles[rank] || "border-stone-200 bg-white"}`;
+
+            const iconWrap = document.createElement("div");
+            iconWrap.className = "w-12 h-12 rounded-2xl bg-white border border-stone-100 shadow-xs mx-auto flex items-center justify-center";
 
             const icon = document.createElement("i");
-            icon.className = `fa-solid ${getMedalIconClass(rank)} text-2xl`;
+            icon.className = `fa-solid ${getMedalIconClass(rank)} text-xl`;
             icon.setAttribute("aria-hidden", "true");
-            card.appendChild(icon);
+            iconWrap.appendChild(icon);
+            card.appendChild(iconWrap);
 
-            const rankEl = document.createElement("p");
-            rankEl.className = "text-[11px] font-extrabold uppercase tracking-wider text-stone-500 mt-2";
-            rankEl.textContent = `Peringkat ${rank}`;
+            const rankEl = document.createElement("span");
+            rankEl.className = `inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mt-3 ${badgeStyles[rank] || "bg-stone-100 text-stone-600"}`;
+            rankEl.textContent = rank === "1" ? "Juara 1 · Peringkat 1" : `Peringkat ${rank}`;
             card.appendChild(rankEl);
 
             const nameEl = document.createElement("h3");
-            nameEl.className = "font-serif font-extrabold text-lg text-resort-charcoal mt-1 break-words";
+            nameEl.className = "font-serif font-extrabold text-lg sm:text-xl text-resort-charcoal mt-1.5 break-words";
             nameEl.textContent = entry.name;
             card.appendChild(nameEl);
 
             const pointsEl = document.createElement("p");
-            pointsEl.className = "font-extrabold text-resort-emerald text-xl mt-3";
+            pointsEl.className = "font-extrabold text-resort-emerald text-2xl mt-3 tabular-nums";
             pointsEl.textContent = `${entry.points.toFixed(1)} poin`;
             card.appendChild(pointsEl);
 
-            const statsEl = document.createElement("p");
-            statsEl.className = "text-xs text-stone-600 mt-1";
-            statsEl.textContent = `${formatDuration(entry.learningSeconds)} belajar · ${entry.achievements} achievement · ${entry.wordJumbleScore} skor Word Jumble · ${entry.speedWordScore} skor Speed Word · ${entry.storyTranslateScore} skor Story Translate`;
-            card.appendChild(statsEl);
+            const statsWrap = document.createElement("div");
+            statsWrap.className = "flex flex-wrap items-center justify-center gap-1.5 mt-3.5 pt-3 border-t border-stone-100";
+            statsWrap.appendChild(createStatPill(`${formatDuration(entry.learningSeconds)} belajar`));
+            statsWrap.appendChild(createStatPill(`${entry.achievements} achievement`));
+            statsWrap.appendChild(createStatPill(`WJ ${entry.wordJumbleScore}`));
+            statsWrap.appendChild(createStatPill(`SW ${entry.speedWordScore}`));
+            statsWrap.appendChild(createStatPill(`ST ${entry.storyTranslateScore}`));
+            card.appendChild(statsWrap);
 
             fragment.appendChild(card);
         });
@@ -261,15 +290,31 @@
             const fragment = document.createDocumentFragment();
             remainingEntries.forEach((entry, index) => {
                 const row = document.createElement("tr");
-                row.className = "bg-white";
-                createCell(row, `#${index + 4}`, "px-5 py-4 text-sm font-extrabold text-resort-emerald");
+                row.className = "bg-white hover:bg-emerald-50/40 transition-colors";
+
+                const rankCell = document.createElement("td");
+                rankCell.className = "px-5 py-4";
+                const rankBadge = document.createElement("span");
+                rankBadge.className = "inline-flex items-center justify-center min-w-[2.25rem] px-2 py-1 rounded-lg bg-stone-100 text-xs font-extrabold text-resort-charcoal tabular-nums";
+                rankBadge.textContent = `#${index + 4}`;
+                rankCell.appendChild(rankBadge);
+                row.appendChild(rankCell);
+
                 createCell(row, entry.name, "px-5 py-4 text-sm font-bold text-resort-charcoal");
-                createCell(row, formatDuration(entry.learningSeconds), "px-5 py-4 text-sm text-stone-700");
-                createCell(row, String(entry.achievements), "px-5 py-4 text-sm text-stone-700");
-                createCell(row, `${entry.wordJumbleScore} skor`, "px-5 py-4 text-sm text-stone-700");
-                createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700");
-                createCell(row, `${entry.storyTranslateScore} skor`, "px-5 py-4 text-sm text-stone-700");
-                createCell(row, `${entry.points.toFixed(1)} poin`, "px-5 py-4 text-sm font-extrabold text-resort-emerald text-right");
+                createCell(row, formatDuration(entry.learningSeconds), "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                createCell(row, String(entry.achievements), "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                createCell(row, `${entry.wordJumbleScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                createCell(row, `${entry.storyTranslateScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
+
+                const pointsCell = createCell(row, `${entry.points.toFixed(1)} poin`, "px-5 py-4 text-right");
+                pointsCell.className = "px-5 py-4 text-right";
+                const pointsBadge = document.createElement("span");
+                pointsBadge.className = "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
+                pointsBadge.textContent = `${entry.points.toFixed(1)} poin`;
+                pointsCell.textContent = "";
+                pointsCell.appendChild(pointsBadge);
+
                 fragment.appendChild(row);
             });
             rowsContainer.appendChild(fragment);
@@ -330,6 +375,7 @@
         if (weekLabel) {
             weekLabel.textContent = formatWeekRange(selectedWeekStart);
         }
+        updateCurrentWeekButtonState(currentWeekStart);
 
         setNavigationDisabled(true, currentWeekStart);
         hideStatusBox(statusBox);
