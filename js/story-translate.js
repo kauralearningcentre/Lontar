@@ -127,6 +127,13 @@
     } catch (_) {}
   }
 
+  function clearEvaluationResult() {
+    state.lastEvaluation = null;
+    if (els.resultBox) {
+      els.resultBox.classList.add("hidden");
+    }
+  }
+
   function normalizeText(str) {
     return (str || "")
       .toLowerCase()
@@ -339,6 +346,7 @@
 
   window.filterStoryTranslateList = function () {
     stopSpeech();
+    clearEvaluationResult();
     state.level = els.levelFilter?.value || "all";
     saveState();
     renderStorySelector();
@@ -348,6 +356,7 @@
   window.selectStoryTranslateById = function (id) {
     if (!id) return;
     stopSpeech();
+    clearEvaluationResult();
     state.selectedId = id;
     saveState();
     renderCurrentStory();
@@ -361,6 +370,7 @@
     const nextPos = ((pos >= 0 ? pos : 0) + delta + pool.length) % pool.length;
     state.selectedId = pool[nextPos].id;
     stopSpeech();
+    clearEvaluationResult();
     if (els.userInput) els.userInput.value = "";
     window.updateStoryWordCount();
     window.hideInlineNotice();
@@ -385,6 +395,7 @@
     const pick = pool[Math.floor(Math.random() * pool.length)];
     state.selectedId = pick.id;
     stopSpeech();
+    clearEvaluationResult();
     if (els.userInput) els.userInput.value = "";
     window.updateStoryWordCount();
     window.hideInlineNotice();
@@ -778,10 +789,9 @@
     state.completedIds.clear();
     state.scoresByStoryId = {};
     state.streak = 0;
-    state.lastEvaluation = null;
+    clearEvaluationResult();
     saveState();
     window.closeResetModal();
-    els.resultBox?.classList.add("hidden");
     renderStats();
     renderStorySelector();
     renderCurrentStory();
