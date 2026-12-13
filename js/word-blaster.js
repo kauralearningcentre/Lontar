@@ -1,6 +1,27 @@
 (function () {
   const BEST_KEY = 'kaura_wb_best';
 
+  const wbMusicTracks = [
+    {
+      name: 'Synth',
+      bpm: 122,
+      lead: ['D4', 'F4', 'A4', 'D5', 'C5', 'A4', 'F4', 'E4', 'G4', 'Bb4', 'D5', 'C5', 'A4', 'G4', 'E4', 'A4'],
+      bass: ['D2', 'D2', 'D2', 'D2', 'Bb1', 'Bb1', 'Bb1', 'Bb1', 'G1', 'G1', 'G1', 'G1', 'A1', 'A1', 'A1', 'A1']
+    },
+    {
+      name: 'Cyber',
+      bpm: 132,
+      lead: ['E4', 'G4', 'B4', 'E5', 'D5', 'B4', 'G4', 'F#4', 'A4', 'C5', 'E5', 'D5', 'B4', 'A4', 'G4', 'B4'],
+      bass: ['E2', 'E2', 'G2', 'G2', 'C2', 'C2', 'C2', 'C2', 'A1', 'A1', 'A1', 'A1', 'B1', 'B1', 'B1', 'B1']
+    },
+    {
+      name: 'Lo-Fi',
+      bpm: 96,
+      lead: ['F4', 'A4', 'C5', 'E5', null, 'C5', 'A4', 'G4', 'E4', 'G4', 'B4', 'D5', null, 'B4', 'G4', 'E4'],
+      bass: ['F2', null, 'F2', null, 'C2', null, 'C2', null, 'D2', null, 'D2', null, 'G1', null, 'G1', null]
+    }
+  ];
+
   let wbAnimId = null;
   let wbRunning = false;
   let wbPaused = false;
@@ -56,7 +77,14 @@
     return `blaster_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   }
 
-  // Compatible rounded rectangle helper for older mobile WebViews
+  function normalizeAnswerText(str) {
+    return String(str || '')
+      .toUpperCase()
+      .replace(/-/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function drawRoundedRect(ctx, x, y, width, height, radius) {
     const r = Math.min(radius, width / 2, height / 2);
     ctx.beginPath();
@@ -332,11 +360,10 @@
   }
 
   function cycleWordBlasterTrack() {
-    const tracks = Array.isArray(window.wbMusicTracks) ? window.wbMusicTracks : [];
-    if (!tracks.length) return;
-    wbTrackIndex = (wbTrackIndex + 1) % tracks.length;
+    if (!wbMusicTracks.length) return;
+    wbTrackIndex = (wbTrackIndex + 1) % wbMusicTracks.length;
     const label = byId('wb-track-label');
-    if (label) label.textContent = tracks[wbTrackIndex].name;
+    if (label) label.textContent = wbMusicTracks[wbTrackIndex].name;
     if (wbMusicEnabled && wbRunning && !wbPaused) {
       startWordBlasterMusic();
     }
@@ -364,13 +391,12 @@
   }
 
   async function startWordBlasterMusic() {
-    const tracks = Array.isArray(window.wbMusicTracks) ? window.wbMusicTracks : [];
-    if (!wbMusicEnabled || typeof Tone === 'undefined' || !tracks.length) return;
+    if (!wbMusicEnabled || typeof Tone === 'undefined' || !wbMusicTracks.length) return;
     try {
       if (Tone.context.state !== 'running') await Tone.start();
       stopWordBlasterMusic();
 
-      const track = tracks[wbTrackIndex];
+      const track = wbMusicTracks[wbTrackIndex];
       Tone.Transport.bpm.value = track.bpm;
 
       if (!wbLeadSynth) {
@@ -448,7 +474,7 @@
   }
 
   function buildWbWordDeck() {
-    const bank = Array.isArray(window.wbVocabBank) ? window.wbVocabBank : [];
+    const bank = Array.isArray(window.wordBlasterData) ? window.wordBlasterData : [];
     const track = byId('wb-track-filter')?.value || 'all';
     const filtered = bank.filter(item => track === 'all' || item.track === track);
     return shuffleArray(filtered.length ? filtered : bank);
@@ -497,7 +523,8 @@
     const clueBanner = byId('wb-clue-banner');
     const clueText = byId('wb-clue-text');
     if (clueBanner && clueText) {
-      clueText.textContent = `${target.word} = ${target.clue}`;
+      const hintLabel = target.clue || target.rawAnswers.join(' / ');
+      clueText.textContent = `${target.word} = ${hintLabel}`;
       clueBanner.classList.remove('hidden');
       clearTimeout(wbClueTimeout);
       wbClueTimeout = setTimeout(() => clueBanner.classList.add('hidden'), 2600);
@@ -694,14 +721,16 @@
     if (wbWordDeck.length === 0) return;
 
     const item = wbWordDeck.pop();
-    const normalizedAnswers = item.answers.map(a => String(a).toUpperCase().trim());
+    const rawAnswers = item.answers.map(a => String(a).toUpperCase().trim());
+    const normalizedAnswers = rawAnswers.map(normalizeAnswerText);
     const margin = Math.min(72, Math.max(54, width * 0.18));
     const x = margin + Math.random() * Math.max(40, width - margin * 2);
     const baseSpeed = (18 + wbWave * 2.8) * getWbSpeedMultiplier();
 
     wbEnemies.push({
       word: String(item.word).toUpperCase(),
-      clue: item.clue,
+      clue: item.clue || '',
+      rawAnswers,
       answers: normalizedAnswers,
       activeAnswer: normalizedAnswers[0],
       typedCount: 0,
@@ -734,7 +763,8 @@
 
   function handleWordBlasterLetter(rawChar) {
     if (!wbRunning || wbPaused) return;
-    const char = String(rawChar || '').toUpperCase();
+    const mappedChar = rawChar === '-' ? ' ' : rawChar;
+    const char = String(mappedChar || '').toUpperCase();
     if (!/^[A-Z ]$/.test(char)) return;
     if (char === ' ' && (!wbLockedEnemy || !wbEnemies.includes(wbLockedEnemy))) return;
 
@@ -844,7 +874,7 @@
       answerListEl.innerHTML = remainingList.map(item => `
         <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/5">
           <span class="font-mono font-extrabold text-amber-300">${item.word}</span>
-          <span class="font-bold text-emerald-300">${item.answers[0]}</span>
+          <span class="font-bold text-emerald-300">${item.rawAnswers[0]}</span>
         </div>
       `).join('');
     }
@@ -965,7 +995,6 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // Starfield
     wbStars.forEach(s => {
       ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
       ctx.beginPath();
@@ -973,7 +1002,6 @@
       ctx.fill();
     });
 
-    // Defense Perimeter Line
     ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 6]);
@@ -983,7 +1011,6 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Target Radar Guide Line
     if (wbLockedEnemy && wbEnemies.includes(wbLockedEnemy)) {
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
       ctx.lineWidth = 1;
@@ -995,7 +1022,6 @@
       ctx.setLineDash([]);
     }
 
-    // Lasers
     wbLasers.forEach(l => {
       ctx.strokeStyle = `rgba(52, 211, 153, ${l.life})`;
       ctx.lineWidth = 3.5 * l.life + 1;
@@ -1012,7 +1038,6 @@
       ctx.stroke();
     });
 
-    // Player Spaceship + Engine Thruster Flame
     const shipAngle = wbLockedEnemy ? Math.atan2(wbLockedEnemy.y - shipY, wbLockedEnemy.x - shipX) + Math.PI / 2 : 0;
     ctx.save();
     ctx.translate(shipX, shipY);
@@ -1040,7 +1065,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Falling Word Enemies
     wbEnemies.forEach(e => {
       const isLocked = e === wbLockedEnemy;
       const isDanger = e.y > defenseLineY * 0.72;
@@ -1087,7 +1111,6 @@
       }
     });
 
-    // Shockwaves
     wbShockwaves.forEach(sw => {
       ctx.strokeStyle = sw.color;
       ctx.globalAlpha = Math.max(0, sw.life * 0.7);
@@ -1098,7 +1121,6 @@
     });
     ctx.globalAlpha = 1;
 
-    // Explosion Particles
     wbParticles.forEach(p => {
       ctx.globalAlpha = Math.max(0, p.life);
       ctx.fillStyle = p.color;
@@ -1108,7 +1130,6 @@
     });
     ctx.globalAlpha = 1;
 
-    // Floating Score Texts
     wbFloatingTexts.forEach(ft => {
       ctx.globalAlpha = Math.max(0, ft.life);
       ctx.font = '800 12px sans-serif';
@@ -1121,7 +1142,6 @@
     ctx.restore();
   }
 
-  // Expose functions globally for HTML onclick/oninput handlers
   window.startWordBlasterGame = startWordBlasterGame;
   window.resetWordBlasterSession = resetWordBlasterSession;
   window.toggleWordBlasterPause = () => toggleWordBlasterPause();
@@ -1135,7 +1155,6 @@
   window.handleWordBlasterMobileInput = handleWordBlasterMobileInput;
   window.retryWordBlasterScoreSave = saveWordBlasterScore;
 
-  // Viewport & Keyboard Listeners
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncMobileViewportHeight);
     window.visualViewport.addEventListener('scroll', syncMobileViewportHeight);
@@ -1149,7 +1168,7 @@
       return;
     }
     if (document.activeElement?.id === 'wb-mobile-input') return;
-    if (/^[a-zA-Z ]$/.test(e.key)) {
+    if (/^[a-zA-Z -]$/.test(e.key)) {
       e.preventDefault();
       handleWordBlasterLetter(e.key);
     }
