@@ -20,7 +20,7 @@
             <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-300/10 blur-2xl pointer-events-none" aria-hidden="true"></div>
             <div class="relative z-10 max-w-2xl">
                 <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-300 bg-white/10 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-white/15">
-                    <i class="fa-solid fa-ranking-star"></i> Belajar dan Bermain
+                    <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Belajar dan Bermain
                 </span>
                 <h1 class="font-serif font-bold text-2xl sm:text-4xl tracking-tight mt-4">Leaderboard Mingguan</h1>
                 <p class="text-emerald-100/90 text-sm sm:text-base leading-relaxed mt-2">
@@ -30,11 +30,11 @@
             <i class="fa-solid fa-trophy absolute -right-3 -bottom-7 text-8xl sm:text-[10rem] text-white/[0.07] -rotate-12 pointer-events-none" aria-hidden="true"></i>
         </section>
 
-        <!-- Period Control Bar (Lebih Ringkas & Bersih) -->
-        <section class="resort-card rounded-3xl p-4 sm:px-6 sm:py-5">
+        <!-- Period Control Bar -->
+        <section class="resort-card rounded-3xl p-4 sm:px-6 sm:py-5" aria-label="Kontrol periode leaderboard">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-resort-emerald flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-resort-emerald flex items-center justify-center shrink-0" aria-hidden="true">
                         <i class="fa-regular fa-calendar-days text-lg"></i>
                     </div>
                     <div>
@@ -44,14 +44,14 @@
                 </div>
 
                 <div class="flex items-center gap-2 self-start sm:self-auto">
-                    <button id="week-previous" type="button" class="btn-pill w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-stone-200 bg-white text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition" aria-label="Minggu sebelumnya">
-                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    <button id="week-previous" type="button" class="btn-pill w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-stone-200 bg-white text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Minggu sebelumnya">
+                        <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
                     </button>
-                    <button id="week-current" type="button" class="btn-pill px-4 h-10 sm:h-11 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs sm:text-sm font-bold text-resort-emerald hover:bg-emerald-100/70 transition">
+                    <button id="week-current" type="button" class="btn-pill px-4 h-10 sm:h-11 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs sm:text-sm font-bold text-resort-emerald hover:bg-emerald-100/70 transition disabled:opacity-40 disabled:cursor-not-allowed">
                         Minggu ini
                     </button>
                     <button id="week-next" type="button" class="btn-pill w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-stone-200 bg-white text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Minggu berikutnya">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -70,7 +70,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-stone-100">
                 <div>
                     <h2 id="previous-winners-title" class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-amber-50 text-resort-gold flex items-center justify-center text-sm">
+                        <span class="w-8 h-8 rounded-xl bg-amber-50 text-resort-gold flex items-center justify-center text-sm" aria-hidden="true">
                             <i class="fa-solid fa-award"></i>
                         </span>
                         Pemenang Minggu Sebelumnya
@@ -86,19 +86,19 @@
         </section>
 
         <!-- Tabel Peserta Lainnya -->
-        <section class="resort-card rounded-3xl overflow-hidden">
+        <section class="resort-card rounded-3xl overflow-hidden" aria-labelledby="other-participants-title">
             <div class="p-5 sm:p-6 border-b border-stone-200/80 flex items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">Peserta Lainnya</h2>
+                    <h2 id="other-participants-title" class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">Peserta Lainnya</h2>
                     <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Peringkat peserta setelah tiga teratas pada periode terpilih.</p>
                 </div>
-                <button id="leaderboard-refresh" type="button" class="btn-pill inline-flex items-center gap-2 px-3.5 h-10 rounded-xl border border-stone-200 bg-white text-xs font-bold text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition" aria-label="Muat ulang leaderboard" title="Muat ulang data">
-                    <i class="fa-solid fa-rotate-right"></i>
+                <button id="leaderboard-refresh" type="button" class="btn-pill inline-flex items-center gap-2 px-3.5 h-10 rounded-xl border border-stone-200 bg-white text-xs font-bold text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Muat ulang leaderboard" title="Muat ulang data">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                     <span class="hidden sm:inline">Refresh</span>
                 </button>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[820px] text-left">
+                <table class="w-full min-w-[920px] text-left">
                     <thead class="bg-stone-50/90 border-b border-stone-200/70 text-[11px] uppercase tracking-wider text-stone-500">
                         <tr>
                             <th scope="col" class="px-5 py-3.5 font-extrabold w-24">Peringkat</th>
@@ -108,13 +108,14 @@
                             <th scope="col" class="px-5 py-3.5 font-extrabold">Word Jumble</th>
                             <th scope="col" class="px-5 py-3.5 font-extrabold">Speed Word</th>
                             <th scope="col" class="px-5 py-3.5 font-extrabold">Story Translate</th>
+                            <th scope="col" class="px-5 py-3.5 font-extrabold">Word Blaster</th>
                             <th scope="col" class="px-5 py-3.5 font-extrabold text-right">Total Poin</th>
                         </tr>
                     </thead>
                     <tbody id="leaderboard-rows" class="divide-y divide-stone-100 text-sm">
                         <tr>
-                            <td colspan="8" class="px-5 py-12 text-center text-sm text-stone-500">
-                                <i class="fa-solid fa-spinner fa-spin mr-2 text-resort-emerald"></i>Memuat data leaderboard...
+                            <td colspan="9" class="px-5 py-12 text-center text-sm text-stone-500">
+                                <i class="fa-solid fa-spinner fa-spin mr-2 text-resort-emerald" aria-hidden="true"></i>Memuat data leaderboard...
                             </td>
                         </tr>
                     </tbody>
@@ -122,10 +123,10 @@
             </div>
         </section>
 
-        <!-- Sistem Penghitungan Poin (Dipindah ke Bawah & Dibuat Visual) -->
+        <!-- Sistem Penghitungan Poin -->
         <section class="resort-card rounded-3xl p-5 sm:p-6 bg-stone-50/60 border border-stone-200/80" aria-labelledby="scoring-rules-title">
             <div class="flex items-start sm:items-center gap-3 mb-4">
-                <div class="w-9 h-9 rounded-xl bg-emerald-100/80 text-resort-emerald flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100/80 text-resort-emerald flex items-center justify-center shrink-0" aria-hidden="true">
                     <i class="fa-solid fa-calculator text-sm"></i>
                 </div>
                 <div>
@@ -134,10 +135,10 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 <div class="rounded-2xl bg-white border border-stone-200/80 p-3.5 flex items-center justify-between sm:flex-col sm:items-start gap-2">
                     <div class="flex items-center gap-2 text-xs font-semibold text-stone-600">
-                        <i class="fa-regular fa-clock text-resort-emerald"></i>
+                        <i class="fa-regular fa-clock text-resort-emerald" aria-hidden="true"></i>
                         <span>1 Jam Belajar</span>
                     </div>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-resort-emerald font-extrabold text-xs">
@@ -147,7 +148,7 @@
 
                 <div class="rounded-2xl bg-white border border-stone-200/80 p-3.5 flex items-center justify-between sm:flex-col sm:items-start gap-2">
                     <div class="flex items-center gap-2 text-xs font-semibold text-stone-600">
-                        <i class="fa-solid fa-medal text-amber-500"></i>
+                        <i class="fa-solid fa-medal text-amber-500" aria-hidden="true"></i>
                         <span>1 Achievement</span>
                     </div>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-xs">
@@ -157,7 +158,7 @@
 
                 <div class="rounded-2xl bg-white border border-stone-200/80 p-3.5 flex items-center justify-between sm:flex-col sm:items-start gap-2">
                     <div class="flex items-center gap-2 text-xs font-semibold text-stone-600">
-                        <i class="fa-solid fa-shuffle text-sky-600"></i>
+                        <i class="fa-solid fa-shuffle text-sky-600" aria-hidden="true"></i>
                         <span>100 Skor Word Jumble</span>
                     </div>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-extrabold text-xs">
@@ -167,7 +168,7 @@
 
                 <div class="rounded-2xl bg-white border border-stone-200/80 p-3.5 flex items-center justify-between sm:flex-col sm:items-start gap-2">
                     <div class="flex items-center gap-2 text-xs font-semibold text-stone-600">
-                        <i class="fa-solid fa-bolt text-violet-600"></i>
+                        <i class="fa-solid fa-bolt text-violet-600" aria-hidden="true"></i>
                         <span>100 Skor Speed Word</span>
                     </div>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 font-extrabold text-xs">
@@ -177,10 +178,20 @@
 
                 <div class="rounded-2xl bg-white border border-stone-200/80 p-3.5 flex items-center justify-between sm:flex-col sm:items-start gap-2">
                     <div class="flex items-center gap-2 text-xs font-semibold text-stone-600">
-                        <i class="fa-solid fa-book-open text-rose-600"></i>
+                        <i class="fa-solid fa-book-open text-rose-600" aria-hidden="true"></i>
                         <span>100 Skor Story Translate</span>
                     </div>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-extrabold text-xs">
+                        +1 Poin
+                    </span>
+                </div>
+
+                <div class="rounded-2xl bg-white border border-stone-200/80 p-3.5 flex items-center justify-between sm:flex-col sm:items-start gap-2">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-stone-600">
+                        <i class="fa-solid fa-crosshairs text-teal-600" aria-hidden="true"></i>
+                        <span>100 Skor Word Blaster</span>
+                    </div>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 font-extrabold text-xs">
                         +1 Poin
                     </span>
                 </div>
@@ -190,7 +201,11 @@
 
     <script type="module" src="js/analytics.js"></script>
     <script src="js/layout.js"></script>
-    <script>renderKauraLayout("Leaderboard Mingguan", "fa-trophy");</script>
+    <script>
+        if (typeof renderKauraLayout === "function") {
+            renderKauraLayout("Leaderboard Mingguan", "fa-trophy");
+        }
+    </script>
     <script src="js/leaderboard.js"></script>
 </body>
 </html>
