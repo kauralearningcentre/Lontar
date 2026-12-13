@@ -1,8 +1,11 @@
 (function () {
     const SPRINT_SIZE = 10;
+    const MAX_LIVES = 3;
+    const SURVIVAL_TIME_SEC = 15;
     const QUICK_RECALL_LIMIT_MS = 6000;
-    const AUTO_NEXT_MS = 4000;
+    const AUTO_NEXT_MS = 3800;
     const BEST_SPRINT_KEY = 'kaura_adj_best_sprint';
+    const BEST_SURVIVAL_KEY = 'kaura_adj_best_survival';
     const TOTAL_XP_KEY = 'kaura_adj_total_xp';
 
     const vocab = Array.isArray(window.adjectiveMatchData) ? window.adjectiveMatchData : [];
@@ -13,26 +16,35 @@
         concierge: 'Guest Concierge'
     };
 
+    // Game Mode: 'survival' (3 lives + 15s timer + endless) or 'sprint' (10-question practice)
+    let playMode = 'survival';
     let selectedTrack = 'all';
     let selectedMode = 'mixed';
     let showIndonesian = localStorage.getItem('kaura_adj_show_id') === 'true';
     let isMuted = localStorage.getItem('kaura_adj_muted') === 'true';
 
-    // Persistent Best Sprint & All-Time Total XP
+    // Persistent Best Scores & All-Time Total XP
     const legacyBest = Number(localStorage.getItem('kaura_adj_best') || 0);
     let bestSprintScore = Number(localStorage.getItem(BEST_SPRINT_KEY) || 0);
+    let bestSurvivalScore = Number(localStorage.getItem(BEST_SURVIVAL_KEY) || 0);
     let totalXP = Number(localStorage.getItem(TOTAL_XP_KEY) || legacyBest);
 
-    // Sprint & Spaced-Repetition Queue State
+    // Run State
     let sprintQueue = [];       // Array of { item, isReview }
     let currentCard = null;     // { item, mode, correctValue, options, speechText, isReview }
-    let sprintStep = 0;         // 1..10
+    let sprintStep = 0;         // 1..10 in sprint, or 1..N in survival
+    let lives = MAX_LIVES;
     let sprintScore = 0;
     let streak = 0;
     let sprintBestStreak = 0;
     let sprintCorrectCount = 0;
     let missedInSprint = new Map(); // id -> item
     let hasAnswered = false;
+    let isRunOver = false;
+
+    // Survival Question Countdown Timer
+    let questionTimerId = null;
+    let questionRemainingSec = SURVIVAL_TIME_SEC;
 
     // Leaderboard Run & Submission State
     let currentRunId = '';
@@ -200,27 +212,41 @@
 
     function updateMuteUI() {
         const icon = byId('mute-icon');
-        const btn = byId('mute-btn');
-        if (!icon || !btn) return;
-        if (isMuted) {
-            icon.className = 'fa-solid fa-volume-xmark text-white/50';
-        } else {
-            icon.className = 'fa-solid fa-volume-high text-white';
-        }
+        if (!icon) return;
+        icon.className = isMuted ? 'fa-solid fa-volume-xmark text-white/50' : 'fa-solid fa-volume-high text-white';
     }
 
     // =========================================================================
-    // 2. FILTER CHIPS, MODE SEGMENTED SWITCHER & INDONESIAN CLUE TOGGLE
+    // 2. PLAY MODE MODAL, TRACK CHIPS & INDONESIAN CLUE TOGGLE
     // =========================================================================
+    function openModeModal() {
+        stopAutoAdvance();
+        stopQuestionTimer();
+        isRunOver = true;
+        const summaryModal = byId('sprint-summary-modal');
+        const feedbackDrawer = byId('feedback-drawer');
+        const modeModal = byId('mode-select-modal');
+        if (summaryModal) summaryModal.classList.add('hidden');
+        if (feedbackDrawer) feedbackDrawer.classList.add('hidden');
+        if (modeModal) modeModal.classList.remove('hidden');
+    }
+
+    function selectPlayMode(selected) {
+        playMode = selected === 'sprint' ? 'sprint' : 'survival';
+        const modeModal = byId('mode-select-modal');
+        if (modeModal) modeModal.classList.add('hidden');
+        startNewRun();
+    }
+
     function selectTrack(track) {
         selectedTrack = track;
         document.querySelectorAll('.track-chip').forEach(chip => {
             const active = chip.dataset.track === track;
             chip.className = active
-                ? 'track-chip btn-touch shrink-0 px-3 py-1.5 rounded-full text-[11px] lg:text-xs font-extrabold bg-resort-emerald text-white shadow-2xs'
-                : 'track-chip btn-touch shrink-0 px-3 py-1.5 rounded-full text-[11px] lg:text-xs font-bold bg-white border border-stone-200 hover:border-resort-emerald text-stone-700';
+                ? 'track-chip btn-touch shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-resort-emerald text-white shadow-2xs'
+                : 'track-chip btn-touch shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-white border border-stone-200 hover:border-resort-emerald text-stone-700';
         });
-        startNewSprint();
+        startNewRun();
     }
 
     function selectMode(mode) {
@@ -228,10 +254,10 @@
         document.querySelectorAll('.mode-seg').forEach(btn => {
             const active = btn.dataset.mode === mode;
             btn.className = active
-                ? 'mode-seg btn-touch py-1.5 rounded-lg text-[11px] lg:text-xs font-extrabold bg-white text-resort-emerald shadow-2xs'
-                : 'mode-seg btn-touch py-1.5 rounded-lg text-[11px] lg:text-xs font-bold text-stone-600 hover:text-resort-charcoal';
+                ? 'mode-seg btn-touch py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold bg-white text-resort-emerald shadow-2xs'
+                : 'mode-seg btn-touch py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-stone-600 hover:text-resort-charcoal';
         });
-        if (currentCard) {
+        if (currentCard && !hasAnswered) {
             renderQuestionCard(currentCard.item, currentCard.isReview);
         }
     }
@@ -254,41 +280,48 @@
 
         if (showIndonesian) {
             idBox.classList.remove('hidden');
-            btn.className = 'btn-touch shrink-0 px-2.5 lg:px-3 py-1 rounded-full border border-amber-300 bg-amber-100 text-[10px] lg:text-[11px] font-extrabold text-amber-950 flex items-center gap-1.5 shadow-2xs';
+            btn.className = 'btn-touch shrink-0 px-2.5 sm:px-3 py-1 rounded-full border border-amber-300 bg-amber-100 text-[10px] sm:text-[11px] font-extrabold text-amber-950 flex items-center gap-1.5 shadow-2xs';
             fbExId.classList.remove('hidden');
         } else {
             idBox.classList.add('hidden');
-            btn.className = 'btn-touch shrink-0 px-2.5 lg:px-3 py-1 rounded-full border border-stone-200 bg-white text-[10px] lg:text-[11px] font-extrabold text-stone-600 flex items-center gap-1.5 shadow-2xs';
+            btn.className = 'btn-touch shrink-0 px-2.5 sm:px-3 py-1 rounded-full border border-stone-200 bg-white text-[10px] sm:text-[11px] font-extrabold text-stone-600 flex items-center gap-1.5 shadow-2xs';
             fbExId.classList.add('hidden');
         }
     }
 
     // =========================================================================
-    // 3. 10-QUESTION MICRO-SPRINT & SPACED REPETITION ENGINE
+    // 3. RUN QUEUE, LIVES & SURVIVAL TIMER ENGINE
     // =========================================================================
-    function buildSprintQueue(customItems = null) {
+    function buildQueue(customItems = null) {
         const source =
             customItems && customItems.length > 0
                 ? customItems
                 : vocab.filter(item => selectedTrack === 'all' || item.track === selectedTrack);
 
         const pool = shuffle(source.length > 0 ? source : vocab);
-        const queue = [];
-        let idx = 0;
-        while (queue.length < SPRINT_SIZE && pool.length > 0) {
-            const item = pool[idx % pool.length];
-            queue.push({ item, isReview: false });
-            idx++;
-            if (idx % pool.length === 0) {
-                const reshuffled = shuffle(pool);
-                pool.splice(0, pool.length, ...reshuffled);
-            }
-        }
-        return queue;
+        return pool.map(item => ({ item, isReview: false }));
     }
 
-    function startNewSprint(customItems = null) {
+    function renderLives() {
+        const pill = byId('hud-lives-pill');
+        if (!pill) return;
+        if (playMode !== 'survival') {
+            pill.classList.add('hidden');
+            pill.classList.remove('inline-flex');
+            pill.innerHTML = '';
+            return;
+        }
+        pill.classList.remove('hidden');
+        pill.classList.add('inline-flex');
+        pill.innerHTML = Array.from(
+            { length: MAX_LIVES },
+            (_, idx) => `<i class="fa-${idx < lives ? 'solid' : 'regular'} fa-heart"></i>`
+        ).join('');
+    }
+
+    function startNewRun(customItems = null) {
         stopAutoAdvance();
+        stopQuestionTimer();
         const summaryModal = byId('sprint-summary-modal');
         const feedbackDrawer = byId('feedback-drawer');
         if (summaryModal) summaryModal.classList.add('hidden');
@@ -301,12 +334,15 @@
             return;
         }
 
-        sprintQueue = buildSprintQueue(customItems);
+        sprintQueue = buildQueue(customItems);
         sprintStep = 0;
+        lives = MAX_LIVES;
         sprintScore = 0;
+        streak = 0;
         sprintBestStreak = 0;
         sprintCorrectCount = 0;
         missedInSprint.clear();
+        isRunOver = false;
 
         currentRunId = createRunId();
         scoreSubmitted = false;
@@ -314,24 +350,115 @@
         const statusEl = byId('score-submit-status');
         if (statusEl) statusEl.textContent = '';
 
+        setText(
+            'hud-playmode-subtitle',
+            playMode === 'survival' ? 'Survival Mode • 3 Lives Challenge' : 'Shift Sprint • 10-Card Practice'
+        );
+
+        renderLives();
         updateHud();
         advanceSprint();
     }
 
     function startMissedWordsSprint() {
         const missedItems = Array.from(missedInSprint.values());
-        startNewSprint(missedItems);
+        startNewRun(missedItems);
     }
 
     function updateHud() {
-        const displayStep = Math.min(sprintStep, SPRINT_SIZE);
-        setText('hud-sprint-label', `Question ${displayStep} of ${SPRINT_SIZE}`);
-        const progressBar = byId('hud-progress-bar');
-        if (progressBar) progressBar.style.width = `${(displayStep / SPRINT_SIZE) * 100}%`;
+        const bestForMode = playMode === 'survival' ? bestSurvivalScore : bestSprintScore;
         setText('hud-streak', String(streak));
         setText('hud-sprint-score', String(sprintScore));
-        setText('hud-best-sprint', String(bestSprintScore));
+        setText('hud-best-sprint', String(bestForMode));
         setText('hud-total-xp', totalXP.toLocaleString());
+
+        const timerText = byId('hud-timer-text');
+        const progressBar = byId('hud-progress-bar');
+
+        if (playMode === 'survival') {
+            setText('hud-sprint-label', `Card #${Math.max(1, sprintStep)} • Solved ${sprintCorrectCount}`);
+            if (timerText) {
+                timerText.classList.remove('hidden');
+                timerText.textContent = `${questionRemainingSec}s`;
+            }
+            if (progressBar) {
+                const pct = Math.max(0, (questionRemainingSec / SURVIVAL_TIME_SEC) * 100);
+                progressBar.style.width = `${pct}%`;
+                progressBar.className =
+                    questionRemainingSec <= 5
+                        ? 'h-full bg-rose-400 rounded-full transition-all duration-200'
+                        : 'h-full bg-gradient-to-r from-amber-300 to-amber-400 rounded-full transition-all duration-200';
+            }
+        } else {
+            const displayStep = Math.min(Math.max(1, sprintStep), SPRINT_SIZE);
+            setText('hud-sprint-label', `Question ${displayStep} of ${SPRINT_SIZE}`);
+            if (timerText) timerText.classList.add('hidden');
+            if (progressBar) {
+                progressBar.style.width = `${(displayStep / SPRINT_SIZE) * 100}%`;
+                progressBar.className = 'h-full bg-gradient-to-r from-amber-300 to-amber-400 rounded-full transition-all duration-300';
+            }
+        }
+    }
+
+    function stopQuestionTimer() {
+        if (questionTimerId) {
+            clearInterval(questionTimerId);
+            questionTimerId = null;
+        }
+    }
+
+    function startQuestionTimer() {
+        stopQuestionTimer();
+        if (playMode !== 'survival') return;
+
+        questionRemainingSec = SURVIVAL_TIME_SEC;
+        updateHud();
+
+        questionTimerId = setInterval(() => {
+            if (hasAnswered || isRunOver) return;
+            questionRemainingSec -= 1;
+            updateHud();
+
+            if (questionRemainingSec <= 0) {
+                stopQuestionTimer();
+                handleSurvivalTimeout();
+            }
+        }, 1000);
+    }
+
+    function handleSurvivalTimeout() {
+        if (hasAnswered || !currentCard || isRunOver) return;
+        hasAnswered = true;
+        streak = 0;
+        lives = Math.max(0, lives - 1);
+        renderLives();
+        updateHud();
+        playChime(false);
+        triggerHaptic([40, 50, 40]);
+
+        const item = currentCard.item;
+        missedInSprint.set(item.id, item);
+
+        currentCard.options.forEach((opt, i) => {
+            const btn = byId(`opt-btn-${i}`);
+            if (!btn) return;
+            btn.disabled = true;
+            if (opt.value === currentCard.correctValue) {
+                btn.className =
+                    'min-h-[52px] sm:min-h-[58px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-resort-emerald bg-emerald-50 text-resort-emerald flex items-center justify-between gap-2 text-left font-extrabold';
+            } else {
+                btn.className =
+                    'min-h-[52px] sm:min-h-[58px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-stone-200 bg-stone-50 opacity-45 flex items-center justify-between gap-2 text-left';
+            }
+        });
+
+        showFeedbackPopup({
+            isCorrect: false,
+            customTitle: lives === 0 ? `Time's Up! Out of Lives` : `Time's Up! Answer: ${currentCard.correctValue}`,
+            item,
+            pts: 0,
+            pills: []
+        });
     }
 
     // =========================================================================
@@ -357,21 +484,21 @@
     }
 
     function calculateQuestionPoints({ mode, isReview, usedHint, elapsedMs, newStreak }) {
-        let basePts = 15;
-        let baseLabel = mode === 'synonym' ? '+15 Synonym' : '+15 Opposite';
+        let basePts = playMode === 'survival' ? 20 : 15;
+        let baseLabel = mode === 'synonym' ? `+${basePts} Synonym` : `+${basePts} Opposite`;
         if (isReview) {
             basePts = 10;
             baseLabel = '+10 Review Recovery';
         } else if (mode === 'context') {
-            basePts = 25;
-            baseLabel = '+25 Context';
+            basePts = playMode === 'survival' ? 30 : 25;
+            baseLabel = `+${basePts} Context`;
         }
 
         const pills = [
             { label: baseLabel, style: 'bg-emerald-100/90 border-emerald-300 text-resort-emerald' }
         ];
 
-        const streakBonus = Math.min(15, newStreak * 3);
+        const streakBonus = Math.min(20, newStreak * 4);
         if (streakBonus > 0) {
             pills.push({
                 label: `+${streakBonus} Streak (${newStreak}x)`,
@@ -436,16 +563,27 @@
 
     function advanceSprint() {
         stopAutoAdvance();
+        stopQuestionTimer();
         const drawer = byId('feedback-drawer');
         if (drawer) drawer.classList.add('hidden');
 
-        if (sprintStep >= SPRINT_SIZE || sprintQueue.length === 0) {
-            openSprintSummary();
+        if (playMode === 'survival' && lives <= 0) {
+            openRunSummary();
             return;
+        }
+
+        if (playMode === 'sprint' && sprintStep >= SPRINT_SIZE) {
+            openRunSummary();
+            return;
+        }
+
+        if (sprintQueue.length === 0) {
+            sprintQueue = buildQueue();
         }
 
         sprintStep += 1;
         const nextEntry = sprintQueue.shift();
+        startQuestionTimer();
         updateHud();
         renderQuestionCard(nextEntry.item, nextEntry.isReview);
     }
@@ -458,11 +596,8 @@
 
         const reviewPill = byId('hud-review-pill');
         if (reviewPill) {
-            if (isReview) {
-                reviewPill.classList.remove('hidden');
-            } else {
-                reviewPill.classList.add('hidden');
-            }
+            if (isReview) reviewPill.classList.remove('hidden');
+            else reviewPill.classList.add('hidden');
         }
 
         const modes = ['opposite', 'synonym', 'context'];
@@ -497,9 +632,9 @@
             setText('card-instruction', 'Select the best adjective to complete the sentence:');
             mainEl.innerHTML = item.sentence.replace(
                 '___',
-                '<span id="inline-blank-slot" class="inline-flex items-center justify-center min-w-[78px] lg:min-w-[96px] px-2.5 py-0.5 mx-0.5 rounded-xl bg-amber-100 border-2 border-dashed border-resort-gold text-resort-gold font-sans font-extrabold text-base sm:text-lg lg:text-xl align-baseline">[ ? ]</span>'
+                '<span id="inline-blank-slot" class="inline-flex items-center justify-center min-w-[78px] sm:min-w-[96px] px-2.5 py-0.5 mx-0.5 rounded-xl bg-amber-100 border-2 border-dashed border-resort-gold text-resort-gold font-sans font-extrabold text-base sm:text-xl align-baseline">[ ? ]</span>'
             );
-            mainEl.className = 'font-serif font-semibold text-lg sm:text-xl lg:text-2xl text-resort-charcoal leading-relaxed';
+            mainEl.className = 'font-serif font-semibold text-lg sm:text-2xl text-resort-charcoal leading-relaxed';
             setText('card-sub-clue', `Hint: ${item.clueEn}`);
             correctValue = item.en;
             speechText = item.sentence.replace('___', item.en);
@@ -519,12 +654,12 @@
                     type="button"
                     id="opt-btn-${idx}"
                     onclick="selectAdjectiveOption(${idx})"
-                    class="btn-touch option-card min-h-[52px] lg:min-h-[58px] px-3.5 lg:px-4 py-2.5 lg:py-3 rounded-2xl border-2 border-stone-200 bg-white flex items-center justify-between gap-2 text-left shadow-2xs"
+                    class="btn-touch option-card min-h-[52px] sm:min-h-[58px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-stone-200 bg-white flex items-center justify-between gap-2 text-left shadow-2xs"
                 >
-                    <span class="font-extrabold text-sm sm:text-base lg:text-lg text-resort-charcoal leading-tight truncate">${opt.label}</span>
-                    <span class="px-2 h-6 lg:h-7 rounded-full lg:rounded-lg bg-resort-sand border border-stone-300 text-[11px] font-extrabold text-stone-500 flex items-center justify-center shrink-0">
-                        <span class="lg:hidden">${String.fromCharCode(65 + idx)}</span>
-                        <span class="hidden lg:inline font-mono">${String.fromCharCode(65 + idx)} / ${idx + 1}</span>
+                    <span class="font-extrabold text-sm sm:text-lg text-resort-charcoal leading-tight truncate">${opt.label}</span>
+                    <span class="px-2 h-6 sm:h-7 rounded-full sm:rounded-lg bg-resort-sand border border-stone-300 text-[11px] font-extrabold text-stone-500 flex items-center justify-center shrink-0">
+                        <span class="sm:hidden">${String.fromCharCode(65 + idx)}</span>
+                        <span class="hidden sm:inline font-mono">${String.fromCharCode(65 + idx)} / ${idx + 1}</span>
                     </span>
                 </button>
             `
@@ -532,8 +667,71 @@
             .join('');
     }
 
+    function showFeedbackPopup({ isCorrect, customTitle = null, item, pts, pills }) {
+        const drawer = byId('feedback-drawer');
+        const statusTitle = byId('fb-status-title');
+        const breakdownEl = byId('fb-score-breakdown');
+
+        setText('fb-pair-badge', `${item.en} ≈ ${item.synEn} ↔ ${item.oppEn}`);
+        setText('fb-example-en', `"${item.ex}"`);
+        setText('fb-example-id', item.exId);
+
+        const isFinishing =
+            (playMode === 'survival' && lives <= 0) ||
+            (playMode === 'sprint' && sprintStep >= SPRINT_SIZE);
+        setText('next-cta-label', isFinishing ? (playMode === 'survival' ? 'See Game Over' : 'Finish Sprint') : 'Next Question');
+
+        applyIndonesianVisibility();
+
+        if (isCorrect) {
+            if (breakdownEl) {
+                breakdownEl.innerHTML =
+                    pills
+                        .map(
+                            p =>
+                                `<span class="px-2 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-extrabold ${p.style}">${p.label}</span>`
+                        )
+                        .join('') +
+                    `<span class="px-2 py-0.5 rounded-full bg-resort-emerald text-white text-[10px] sm:text-[11px] font-extrabold">= +${pts} pts</span>`;
+                breakdownEl.classList.remove('hidden');
+            }
+
+            if (drawer) {
+                drawer.className =
+                    'fixed inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-6 z-30 w-full sm:w-[92vw] sm:max-w-xl rounded-t-[2rem] sm:rounded-[1.75rem] border-t-2 sm:border-2 border-emerald-500 shadow-[0_-12px_36px_rgba(6,78,59,0.2)] sm:shadow-[0_20px_50px_rgba(6,78,59,0.25)] bg-emerald-50/95 backdrop-blur-md animate-sheet-up';
+            }
+            if (statusTitle) {
+                statusTitle.className = 'font-extrabold text-base sm:text-lg text-resort-emerald flex items-center gap-1.5';
+                statusTitle.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${customTitle || `Correct! (+${pts} pts)`}</span>`;
+            }
+
+            startAutoAdvance();
+        } else {
+            if (breakdownEl) {
+                breakdownEl.classList.add('hidden');
+                breakdownEl.innerHTML = '';
+            }
+
+            if (drawer) {
+                drawer.className =
+                    'fixed inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-6 z-30 w-full sm:w-[92vw] sm:max-w-xl rounded-t-[2rem] sm:rounded-[1.75rem] border-t-2 sm:border-2 border-rose-500 shadow-[0_-12px_36px_rgba(190,18,60,0.2)] sm:shadow-[0_20px_50px_rgba(190,18,60,0.25)] bg-rose-50/95 backdrop-blur-md animate-sheet-up';
+            }
+            if (statusTitle) {
+                statusTitle.className = 'font-extrabold text-base sm:text-lg text-rose-800 flex items-center gap-1.5';
+                statusTitle.innerHTML = `<i class="fa-solid fa-circle-xmark"></i><span>${customTitle || `Answer: ${currentCard.correctValue}`}</span>`;
+            }
+
+            stopAutoAdvance();
+            const fillEl = byId('next-countdown-fill');
+            if (fillEl) fillEl.style.width = '0%';
+        }
+
+        if (drawer) drawer.classList.remove('hidden');
+    }
+
     function handleOptionSelect(idx) {
-        if (hasAnswered || !currentCard || !currentCard.options[idx]) return;
+        if (hasAnswered || !currentCard || !currentCard.options[idx] || isRunOver) return;
+        stopQuestionTimer();
         pauseDecisionTimer();
         const elapsedMs = getElapsedDecisionMs();
         hasAnswered = true;
@@ -546,8 +744,8 @@
         if (blankSlot) {
             blankSlot.textContent = item.en;
             blankSlot.className = isCorrect
-                ? 'animate-blank-snap inline-flex items-center justify-center px-2.5 py-0.5 mx-0.5 rounded-xl bg-emerald-100 border-2 border-resort-emerald text-resort-emerald font-sans font-extrabold text-base sm:text-lg lg:text-xl align-baseline'
-                : 'animate-blank-snap inline-flex items-center justify-center px-2.5 py-0.5 mx-0.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-800 font-sans font-extrabold text-base sm:text-lg lg:text-xl align-baseline';
+                ? 'animate-blank-snap inline-flex items-center justify-center px-2.5 py-0.5 mx-0.5 rounded-xl bg-emerald-100 border-2 border-resort-emerald text-resort-emerald font-sans font-extrabold text-base sm:text-xl align-baseline'
+                : 'animate-blank-snap inline-flex items-center justify-center px-2.5 py-0.5 mx-0.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-800 font-sans font-extrabold text-base sm:text-xl align-baseline';
         }
 
         currentCard.options.forEach((opt, i) => {
@@ -556,25 +754,15 @@
             btn.disabled = true;
             if (opt.value === currentCard.correctValue) {
                 btn.className =
-                    'min-h-[52px] lg:min-h-[58px] px-3.5 lg:px-4 py-2.5 lg:py-3 rounded-2xl border-2 border-resort-emerald bg-emerald-50 text-resort-emerald flex items-center justify-between gap-2 text-left font-extrabold';
+                    'min-h-[52px] sm:min-h-[58px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-resort-emerald bg-emerald-50 text-resort-emerald flex items-center justify-between gap-2 text-left font-extrabold';
             } else if (i === idx && !isCorrect) {
                 btn.className =
-                    'min-h-[52px] lg:min-h-[58px] px-3.5 lg:px-4 py-2.5 lg:py-3 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-800 flex items-center justify-between gap-2 text-left animate-shake';
+                    'min-h-[52px] sm:min-h-[58px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-800 flex items-center justify-between gap-2 text-left animate-shake';
             } else {
                 btn.className =
-                    'min-h-[52px] lg:min-h-[58px] px-3.5 lg:px-4 py-2.5 lg:py-3 rounded-2xl border-2 border-stone-200 bg-stone-50 opacity-45 flex items-center justify-between gap-2 text-left';
+                    'min-h-[52px] sm:min-h-[58px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-stone-200 bg-stone-50 opacity-45 flex items-center justify-between gap-2 text-left';
             }
         });
-
-        const drawer = byId('feedback-drawer');
-        const statusTitle = byId('fb-status-title');
-        const breakdownEl = byId('fb-score-breakdown');
-        setText('fb-pair-badge', `${item.en} ≈ ${item.synEn} ↔ ${item.oppEn}`);
-        setText('fb-example-en', `"${item.ex}"`);
-        setText('fb-example-id', item.exId);
-        setText('next-cta-label', sprintStep >= SPRINT_SIZE ? 'Finish Sprint' : 'Next Question');
-
-        applyIndonesianVisibility();
 
         if (isCorrect) {
             streak += 1;
@@ -595,7 +783,10 @@
             totalXP += pts;
             localStorage.setItem(TOTAL_XP_KEY, String(totalXP));
 
-            if (sprintScore > bestSprintScore) {
+            if (playMode === 'survival' && sprintScore > bestSurvivalScore) {
+                bestSurvivalScore = sprintScore;
+                localStorage.setItem(BEST_SURVIVAL_KEY, String(bestSurvivalScore));
+            } else if (playMode === 'sprint' && sprintScore > bestSprintScore) {
                 bestSprintScore = sprintScore;
                 localStorage.setItem(BEST_SPRINT_KEY, String(bestSprintScore));
             }
@@ -606,60 +797,44 @@
             triggerHaptic(15);
             speakEnglish(item.ex, 0.95);
 
-            if (breakdownEl) {
-                breakdownEl.innerHTML =
-                    scoreResult.pills
-                        .map(
-                            p =>
-                                `<span class="px-2 py-0.5 rounded-full border text-[10px] lg:text-[11px] font-extrabold ${p.style}">${p.label}</span>`
-                        )
-                        .join('') +
-                    `<span class="px-2 py-0.5 rounded-full bg-resort-emerald text-white text-[10px] lg:text-[11px] font-extrabold">= +${pts} pts</span>`;
-                breakdownEl.classList.remove('hidden');
-            }
-
-            if (drawer) {
-                drawer.className =
-                    'fixed lg:static inset-x-0 bottom-0 z-30 lg:w-80 xl:w-96 lg:shrink-0 rounded-t-[2rem] lg:rounded-[2rem] border-t-2 lg:border-2 border-emerald-400 shadow-[0_-12px_32px_rgba(6,78,59,0.16)] lg:shadow-xl bg-emerald-50/95 backdrop-blur-md animate-sheet-up lg:flex lg:flex-col lg:justify-between';
-            }
-            if (statusTitle) {
-                statusTitle.className = 'font-extrabold text-sm sm:text-base lg:text-lg text-resort-emerald flex items-center gap-1.5';
-                statusTitle.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>Correct! (+${pts} pts)</span>`;
-            }
-
-            startAutoAdvance();
+            showFeedbackPopup({
+                isCorrect: true,
+                item,
+                pts,
+                pills: scoreResult.pills
+            });
         } else {
             streak = 0;
-            updateHud();
             playChime(false);
             triggerHaptic([30, 40, 30]);
-            if (breakdownEl) {
-                breakdownEl.classList.add('hidden');
-                breakdownEl.innerHTML = '';
-            }
-
             missedInSprint.set(item.id, item);
-            const remainingSteps = SPRINT_SIZE - sprintStep;
-            if (remainingSteps > 0) {
-                const insertPos = Math.min(2, sprintQueue.length);
-                sprintQueue.splice(insertPos, 0, { item, isReview: true });
-            }
 
-            if (drawer) {
-                drawer.className =
-                    'fixed lg:static inset-x-0 bottom-0 z-30 lg:w-80 xl:w-96 lg:shrink-0 rounded-t-[2rem] lg:rounded-[2rem] border-t-2 lg:border-2 border-rose-400 shadow-[0_-12px_32px_rgba(190,18,60,0.16)] lg:shadow-xl bg-rose-50/95 backdrop-blur-md animate-sheet-up lg:flex lg:flex-col lg:justify-between';
+            if (playMode === 'survival') {
+                lives = Math.max(0, lives - 1);
+                renderLives();
+                updateHud();
+                showFeedbackPopup({
+                    isCorrect: false,
+                    customTitle: lives === 0 ? `Out of Lives! Answer: ${currentCard.correctValue}` : `Wrong! -1 Life • Answer: ${currentCard.correctValue}`,
+                    item,
+                    pts: 0,
+                    pills: []
+                });
+            } else {
+                updateHud();
+                const remainingSteps = SPRINT_SIZE - sprintStep;
+                if (remainingSteps > 0) {
+                    const insertPos = Math.min(2, sprintQueue.length);
+                    sprintQueue.splice(insertPos, 0, { item, isReview: true });
+                }
+                showFeedbackPopup({
+                    isCorrect: false,
+                    item,
+                    pts: 0,
+                    pills: []
+                });
             }
-            if (statusTitle) {
-                statusTitle.className = 'font-extrabold text-sm sm:text-base lg:text-lg text-rose-800 flex items-center gap-1.5';
-                statusTitle.innerHTML = `<i class="fa-solid fa-circle-xmark"></i><span>Answer: ${currentCard.correctValue}</span>`;
-            }
-
-            stopAutoAdvance();
-            const fillEl = byId('next-countdown-fill');
-            if (fillEl) fillEl.style.width = '0%';
         }
-
-        if (drawer) drawer.classList.remove('hidden');
     }
 
     // =========================================================================
@@ -726,7 +901,7 @@
     }
 
     // =========================================================================
-    // 6. KAURA WEEKLY LEADERBOARD SUBMISSION (Matches word-jumble.js)
+    // 6. KAURA WEEKLY LEADERBOARD SUBMISSION
     // =========================================================================
     async function saveSprintScore() {
         const status = byId('score-submit-status');
@@ -753,7 +928,7 @@
             action: 'record_game_score',
             token: session.token,
             game_name: 'Adjective Match',
-            mode: 'sprint',
+            mode: playMode,
             score: Math.round(sprintScore),
             solved: Math.round(sprintCorrectCount),
             run_id: runIdAtSubmit
@@ -790,57 +965,85 @@
     }
 
     // =========================================================================
-    // 7. SPRINT SUMMARY MODAL
+    // 7. RUN SUMMARY / GAME OVER MODAL
     // =========================================================================
-    function openSprintSummary() {
-        const accuracy = Math.round((sprintCorrectCount / SPRINT_SIZE) * 100);
+    function openRunSummary() {
+        isRunOver = true;
+        stopQuestionTimer();
+        stopAutoAdvance();
 
-        let completionBonus = 0;
-        let bonusTierLabel = 'Keep Practicing';
-        if (accuracy === 100) {
-            completionBonus = 50;
-            bonusTierLabel = 'Flawless 100%';
-        } else if (accuracy >= 80) {
-            completionBonus = 25;
-            bonusTierLabel = `${accuracy}% High Accuracy`;
-        }
+        const heroWrap = byId('sum-hero-icon-wrap');
+        const heroIcon = byId('sum-hero-icon');
+        const bonusValEl = byId('sum-bonus-val');
+        const recordBadge = byId('sum-new-best-badge');
 
-        const prevBestSprint = bestSprintScore;
-        sprintScore += completionBonus;
-        totalXP += completionBonus;
-        localStorage.setItem(TOTAL_XP_KEY, String(totalXP));
+        let isNewRecord = false;
 
-        const isNewRecord = sprintScore > 0 && sprintScore >= prevBestSprint && sprintScore > bestSprintScore - completionBonus;
-        if (sprintScore > bestSprintScore) {
-            bestSprintScore = sprintScore;
-            localStorage.setItem(BEST_SPRINT_KEY, String(bestSprintScore));
+        if (playMode === 'survival') {
+            if (heroWrap) heroWrap.className = 'w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 text-xl flex items-center justify-center mx-auto mb-1';
+            if (heroIcon) heroIcon.className = 'fa-solid fa-heart-crack';
+            setText('sum-kicker', 'Survival Mode • Game Over');
+            setText('sum-title', 'Great Effort!');
+            setText('sum-metric1-label', 'Solved');
+            setText('sum-accuracy', `${sprintCorrectCount} cards`);
+            setText('sum-bonus-kicker', 'Mode');
+            if (bonusValEl) {
+                bonusValEl.textContent = 'Survival (3 Lives)';
+                bonusValEl.className = 'text-xs font-extrabold text-rose-700';
+            }
+            if (sprintScore > 0 && sprintScore >= bestSurvivalScore) {
+                isNewRecord = true;
+            }
+        } else {
+            if (heroWrap) heroWrap.className = 'w-12 h-12 rounded-2xl bg-amber-100 text-resort-gold text-xl flex items-center justify-center mx-auto mb-1';
+            if (heroIcon) heroIcon.className = 'fa-solid fa-trophy';
+            setText('sum-kicker', '10-Question Shift Sprint Complete');
+            setText('sum-title', 'Suksma! Great Shift!');
+            setText('sum-metric1-label', 'Accuracy');
+            setText('sum-bonus-kicker', 'Completion Bonus');
+
+            const accuracy = Math.round((sprintCorrectCount / SPRINT_SIZE) * 100);
+            let completionBonus = 0;
+            let bonusTierLabel = 'Keep Practicing';
+            if (accuracy === 100) {
+                completionBonus = 50;
+                bonusTierLabel = 'Flawless 100%';
+            } else if (accuracy >= 80) {
+                completionBonus = 25;
+                bonusTierLabel = `${accuracy}% High Accuracy`;
+            }
+
+            const prevBestSprint = bestSprintScore;
+            sprintScore += completionBonus;
+            totalXP += completionBonus;
+            localStorage.setItem(TOTAL_XP_KEY, String(totalXP));
+
+            if (sprintScore > bestSprintScore) {
+                bestSprintScore = sprintScore;
+                localStorage.setItem(BEST_SPRINT_KEY, String(bestSprintScore));
+            }
+            isNewRecord = sprintScore > 0 && sprintScore >= prevBestSprint && sprintScore === bestSprintScore;
+
+            setText('sum-accuracy', `${accuracy}%`);
+            if (bonusValEl) {
+                if (completionBonus > 0) {
+                    bonusValEl.textContent = `+${completionBonus} pts (${bonusTierLabel})`;
+                    bonusValEl.className = 'text-xs font-extrabold text-resort-gold';
+                } else {
+                    bonusValEl.textContent = '+0 pts (<80%)';
+                    bonusValEl.className = 'text-xs font-bold text-stone-400';
+                }
+            }
         }
 
         updateHud();
-
-        setText('sum-accuracy', `${accuracy}%`);
         setText('sum-points', `${sprintScore} pts`);
         setText('sum-streak', String(sprintBestStreak));
         setText('sum-total-xp', `${totalXP.toLocaleString()} XP`);
 
-        const bonusValEl = byId('sum-bonus-val');
-        if (bonusValEl) {
-            if (completionBonus > 0) {
-                bonusValEl.textContent = `+${completionBonus} pts (${bonusTierLabel})`;
-                bonusValEl.className = 'text-xs font-extrabold text-resort-gold';
-            } else {
-                bonusValEl.textContent = '+0 pts (<80%)';
-                bonusValEl.className = 'text-xs font-bold text-stone-400';
-            }
-        }
-
-        const recordBadge = byId('sum-new-best-badge');
         if (recordBadge) {
-            if (isNewRecord && sprintScore === bestSprintScore) {
-                recordBadge.classList.remove('hidden');
-            } else {
-                recordBadge.classList.add('hidden');
-            }
+            if (isNewRecord) recordBadge.classList.remove('hidden');
+            else recordBadge.classList.add('hidden');
         }
 
         const missedArray = Array.from(missedInSprint.values());
@@ -854,7 +1057,7 @@
                 practiceBtn.classList.add('hidden');
                 listEl.innerHTML = `
                     <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center text-xs font-bold text-resort-emerald">
-                        🌟 Flawless sprint! Zero words missed.
+                        🌟 Flawless run! Zero words missed.
                     </div>
                 `;
             } else {
@@ -899,9 +1102,16 @@
             return;
         }
 
+        const modeModal = byId('mode-select-modal');
+        if (modeModal && !modeModal.classList.contains('hidden')) {
+            if (e.key === '1') selectPlayMode('survival');
+            else if (e.key === '2') selectPlayMode('sprint');
+            return;
+        }
+
         const summaryModal = byId('sprint-summary-modal');
         if (summaryModal && !summaryModal.classList.contains('hidden')) {
-            if (e.key === 'Enter' || e.key === 'Escape') startNewSprint();
+            if (e.key === 'Enter' || e.key === 'Escape') startNewRun();
             return;
         }
 
@@ -934,7 +1144,9 @@
         }
     });
 
-    // Public Window Bindings (matching Kaura Mini-Game convention)
+    // Public Window Bindings
+    window.openAdjectiveModeModal = openModeModal;
+    window.selectAdjectivePlayMode = selectPlayMode;
     window.selectAdjectiveTrack = selectTrack;
     window.selectAdjectiveMode = selectMode;
     window.toggleAdjectiveIndonesianClue = toggleIndonesianClue;
@@ -945,13 +1157,13 @@
     window.selectAdjectiveOption = handleOptionSelect;
     window.advanceAdjectiveSprint = advanceSprint;
     window.toggleAdjectiveAutoPause = toggleAutoAdvancePause;
-    window.startAdjectiveSprint = () => startNewSprint();
+    window.startAdjectiveSprint = () => startNewRun();
     window.startMissedAdjectiveSprint = startMissedWordsSprint;
     window.retryAdjectiveScoreSave = saveSprintScore;
 
     window.addEventListener('DOMContentLoaded', () => {
         updateMuteUI();
         applyIndonesianVisibility();
-        startNewSprint();
+        openModeModal();
     });
 })();
