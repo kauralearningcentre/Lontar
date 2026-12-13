@@ -1,13 +1,32 @@
 (function () {
+  const STORAGE_KEY = "kaura_story_translate_state_v1";
   const stories = Array.isArray(window.storyTranslateData) ? window.storyTranslateData : [];
 
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const saved = loadSavedState();
+
   const state = {
-    level: "all",
-    search: "",
-    selectedId: stories[0] ? stories[0].id : null,
+    level: saved?.level || "all",
+    search: saved?.search || "",
+    selectedId: saved?.selectedId && stories.some((s) => s.id === saved.selectedId)
+      ? saved.selectedId
+      : (stories[0] ? stories[0].id : null),
     showReference: false,
-    showHints: true,
-    completedIds: new Set()
+    showHints: saved?.showHints !== false,
+    completedIds: new Set(Array.isArray(saved?.completedIds) ? saved.completedIds : []),
+    scoresByStoryId: saved?.scoresByStoryId && typeof saved.scoresByStoryId === "object"
+      ? saved.scoresByStoryId
+      : {}
   };
 
   const els = {
@@ -33,10 +52,25 @@
     nextStoryBtn: document.getElementById("nextStoryBtn")
   };
 
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        level: state.level,
+        search: state.search,
+        selectedId: state.selectedId,
+        showHints: state.showHints,
+        completedIds: Array.from(state.completedIds),
+        scoresByStoryId: state.scoresByStoryId
+      }));
+    } catch (_) {
+      // Abaikan jika storage penuh atau diblokir
+    }
+  }
+
   function normalizeText(str) {
     return (str || "")
       .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, " ")
+      .replace(/[^\p{L}\p{N}\s-]/gu, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -45,7 +79,7 @@
     const q = normalizeText(state.search);
     return stories.filter((s) => {
       const matchLevel = state.level === "all" || String(s.level) === String(state.level);
-      const hay = normalizeText(`${s.id} ${s.title} ${s.tag} ${s.en}`);
+      const hay = normalizeText(`${s.id || ""} ${s.title || ""} ${s.tag || ""} ${s.en || ""}`);
       const matchSearch = !q || hay.includes(q);
       return matchLevel && matchSearch;
     });
@@ -55,9 +89,20 @@
     return stories.find((s) => s.id === state.selectedId) || stories[0] || null;
   }
 
+  function getTotalStoryTranslateScore() {
+    return Object.values(state.scoresByStoryId).reduce((sum, val) => {
+      const num = Number(val);
+      return sum + (Number.isFinite(num) && num > 0 ? num : 0);
+    }, 0);
+  }
+
+  // Expose helper jika diperlukan oleh halaman lain atau sinkronisasi backend
+  window.getStoryTranslateScore = getTotalStoryTranslateScore;
+
   function renderProgress() {
     if (!els.progressText) return;
-    els.progressText.textContent = `Selesai: ${state.completedIds.size} / ${stories.length} cerita`;
+    const totalScore = getTotalStoryTranslateScore();
+    els.progressText.textContent = `Selesai: ${state.completedIds.size} / ${stories.length} cerita · Skor: ${totalScore}`;
   }
 
   function renderStoryList() {
@@ -68,6 +113,17 @@
     }
     els.storyList.innerHTML = "";
 
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "story-empty";
+      empty.textContent = stories.length
+        ? "Tidak ada cerita yang cocok dengan filter."
+        : "Data cerita belum tersedia.";
+      els.storyList.appendChild(empty);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
     filtered.forEach((story) => {
       const item = document.createElement("button");
       item.type = "button";
@@ -75,38 +131,49 @@
       const isDone = state.completedIds.has(story.id);
       item.innerHTML = `
         <div class="story-item-top">
-          <span class="story-id">${story.id.toUpperCase()}</span>
-          <span class="story-badge">${isDone ? "✓ Selesai" : "Level " + story.level}</span>
+          <span class="story-id">${escapeHtml(String(story.id || "").toUpperCase())}</span>
+          <span class="story-badge">${isDone ? "✓ Selesai" : "Level " + escapeHtml(story.level ?? "-")}</span>
         </div>
-        <div class="story-item-title">${escapeHtml(story.title)}</div>
+        <div class="story-item-title">${escapeHtml(story.title || "Tanpa Judul")}</div>
       `;
       item.addEventListener("click", () => {
         state.selectedId = story.id;
         state.showReference = false;
         if (els.userTranslation) els.userTranslation.value = "";
+        saveState();
         renderAll();
       });
-      els.storyList.appendChild(item);
+      fragment.appendChild(item);
     });
+    els.storyList.appendChild(fragment);
   }
 
   function renderCurrentStory() {
     const story = getCurrentStory();
-    if (!story) return;
+    if (!story) {
+      if (els.storyTitle) els.storyTitle.textContent = "Cerita belum tersedia";
+      if (els.storyEnglish) els.storyEnglish.textContent = "";
+      if (els.vocabList) els.vocabList.innerHTML = "";
+      if (els.checkpointList) els.checkpointList.innerHTML = "";
+      if (els.scoreSummary) els.scoreSummary.textContent = "Skor Gagasan: 0%";
+      return;
+    }
 
     state.selectedId = story.id;
-    if (els.storyTag) els.storyTag.textContent = story.tag;
-    if (els.storyTitle) els.storyTitle.textContent = `${story.id.toUpperCase()} — ${story.title}`;
-    if (els.storyEnglish) els.storyEnglish.textContent = story.en;
+    if (els.storyTag) els.storyTag.textContent = story.tag || "";
+    if (els.storyTitle) els.storyTitle.textContent = `${String(story.id || "").toUpperCase()} — ${story.title || ""}`;
+    if (els.storyEnglish) els.storyEnglish.textContent = story.en || "";
 
     if (els.vocabList) {
       els.vocabList.innerHTML = "";
+      const fragment = document.createDocumentFragment();
       (story.vocabHints || []).forEach((vh) => {
         const chip = document.createElement("div");
         chip.className = "vocab-chip";
         chip.innerHTML = `<strong>${escapeHtml(vh.en)}</strong><span>${escapeHtml(vh.id)}</span>`;
-        els.vocabList.appendChild(chip);
+        fragment.appendChild(chip);
       });
+      els.vocabList.appendChild(fragment);
     }
 
     if (els.referenceBox && els.referenceText) {
@@ -122,7 +189,7 @@
     evaluateTranslation();
   }
 
-  function evaluateTranslation() {
+  function evaluateTranslation({ commitScore = false } = {}) {
     const story = getCurrentStory();
     if (!story || !els.checkpointList) return;
 
@@ -132,6 +199,7 @@
     let totalWeight = 0;
 
     els.checkpointList.innerHTML = "";
+    const fragment = document.createDocumentFragment();
 
     checkpoints.forEach((cp) => {
       const w = Number(cp.weight) || 1;
@@ -161,12 +229,23 @@
         </div>
         ${state.showHints && cp.hint ? `<div class="checkpoint-hint">${escapeHtml(cp.hint)}</div>` : ""}
       `;
-      els.checkpointList.appendChild(li);
+      fragment.appendChild(li);
     });
+
+    els.checkpointList.appendChild(fragment);
 
     const scorePct = totalWeight > 0 ? Math.min(100, Math.round((earnedWeight / totalWeight) * 100)) : 0;
     if (els.scoreSummary) {
       els.scoreSummary.textContent = `Skor Gagasan: ${scorePct}%`;
+    }
+
+    if (commitScore || state.completedIds.has(story.id)) {
+      const prevBest = Number(state.scoresByStoryId[story.id] || 0);
+      if (scorePct > prevBest) {
+        state.scoresByStoryId[story.id] = scorePct;
+        saveState();
+        renderProgress();
+      }
     }
   }
 
@@ -175,10 +254,11 @@
     const pool = list.length > 0 ? list : stories;
     if (!pool.length) return;
     const idx = pool.findIndex((s) => s.id === state.selectedId);
-    const nextIdx = (idx + delta + pool.length) % pool.length;
+    const nextIdx = (idx >= 0 ? idx + delta + pool.length : 0) % pool.length;
     state.selectedId = pool[nextIdx].id;
     state.showReference = false;
     if (els.userTranslation) els.userTranslation.value = "";
+    saveState();
     renderAll();
   }
 
@@ -192,22 +272,26 @@
 
   function bindEvents() {
     if (els.levelFilter) {
+      els.levelFilter.value = state.level;
       els.levelFilter.addEventListener("change", (e) => {
         state.level = e.target.value;
+        saveState();
         renderStoryList();
       });
     }
     if (els.searchInput) {
+      els.searchInput.value = state.search;
       els.searchInput.addEventListener("input", (e) => {
         state.search = e.target.value;
+        saveState();
         renderStoryList();
       });
     }
     if (els.userTranslation) {
-      els.userTranslation.addEventListener("input", evaluateTranslation);
+      els.userTranslation.addEventListener("input", () => evaluateTranslation());
     }
     if (els.checkBtn) {
-      els.checkBtn.addEventListener("click", evaluateTranslation);
+      els.checkBtn.addEventListener("click", () => evaluateTranslation({ commitScore: true }));
     }
     if (els.toggleRefBtn) {
       els.toggleRefBtn.addEventListener("click", () => {
@@ -229,7 +313,9 @@
           state.completedIds.delete(story.id);
         } else {
           state.completedIds.add(story.id);
+          evaluateTranslation({ commitScore: true });
         }
+        saveState();
         renderProgress();
         renderStoryList();
         renderCurrentStory();
