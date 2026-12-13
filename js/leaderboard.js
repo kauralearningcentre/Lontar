@@ -79,8 +79,9 @@
             learningSeconds = Number(entry.learningHours ?? entry.hours) * 3600;
         }
         const wordJumbleScore = Number(entry.wordJumbleScore ?? 0);
+        const speedWordScore = Number(entry.speedWordScore ?? entry.speed_word_score ?? 0);
 
-        if (!Number.isFinite(learningSeconds) || learningSeconds < 0 || !Number.isFinite(achievements) || achievements < 0 || !Number.isFinite(wordJumbleScore) || wordJumbleScore < 0) {
+        if (!Number.isFinite(learningSeconds) || learningSeconds < 0 || !Number.isFinite(achievements) || achievements < 0 || !Number.isFinite(wordJumbleScore) || wordJumbleScore < 0 || !Number.isFinite(speedWordScore) || speedWordScore < 0) {
             return null;
         }
 
@@ -89,7 +90,8 @@
             learningSeconds,
             achievements,
             wordJumbleScore,
-            points: learningSeconds / 3600 * 10 + achievements + wordJumbleScore / 100
+            speedWordScore,
+            points: learningSeconds / 3600 * 10 + achievements + wordJumbleScore / 100 + speedWordScore / 100
         };
     }
 
@@ -113,7 +115,7 @@
         if (!entries.length) {
             const row = document.createElement("tr");
             const cell = createCell(row, "Belum ada data untuk minggu ini.", "px-5 py-10 text-center text-sm text-stone-500");
-            cell.colSpan = 6;
+            cell.colSpan = 7;
             rowsContainer.appendChild(row);
             podiumSection.classList.add("hidden");
             return;
@@ -123,7 +125,7 @@
         if (!remainingEntries.length) {
             const row = document.createElement("tr");
             const cell = createCell(row, "Belum ada peserta lain di minggu ini.", "px-5 py-10 text-center text-sm text-stone-500");
-            cell.colSpan = 6;
+            cell.colSpan = 7;
             rowsContainer.appendChild(row);
         }
 
@@ -135,6 +137,7 @@
             createCell(row, formatDuration(entry.learningSeconds), "px-5 py-4 text-sm text-stone-700");
             createCell(row, String(entry.achievements), "px-5 py-4 text-sm text-stone-700");
             createCell(row, `${entry.wordJumbleScore} skor`, "px-5 py-4 text-sm text-stone-700");
+            createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700");
             createCell(row, `${entry.points.toFixed(1)} poin`, "px-5 py-4 text-sm font-extrabold text-resort-emerald text-right");
             rowsContainer.appendChild(row);
         });
@@ -181,7 +184,7 @@
 
             const stats = document.createElement("p");
             stats.className = "text-xs text-stone-600 mt-1";
-            stats.textContent = `${formatDuration(entry.learningSeconds)} belajar · ${entry.achievements} achievement · ${entry.wordJumbleScore} skor Word Jumble`;
+            stats.textContent = `${formatDuration(entry.learningSeconds)} belajar · ${entry.achievements} achievement · ${entry.wordJumbleScore} skor Word Jumble · ${entry.speedWordScore} skor Speed Word`;
             card.appendChild(stats);
             container.appendChild(card);
         });
@@ -204,7 +207,7 @@
         return result.leaderboard
             .map(normalizeEntry)
             .filter(Boolean)
-            .sort((a, b) => b.points - a.points || b.learningSeconds - a.learningSeconds || b.achievements - a.achievements || b.wordJumbleScore - a.wordJumbleScore);
+            .sort((a, b) => b.points - a.points || b.learningSeconds - a.learningSeconds || b.achievements - a.achievements || b.wordJumbleScore - a.wordJumbleScore || b.speedWordScore - a.speedWordScore);
     }
 
     async function loadLeaderboard() {
@@ -223,14 +226,14 @@
         rowsContainer.replaceChildren();
         const loadingRow = document.createElement("tr");
         const loadingCell = createCell(loadingRow, "Memuat data leaderboard...", "px-5 py-10 text-center text-sm text-stone-500");
-        loadingCell.colSpan = 6;
+        loadingCell.colSpan = 7;
         rowsContainer.appendChild(loadingRow);
 
         if (!apiUrl) {
             rowsContainer.replaceChildren();
             const errorRow = document.createElement("tr");
             const errorCell = createCell(errorRow, "Data belum dapat ditampilkan.", "px-5 py-10 text-center text-sm text-stone-500");
-            errorCell.colSpan = 6;
+            errorCell.colSpan = 7;
             rowsContainer.appendChild(errorRow);
             setStatus("URL Google Apps Script belum dikonfigurasi.", "error");
             return;
@@ -248,7 +251,7 @@
             rowsContainer.replaceChildren();
             const errorRow = document.createElement("tr");
             const errorCell = createCell(errorRow, "Data belum dapat ditampilkan.", "px-5 py-10 text-center text-sm text-stone-500");
-            errorCell.colSpan = 6;
+            errorCell.colSpan = 7;
             rowsContainer.appendChild(errorRow);
             setStatus(currentResult.reason.message || "Gagal memuat leaderboard.", "error");
         }
