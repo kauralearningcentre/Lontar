@@ -161,12 +161,22 @@
 
     function speakEnglish(text, rate = 0.95, btnId = null) {
         if (isMuted || !('speechSynthesis' in window) || !text) return;
+        const trimmed = String(text).trim();
+        // Do not voice Bahasa Indonesia clues, translations, or Indonesian UI strings
+        if (
+            currentCard &&
+            (trimmed === currentCard.item.clueId || trimmed === currentCard.item.exId)
+        ) {
+            return;
+        }
+        if (/^(ID:|Belum ada|Skor|Menyimpan|Suksma)/i.test(trimmed)) return;
+
         try {
             window.speechSynthesis.cancel();
             clearSpeakingIndicators();
             if (!preferredVoice) loadPreferredEnglishVoice();
 
-            const utterance = new SpeechSynthesisUtterance(text);
+            const utterance = new SpeechSynthesisUtterance(trimmed);
             utterance.lang = preferredVoice?.lang || 'en-US';
             if (preferredVoice) utterance.voice = preferredVoice;
             utterance.rate = rate;
