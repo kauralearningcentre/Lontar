@@ -19,26 +19,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="css/style.css" />
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-            serif: ['"Playfair Display"', 'Georgia', 'serif']
-          },
-          colors: {
-            'resort-emerald': '#064e3b',
-            'resort-emerald-light': '#047857',
-            'resort-gold': '#d97706',
-            'resort-sand': '#faf8f5',
-            'resort-charcoal': '#1c1917'
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
     :root {
       --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -153,12 +133,12 @@
   <main class="max-w-2xl mx-auto px-3 py-3 sm:px-5 sm:py-6 relative">
 
     <!-- MAIN WORKSTATION CARD -->
-    <section class="w-full flex flex-col justify-between relative bg-white rounded-[2rem] border border-stone-200/90 shadow-xl shadow-stone-900/5 overflow-hidden">
+    <section class="w-full min-h-[480px] sm:min-h-[520px] flex flex-col justify-between relative bg-white rounded-[2rem] border border-stone-200/90 shadow-xl shadow-stone-900/5 overflow-hidden">
 
       <!-- 0. MODE SELECTION MODAL (Survival 3 Lives vs. Shift Sprint 10 Questions) -->
-      <div id="mode-select-modal" class="absolute inset-0 z-30 bg-white/95 backdrop-blur-md flex items-center justify-center p-5 sm:p-8 text-center">
-        <div class="w-full max-w-lg space-y-5">
-          <div class="space-y-2">
+      <div id="mode-select-modal" class="absolute inset-0 z-30 bg-white/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 text-center overflow-y-auto">
+        <div class="w-full max-w-lg my-auto space-y-4 sm:space-y-5">
+          <div class="space-y-1.5 sm:space-y-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
               <i class="fa-solid fa-wand-magic-sparkles text-resort-gold"></i> Mini-Game • Adjectives
             </span>
@@ -358,7 +338,7 @@
           </div>
 
           <div class="my-auto py-2 sm:py-3 space-y-1.5 sm:space-y-2 max-w-xl w-full">
-            <p id="card-instruction" class="text-[11px] sm:text-xs sm:text-sm font-semibold text-stone-500">
+            <p id="card-instruction" class="text-xs sm:text-sm font-semibold text-stone-500">
               Choose the opposite of this adjective:
             </p>
 
@@ -435,7 +415,7 @@
       id="feedback-drawer"
       aria-live="polite"
       style="padding-bottom: max(1rem, var(--safe-bottom));"
-      class="hidden fixed inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-6 z-30 w-full sm:w-[92vw] sm:max-w-xl rounded-t-[2rem] sm:rounded-[1.75rem] border-t-2 sm:border-2 shadow-[0_-12px_36px_rgba(0,0,0,0.18)] sm:shadow-[0_20px_50px_rgba(0,0,0,0.22)] bg-white animate-sheet-up"
+      class="hidden fixed inset-x-0 bottom-0 sm:mx-auto sm:bottom-6 z-30 w-full sm:w-[92vw] sm:max-w-xl rounded-t-[2rem] sm:rounded-[1.75rem] border-t-2 sm:border-2 shadow-[0_-12px_36px_rgba(0,0,0,0.18)] sm:shadow-[0_20px_50px_rgba(0,0,0,0.22)] bg-white animate-sheet-up"
     >
       <div class="px-4 sm:px-5 pt-4 sm:pt-4 pb-1 sm:pb-4 space-y-2.5 sm:space-y-3">
         <!-- Header Status + Pair Pill -->
@@ -596,6 +576,10 @@
   <script src="js/vocab-normalizer.js"></script>
   <script src="js/adjective-match-data.js"></script>
   <script src="js/adjective-match.js"></script>
-  <script>renderKauraLayout('Adjective Match', 'fa-gamepad');</script>
+  <script>
+    if (typeof renderKauraLayout === 'function') {
+      renderKauraLayout('Adjective Match', 'fa-gamepad');
+    }
+  </script>
 </body>
 </html>
