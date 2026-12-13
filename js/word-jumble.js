@@ -141,6 +141,30 @@
         startTimer(currentLevel === 2 ? 30 : currentLevel === 3 ? 25 : 0);
     }
 
+    function skipWord() {
+        if (locked || !current) return;
+        clearInterval(timerId);
+        locked = true;
+
+        const feedback = byId('feedback');
+        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-amber-50 text-amber-900 border-amber-200';
+        feedback.textContent = mode === 'survival'
+            ? `Kata dilewati (-1 nyawa). Jawaban benar: ${current.word}`
+            : `Kata dilewati. Jawaban benar: ${current.word}`;
+        feedback.classList.remove('hidden');
+
+        if (mode === 'survival') {
+            loseLife();
+            if (lives > 0) {
+                setTimeout(nextWord, 1200);
+            }
+        } else {
+            combo = 0;
+            byId('combo').textContent = '0';
+            setTimeout(nextWord, 1200);
+        }
+    }
+
     function renderBoard() {
         byId('slots').innerHTML = answer.map((tile, index) => {
             const gap = wordBreaks.includes(index)
@@ -222,7 +246,7 @@
             byId('best').textContent = String(best);
             byId('combo').textContent = String(combo);
             byId('solved').textContent = String(solved);
-            feedback.className = 'mt-3 p-2 rounded-xl text-center text-xs font-bold bg-emerald-50 text-resort-emerald';
+            feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-emerald-50 text-resort-emerald border-emerald-200';
             feedback.textContent = `Benar! ${current.word}${mode === 'survival' ? ` (+${points} poin)` : ''}`;
             feedback.classList.remove('hidden');
             speakText(current.word, 0.95);
@@ -230,7 +254,7 @@
             return;
         }
 
-        feedback.className = 'mt-3 p-2 rounded-xl text-center text-xs font-bold bg-rose-50 text-rose-700';
+        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-rose-50 text-rose-700 border-rose-200';
         feedback.textContent = 'Belum tepat, susun hurufnya lagi.';
         feedback.classList.remove('hidden');
         if (mode === 'survival') loseLife();
@@ -356,6 +380,7 @@
     window.removeJumbleTile = removeTile;
     window.clearJumbleAnswer = clearAnswer;
     window.useJumbleHint = useHint;
+    window.skipJumbleWord = skipWord;
     window.nextJumbleWord = nextWord;
     window.selectJumbleMode = selectMode;
     window.showJumbleMode = showMode;
