@@ -163,6 +163,27 @@
       .replace(/"/g, "&quot;");
   }
 
+  function sanitizeEvaluationResult(evalRes) {
+    if (evalRes.passed) return evalRes;
+
+    const cleanedFeedback = String(evalRes.feedback || "")
+      .replace(/(contoh terjemahan|jawaban yang benar|terjemahan yang tepat|referensi)\s*:[\s\S]*/i, "")
+      .replace(/["“][^"”]{15,}["”]/g, "[disembunyikan]")
+      .trim();
+
+    return {
+      ...evalRes,
+      feedback:
+        cleanedFeedback ||
+        "Beberapa gagasan penting belum terlihat jelas. Periksa kembali kosakata dan makna setiap kalimat, lalu perbaiki terjemahanmu.",
+      checkpointResults: (evalRes.checkpointResults || []).map((cp, index) => ({
+        ...cp,
+        label: `Kalimat #${index + 1} ${cp.hit ? "(Sudah Tepat)" : "(Perlu Diperbaiki)"}`,
+        hint: ""
+      }))
+    };
+  }
+
   function getFilteredStories() {
     return stories
       .map((story, idx) => ({ story, idx, id: getStoryId(story, idx) }))
@@ -471,7 +492,7 @@
     const passed = scorePct >= 80;
     const feedback = passed
       ? "Bagus sekali! Makna utama cerita sudah tertangkap dengan jelas dan lengkap."
-      : "Beberapa gagasan penting belum terlihat jelas. Periksa poin evaluasi di bawah lalu perbaiki terjemahanmu.";
+      : "Beberapa gagasan penting belum terlihat jelas. Periksa kembali kosakata dan makna setiap kalimat, lalu perbaiki terjemahanmu.";
     return { scorePct, passed, checkpointResults, feedback };
   }
 
@@ -586,6 +607,7 @@
 
     const payload = {
       action: "evaluateStoryTranslation",
+      hideAnswerOnFail: true,
       runId,
       run_id: runId,
       token,
@@ -641,7 +663,7 @@
         data.feedback ||
           (passed
             ? "Bagus sekali! Makna utama cerita sudah tertangkap dengan jelas dan lengkap."
-            : "Beberapa gagasan penting belum terlihat jelas. Periksa poin evaluasi di bawah lalu perbaiki terjemahanmu.")
+            : "Beberapa gagasan penting belum terlihat jelas. Periksa kembali kosakata dan makna setiap kalimat, lalu perbaiki terjemahanmu.")
       )
     };
   }
@@ -687,6 +709,8 @@
         }
       });
     }
+
+    evalRes = sanitizeEvaluationResult(evalRes);
 
     const prevBest = Number(state.scoresByStoryId[id] || 0);
     const deltaPoints = evalRes.scorePct > prevBest ? evalRes.scorePct - prevBest : 0;
@@ -776,16 +800,23 @@
         evalRes.passed ? "text-resort-emerald" : "text-amber-700"
       }`;
     }
-    if (els.aiFeedback) els.aiFeedback.textContent = evalRes.feedback;
+    if (els.aiFeedback) {
+      els.aiFeedback.textContent = evalRes.passed
+        ? evalRes.feedback
+        : "Beberapa gagasan penting belum terlihat jelas. Periksa kembali kosakata dan makna setiap kalimat, lalu perbaiki terjemahanmu.";
+    }
 
     if (els.inlineCheckpoints) {
       els.inlineCheckpoints.innerHTML = "";
-      evalRes.checkpointResults.forEach((cp) => {
+      evalRes.checkpointResults.forEach((cp, index) => {
         const li = document.createElement("li");
         li.className = `flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white border ${
           cp.hit ? "border-emerald-200 text-resort-charcoal" : "border-stone-200 text-stone-600"
         }`;
-        li.innerHTML = `<span>${escapeHtml(cp.label)}</span><span class="font-bold">${cp.pct}%</span>`;
+        const displayLabel = evalRes.passed
+          ? cp.label
+          : `Kalimat #${index + 1} ${cp.hit ? "(Sudah Tepat)" : "(Perlu Diperbaiki)"}`;
+        li.innerHTML = `<span>${escapeHtml(displayLabel)}</span><span class="font-bold">${cp.pct}%</span>`;
         els.inlineCheckpoints.appendChild(li);
       });
     }
@@ -836,14 +867,21 @@
         evalRes.passed ? "bg-resort-emerald" : "bg-amber-500"
       }`;
     }
-    if (els.modalFeedback) els.modalFeedback.textContent = evalRes.feedback;
+    if (els.modalFeedback) {
+      els.modalFeedback.textContent = evalRes.passed
+        ? evalRes.feedback
+        : "Beberapa gagasan penting belum terlihat jelas. Coba perbaiki terjemahanmu untuk membuka kunci jawaban.";
+    }
 
     if (els.modalCheckpoints) {
       els.modalCheckpoints.innerHTML = "";
-      evalRes.checkpointResults.forEach((cp) => {
+      evalRes.checkpointResults.forEach((cp, index) => {
         const li = document.createElement("li");
         li.className = "flex items-center justify-between gap-2";
-        li.innerHTML = `<span>${escapeHtml(cp.label)}</span><span class="font-bold">${cp.pct}%</span>`;
+        const displayLabel = evalRes.passed
+          ? cp.label
+          : `Kalimat #${index + 1} ${cp.hit ? "(Sudah Tepat)" : "(Perlu Diperbaiki)"}`;
+        li.innerHTML = `<span>${escapeHtml(displayLabel)}</span><span class="font-bold">${cp.pct}%</span>`;
         els.modalCheckpoints.appendChild(li);
       });
     }
