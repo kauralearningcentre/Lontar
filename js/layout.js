@@ -71,8 +71,37 @@ const KAURA_MENU = [
     }
 ];
 
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function getActiveKauraUser() {
+    if (!window.KAURA_AUTH || typeof window.KAURA_AUTH.getSession !== "function") {
+        return null;
+    }
+    const session = window.KAURA_AUTH.getSession();
+    if (!session) return null;
+
+    const displayName = (session.name && String(session.name).trim())
+        || (session.username && String(session.username).trim())
+        || "Siswa";
+
+    return {
+        name: displayName,
+        username: session.username || ""
+    };
+}
+
 function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon = "fa-book-open") {
     const currentFile = window.location.pathname.split("/").pop() || "index.html";
+    const activeUser = getActiveKauraUser();
+    const safeUserName = activeUser ? escapeHtml(activeUser.name) : "";
+    const safeUsername = activeUser && activeUser.username ? `@${escapeHtml(activeUser.username)}` : "";
 
     const menuHtml = KAURA_MENU.map(group => {
         const links = group.items.map(item => {
@@ -117,6 +146,30 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
         `;
     }).join("");
 
+    const headerUserBadge = activeUser
+        ? `
+            <div id="top-user-badge" title="${safeUserName}" class="hidden md:inline-flex items-center gap-2 bg-resort-sand border border-stone-200 px-3 py-1.5 rounded-full max-w-[190px]">
+                <i class="fa-solid fa-circle-user text-resort-emerald text-sm shrink-0"></i>
+                <span id="top-user-name" class="text-xs font-bold text-resort-charcoal truncate">${safeUserName}</span>
+            </div>
+        `
+        : "";
+
+    const drawerUserCard = activeUser
+        ? `
+            <div class="mb-4 px-3.5 py-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-resort-emerald text-amber-300 flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-resort-emerald">Login Sebagai</p>
+                    <p id="drawer-user-name" class="text-sm font-bold text-resort-charcoal truncate">${safeUserName}</p>
+                    ${safeUsername ? `<p class="text-[11px] text-stone-500 truncate">${safeUsername}</p>` : ""}
+                </div>
+            </div>
+        `
+        : "";
+
     const layoutRoot = document.getElementById("app-layout");
     if (layoutRoot) {
         layoutRoot.innerHTML = `
@@ -133,10 +186,11 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
-                        <span id="top-active-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-resort-emerald bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+                        <span id="top-active-badge" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-resort-emerald bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
                             <i class="fa-solid ${activeBadgeIcon} text-resort-gold"></i>
                             <span>${activeBadgeLabel}</span>
                         </span>
+                        ${headerUserBadge}
                         <div id="navRoomBadge" class="hidden items-center gap-1.5 bg-emerald-50 border border-emerald-300 px-3 py-1.5 rounded-full">
                             <span class="text-[11px] text-resort-emerald font-semibold">Room:</span>
                             <span id="displayRoomCode" class="font-mono font-extrabold text-resort-emerald tracking-wider text-xs">------</span>
@@ -173,6 +227,7 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
                     </button>
                 </div>
                 <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+                    ${drawerUserCard}
                     ${menuHtml}
                 </div>
                 <div class="p-4 border-t border-stone-200 sm:hidden">
