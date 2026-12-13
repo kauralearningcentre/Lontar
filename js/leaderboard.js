@@ -15,7 +15,7 @@
     const nextButton = document.getElementById("week-next");
     const refreshButton = document.getElementById("leaderboard-refresh");
 
-    const TABLE_COLUMNS = 9;
+    const TABLE_COLUMNS = 10;
     const weekCache = new Map();
 
     let selectedWeekStart = getWeekStart(new Date());
@@ -123,14 +123,16 @@
         wordJumbleScore,
         speedWordScore,
         storyTranslateScore,
-        wordBlasterScore
+        wordBlasterScore,
+        adjectiveMatchScore
     }) {
         return (learningSeconds / 3600) * 10
             + achievements
             + wordJumbleScore / 100
             + speedWordScore / 100
             + storyTranslateScore / 100
-            + wordBlasterScore / 100;
+            + wordBlasterScore / 100
+            + adjectiveMatchScore / 100;
     }
 
     function normalizeEntry(entry) {
@@ -166,6 +168,10 @@
             entry.wordBlasterScore ?? entry.word_blaster_score,
             0
         );
+        const adjectiveMatchScore = parseNonNegativeNumber(
+            entry.adjectiveMatchScore ?? entry.adjective_match_score,
+            0
+        );
 
         if (
             !Number.isFinite(learningSeconds) ||
@@ -173,7 +179,8 @@
             !Number.isFinite(wordJumbleScore) ||
             !Number.isFinite(speedWordScore) ||
             !Number.isFinite(storyTranslateScore) ||
-            !Number.isFinite(wordBlasterScore)
+            !Number.isFinite(wordBlasterScore) ||
+            !Number.isFinite(adjectiveMatchScore)
         ) {
             return null;
         }
@@ -186,6 +193,7 @@
             speedWordScore,
             storyTranslateScore,
             wordBlasterScore,
+            adjectiveMatchScore,
             points: 0
         };
         normalized.points = calculatePoints(normalized);
@@ -200,6 +208,7 @@
             || b.speedWordScore - a.speedWordScore
             || b.storyTranslateScore - a.storyTranslateScore
             || b.wordBlasterScore - a.wordBlasterScore
+            || b.adjectiveMatchScore - a.adjectiveMatchScore
             || a.name.localeCompare(b.name, "id");
     }
 
@@ -298,6 +307,7 @@
             statsWrap.appendChild(createStatPill(`SW ${entry.speedWordScore}`));
             statsWrap.appendChild(createStatPill(`ST ${entry.storyTranslateScore}`));
             statsWrap.appendChild(createStatPill(`WB ${entry.wordBlasterScore}`));
+            statsWrap.appendChild(createStatPill(`AM ${entry.adjectiveMatchScore}`));
             card.appendChild(statsWrap);
 
             fragment.appendChild(card);
@@ -340,6 +350,7 @@
                 createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.storyTranslateScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.wordBlasterScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                createCell(row, `${entry.adjectiveMatchScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
 
                 const pointsCell = document.createElement("td");
                 pointsCell.className = "px-5 py-4 text-right";
