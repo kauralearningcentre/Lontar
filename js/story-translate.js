@@ -457,13 +457,25 @@
     return { scorePct, passed, checkpointResults, feedback };
   }
 
-  async function evaluateWithAi(story, rawInput) {
+  async function evaluateWithAi(story, rawInput, storyIdx = 0) {
     const englishText = getStoryEnglish(story);
     const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
 
+    // Sesuaikan nama key localStorage / sessionStorage dengan yang digunakan portal Kaura Anda
+    const authToken = localStorage.getItem("kaura_auth_token") || localStorage.getItem("token") || "";
+    const authUsername = localStorage.getItem("kaura_username") || "";
+    const authName = localStorage.getItem("kaura_account_name") || "";
+    const visitorId = localStorage.getItem("kaura_visitor_id") || "";
+    const sessionId = sessionStorage.getItem("kaura_session_id") || "";
+
     const payload = {
       action: "evaluateStoryTranslation",
-      storyId: getStoryId(story, 0),
+      token: authToken,
+      username: authUsername,
+      accountName: authName,
+      visitorId: visitorId,
+      sessionId: sessionId,
+      storyId: getStoryId(story, storyIdx),
       title: story.title || "",
       level: story.level ?? 1,
       englishText,
@@ -529,7 +541,7 @@
     }
 
     window.hideInlineNotice();
-    const { story, id } = current;
+    const { story, idx, id } = current;
 
     isEvaluating = true;
     const submitBtn = document.activeElement?.closest("button");
@@ -541,7 +553,7 @@
 
     let evalRes;
     try {
-      evalRes = await evaluateWithAi(story, rawInput);
+      evalRes = await evaluateWithAi(story, rawInput, idx);
     } catch (err) {
       console.warn("AI evaluation failed, falling back to local check:", err);
       evalRes = computeFallbackEvaluation(story, rawInput);
