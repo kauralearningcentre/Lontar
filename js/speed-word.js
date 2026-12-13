@@ -1,10 +1,16 @@
 (function () {
     const BEST_KEY = 'kaura_sw_best';
     const MAX_SURVIVAL_LIVES = 3;
+    const RECENT_HISTORY_LIMIT = 10;
     const vocab = Array.isArray(window.speedWordData) ? window.speedWordData : [];
 
     let swPool = [];
+    let recentWords = [];
     let currentSwItem = null;
+    let currentCleanWord = '';
+    let wordElapsedSeconds = 0;
+    let usedFullHintReveal = false;
+
     let swStreak = 0;
     let swMaxStreak = 0;
     let swScore = 0;
@@ -27,6 +33,27 @@
     let scoreSubmitting = false;
 
     const byId = (id) => document.getElementById(id);
+
+    function cleanWord(raw) {
+        return String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+    }
+
+    function setText(id, value) {
+        const el = byId(id);
+        if (el) el.textContent = String(value);
+    }
+
+    function setHtml(id, value) {
+        const el = byId(id);
+        if (el) el.innerHTML = value;
+    }
+
+    function toggleClass(id, addList = [], removeList = []) {
+        const el = byId(id);
+        if (!el) return;
+        if (removeList.length) el.classList.remove(...removeList);
+        if (addList.length) el.classList.add(...addList);
+    }
 
     function createRunId() {
         return `speedword_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -51,7 +78,7 @@
     }
 
     function speakModalWord() {
-        if (currentSwItem) speakText(currentSwItem.word, 0.9);
+        if (currentCleanWord) speakText(currentCleanWord, 0.9);
     }
 
     function playSound(isCorrect) {
@@ -76,6 +103,7 @@
     function renderSurvivalLives(animateLost = false) {
         const container = byId('sw-life-bar-container');
         const heartsEl = byId('sw-life-hearts');
+        if (!container || !heartsEl) return;
 
         if (swMode !== 'survival') {
             container.classList.add('hidden');
@@ -100,27 +128,27 @@
     }
 
     function handleSurvivalPenalty(reasonTitle, userWrongGuess = '') {
+        if (!currentSwItem) return;
         swLocked = true;
         stopSpeedWordTimer();
         playSound(false);
 
         swLives = Math.max(0, swLives - 1);
         swStreak = 0;
-        byId('sw-streak').textContent = '0';
+        setText('sw-streak', '0');
         renderSurvivalLives(true);
 
         if (swLives <= 0) {
             const lastWordHtml = `
                 <span class="text-xs text-stone-500 block mb-1">${reasonTitle}</span>
-                Kata terakhir: <b class="text-resort-emerald font-mono text-base">${currentSwItem.word}</b> (${currentSwItem.shortMeaning})
-                <span class="block text-xs text-stone-500 mt-1">${currentSwItem.definition}</span>
+                Kata terakhir: <b class="text-resort-emerald font-mono text-base">${currentCleanWord}</b> (${currentSwItem.shortMeaning || ''})
+                <span class="block text-xs text-stone-500 mt-1">${currentSwItem.definition || ''}</span>
             `;
             showSpeedWordSummary('Semua Nyawa Habis!', 'Game Over • Survival', lastWordHtml);
             return;
         }
 
-        const modal = byId('sw-life-modal');
-        byId('sw-modal-reason').textContent = `${reasonTitle} • Sisa ${swLives} Nyawa`;
+        setText('sw-modal-reason', `${reasonTitle} • Sisa ${swLives} Nyawa`);
 
         let modalHeartsHtml = '';
         for (let i = 1; i <= MAX_SURVIVAL_LIVES; i++) {
@@ -130,40 +158,44 @@
                 modalHeartsHtml += `<i class="fa-regular fa-heart text-stone-300 text-lg"></i>`;
             }
         }
-        byId('sw-modal-hearts').innerHTML = modalHeartsHtml;
+        setHtml('sw-modal-hearts', modalHeartsHtml);
 
         const guessBox = byId('sw-modal-user-guess-box');
-        if (userWrongGuess) {
-            byId('sw-modal-user-guess').textContent = userWrongGuess;
-            guessBox.classList.remove('hidden');
-        } else {
-            guessBox.classList.add('hidden');
+        if (guessBox) {
+            if (userWrongGuess) {
+                setText('sw-modal-user-guess', userWrongGuess);
+                guessBox.classList.remove('hidden');
+            } else {
+                guessBox.classList.add('hidden');
+            }
         }
 
-        byId('sw-modal-word').textContent = currentSwItem.word;
-        byId('sw-modal-meaning').textContent = currentSwItem.shortMeaning;
-        byId('sw-modal-definition').textContent = currentSwItem.definition;
+        setText('sw-modal-word', currentCleanWord);
+        setText('sw-modal-meaning', currentSwItem.shortMeaning || '');
+        setText('sw-modal-definition', currentSwItem.definition || '');
 
-        modal.classList.remove('hidden');
-        speakText(currentSwItem.word, 0.9);
+        toggleClass('sw-life-modal', [], ['hidden']);
+        speakText(currentCleanWord, 0.9);
         setTimeout(() => byId('sw-modal-continue-btn')?.focus(), 80);
     }
 
     function closeLifeLostModal() {
-        byId('sw-life-modal').classList.add('hidden');
+        const modal = byId('sw-life-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        toggleClass('sw-life-modal', ['hidden']);
         startSpeedWordRound(false);
     }
 
     function selectModeCard(mode) {
         swMode = mode;
         document.querySelectorAll('.mode-card').forEach(el => {
-            el.classList.remove('border-resort-emerald', 'bg-emerald-50/60');
+            el.classList.remove('border-resort-emerald', 'bg-emerald-50/60', 'ring-2', 'ring-emerald-200/70');
             el.classList.add('border-stone-200', 'bg-white');
         });
         const activeCard = byId(`mode-card-${mode}`);
         if (activeCard) {
             activeCard.classList.remove('border-stone-200', 'bg-white');
-            activeCard.classList.add('border-resort-emerald', 'bg-emerald-50/60');
+            activeCard.classList.add('border-resort-emerald', 'bg-emerald-50/60', 'ring-2', 'ring-emerald-200/70');
         }
 
         if (mode === 'timed60') selectTimePill(60);
@@ -199,7 +231,13 @@
     }
 
     function buildSpeedWordPool() {
-        return shuffleArray(vocab.filter(item => swTrack === 'all' || item.track === swTrack));
+        const filtered = vocab.filter(item => {
+            const matchesTrack = swTrack === 'all' || item.track === swTrack;
+            return matchesTrack && cleanWord(item.word).length >= 2;
+        });
+
+        const fresh = filtered.filter(item => !recentWords.includes(cleanWord(item.word)));
+        return shuffleArray(fresh.length >= 3 ? fresh : filtered);
     }
 
     function stopSpeedWordTimer() {
@@ -210,16 +248,20 @@
     }
 
     function updateSpeedWordModeBadge() {
-        const timeBadge = byId('sw-time-badge');
-        if (swMode === 'survival') timeBadge.textContent = `Survival • ${swTimeLimit}s/kata`;
-        else if (swMode === 'timed60') timeBadge.textContent = `Timed Rush • ${swTimeLimit}s`;
-        else timeBadge.textContent = `Per Kata • ${swTimeLimit}s`;
+        if (swMode === 'survival') setText('sw-time-badge', `Survival • ${swTimeLimit}s/kata`);
+        else if (swMode === 'timed60') setText('sw-time-badge', `Timed Rush • ${swTimeLimit}s`);
+        else setText('sw-time-badge', `Per Kata • ${swTimeLimit}s`);
     }
 
     function resetSpeedWordSession() {
         stopSpeedWordTimer();
+        recentWords = [];
         swPool = buildSpeedWordPool();
         currentSwItem = null;
+        currentCleanWord = '';
+        wordElapsedSeconds = 0;
+        usedFullHintReveal = false;
+
         swStreak = 0;
         swMaxStreak = 0;
         swScore = 0;
@@ -231,36 +273,50 @@
         scoreSubmitting = false;
         swTimeRemaining = swTimeLimit;
 
-        byId('sw-streak').textContent = '0';
-        byId('sw-score').textContent = '0';
-        byId('sw-best-score').textContent = String(swBestScore);
-        byId('sw-score-submit-status').textContent = '';
+        setText('sw-streak', '0');
+        setText('sw-score', '0');
+        setText('sw-best-score', swBestScore);
+        setText('sw-score-submit-status', '');
         updateSpeedWordModeBadge();
 
-        byId('sw-start-overlay').classList.remove('hidden');
-        byId('sw-summary-overlay').classList.add('hidden');
-        byId('sw-play-area').classList.add('hidden');
-        byId('sw-feedback').classList.add('hidden');
-        byId('sw-mobile-menu-btn').classList.add('hidden');
-        byId('sw-life-modal').classList.add('hidden');
+        toggleClass('sw-start-overlay', [], ['hidden']);
+        toggleClass('sw-summary-overlay', ['hidden']);
+        toggleClass('sw-play-area', ['hidden']);
+        toggleClass('sw-feedback', ['hidden']);
+        toggleClass('sw-mobile-menu-btn', ['hidden']);
+        toggleClass('sw-life-modal', ['hidden']);
 
         if (!vocab.length) {
-            byId('sw-definition').textContent = 'Belum ada kosakata game. Periksa js/speed-word-data.js.';
+            setText('sw-definition', 'Belum ada kosakata game. Periksa js/speed-word-data.js.');
         }
+    }
+
+    function endSpeedWordGame() {
+        if (!currentSwItem && swScore === 0 && swSolved === 0) {
+            resetSpeedWordSession();
+            return;
+        }
+
+        const lastWordHtml = currentSwItem
+            ? `Diakhiri oleh pemain • Kata terakhir: <b class="text-resort-emerald font-mono">${currentCleanWord}</b> (${currentSwItem.shortMeaning || ''})`
+            : 'Permainan diakhiri lebih awal oleh pemain.';
+
+        showSpeedWordSummary('Ronde Diakhiri', 'Ringkasan Permainan', lastWordHtml);
     }
 
     function getSpeedWordDifficultyLevel() {
         if (swStreak < 3) return { label: 'Level 1 • Pemula', minLen: 3, maxLen: 6, badgeClass: 'text-emerald-800 bg-emerald-100/80 border-emerald-300' };
         if (swStreak < 6) return { label: 'Level 2 • Dasar', minLen: 5, maxLen: 8, badgeClass: 'text-teal-800 bg-teal-100/80 border-teal-300' };
-        return { label: 'Level 3 • Mahir', minLen: 6, maxLen: 14, badgeClass: 'text-amber-900 bg-amber-100 border-amber-300' };
+        return { label: 'Level 3 • Mahir', minLen: 6, maxLen: 16, badgeClass: 'text-amber-900 bg-amber-100 border-amber-300' };
     }
 
     function renderSpeedWordMask() {
-        if (!currentSwItem) return;
-        const chars = currentSwItem.word.split('');
-        const typedRaw = (byId('sw-input')?.value || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+        if (!currentSwItem || !currentCleanWord) return;
+        const chars = currentCleanWord.split('');
+        const typedRaw = cleanWord(byId('sw-input')?.value || '');
         const boxesEl = byId('sw-letter-boxes');
-        byId('sw-word-len-badge').textContent = `${chars.length} Huruf`;
+        setText('sw-word-len-badge', `${chars.length} Huruf`);
+        if (!boxesEl) return;
 
         let sizeCls = 'w-8 h-10 sm:w-10 sm:h-12 text-sm sm:text-base rounded-xl';
         if (chars.length >= 11) {
@@ -275,24 +331,29 @@
             const displayChar = typedChar || (isRevealed ? ch : '');
 
             if (typedChar) {
-                return `<span class="${sizeCls} bg-resort-emerald text-white font-mono font-extrabold flex items-center justify-center border border-emerald-900 shadow-xs">${displayChar}</span>`;
+                return `<span class="${sizeCls} bg-resort-emerald text-white font-mono font-extrabold flex items-center justify-center border border-emerald-900 shadow-xs transition-all">${displayChar}</span>`;
             }
             if (isRevealed) {
-                return `<span class="${sizeCls} bg-amber-100 text-amber-950 font-mono font-extrabold flex items-center justify-center border border-amber-300">${displayChar}</span>`;
+                return `<span class="${sizeCls} bg-amber-100 text-amber-950 font-mono font-extrabold flex items-center justify-center border border-amber-300 transition-all">${displayChar}</span>`;
             }
-            return `<span class="${sizeCls} bg-white text-stone-300 font-mono font-bold flex items-center justify-center border-2 border-stone-300">•</span>`;
+            return `<span class="${sizeCls} bg-white text-stone-300 font-mono font-bold flex items-center justify-center border-2 border-stone-300 transition-all">•</span>`;
         }).join('');
     }
 
     function handleSpeedWordTyping() {
+        const inputEl = byId('sw-input');
+        if (inputEl && currentCleanWord && inputEl.value.length > currentCleanWord.length) {
+            inputEl.value = inputEl.value.slice(0, currentCleanWord.length);
+        }
         renderSpeedWordMask();
         if (swLocked || !currentSwItem) return;
-        const guess = (byId('sw-input').value || '').replace(/[^A-Za-z]/g, '').toUpperCase();
-        if (guess === currentSwItem.word) submitSpeedWordAnswer();
+        const guess = cleanWord(inputEl?.value || '');
+        if (guess === currentCleanWord) submitSpeedWordAnswer();
     }
 
     function startSpeedWordRound(isNewSession = false) {
         if (isNewSession) {
+            recentWords = [];
             swStreak = 0;
             swMaxStreak = 0;
             swScore = 0;
@@ -303,49 +364,66 @@
             scoreSubmitting = false;
             swTimeRemaining = swTimeLimit;
             swPool = buildSpeedWordPool();
-            byId('sw-streak').textContent = '0';
-            byId('sw-score').textContent = '0';
-            byId('sw-score-submit-status').textContent = '';
+            setText('sw-streak', '0');
+            setText('sw-score', '0');
+            setText('sw-score-submit-status', '');
             updateSpeedWordModeBadge();
         }
         renderSurvivalLives(false);
         if (swPool.length === 0) swPool = buildSpeedWordPool();
         if (!swPool.length) {
-            byId('sw-start-overlay').classList.add('hidden');
-            byId('sw-summary-overlay').classList.add('hidden');
-            byId('sw-play-area').classList.remove('hidden');
-            byId('sw-definition').textContent = 'Belum ada kosakata untuk filter ini.';
+            toggleClass('sw-start-overlay', ['hidden']);
+            toggleClass('sw-summary-overlay', ['hidden']);
+            toggleClass('sw-play-area', [], ['hidden']);
+            setText('sw-definition', 'Belum ada kosakata untuk filter ini.');
             return;
         }
 
         const diff = getSpeedWordDifficultyLevel();
         const lvlBadge = byId('sw-level-badge');
-        lvlBadge.textContent = diff.label;
-        lvlBadge.className = `text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${diff.badgeClass}`;
+        if (lvlBadge) {
+            lvlBadge.textContent = diff.label;
+            lvlBadge.className = `text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${diff.badgeClass}`;
+        }
 
-        let pickIdx = swPool.findIndex(item => item.word.length >= diff.minLen && item.word.length <= diff.maxLen);
+        let pickIdx = swPool.findIndex(item => {
+            const w = cleanWord(item.word);
+            return w.length >= diff.minLen && w.length <= diff.maxLen;
+        });
         if (pickIdx === -1) pickIdx = 0;
         currentSwItem = swPool.splice(pickIdx, 1)[0];
+        currentCleanWord = cleanWord(currentSwItem.word);
+        wordElapsedSeconds = 0;
+        usedFullHintReveal = false;
+
+        recentWords.push(currentCleanWord);
+        if (recentWords.length > RECENT_HISTORY_LIMIT) {
+            recentWords.shift();
+        }
+
         swLocked = false;
         swRevealedIndices = [0];
 
-        byId('sw-start-overlay').classList.add('hidden');
-        byId('sw-summary-overlay').classList.add('hidden');
-        byId('sw-play-area').classList.remove('hidden');
-        byId('sw-feedback').classList.add('hidden');
-        byId('sw-mobile-menu-btn').classList.remove('hidden');
+        toggleClass('sw-start-overlay', ['hidden']);
+        toggleClass('sw-summary-overlay', ['hidden']);
+        toggleClass('sw-play-area', [], ['hidden']);
+        toggleClass('sw-feedback', ['hidden']);
+        toggleClass('sw-mobile-menu-btn', [], ['hidden']);
 
-        byId('sw-cat-badge').textContent = currentSwItem.category;
-        byId('sw-first-letter').textContent = currentSwItem.word[0];
-        byId('sw-definition').textContent = currentSwItem.definition;
+        setText('sw-cat-badge', currentSwItem.category || 'Umum');
+        setText('sw-first-letter', currentCleanWord[0] || '?');
+        setText('sw-definition', currentSwItem.definition || '');
 
         const inputEl = byId('sw-input');
-        inputEl.value = '';
+        if (inputEl) {
+            inputEl.value = '';
+            inputEl.maxLength = currentCleanWord.length;
+        }
         renderSpeedWordMask();
 
         if (isNewSession || swMode !== 'timed60') swTimeRemaining = swTimeLimit;
         startSpeedWordTimer(false);
-        setTimeout(() => inputEl.focus(), 80);
+        setTimeout(() => inputEl?.focus(), 80);
     }
 
     function startSpeedWordTimer(keepCurrentRemaining = false) {
@@ -357,14 +435,23 @@
         swTimerInterval = setInterval(() => {
             if (swLocked) return;
             swTimeRemaining = Math.max(0, swTimeRemaining - 0.1);
+            wordElapsedSeconds += 0.1;
+
             const pct = Math.min(100, Math.round((swTimeRemaining / swTimeLimit) * 100));
-            timerText.textContent = `${swTimeRemaining.toFixed(1)}s`;
-            timerBar.style.width = `${pct}%`;
-            timerBar.className = pct <= 25
-                ? 'h-full bg-rose-500 rounded-full transition-all duration-100'
-                : pct <= 50
-                    ? 'h-full bg-amber-400 rounded-full transition-all duration-100'
-                    : 'h-full bg-resort-emerald rounded-full transition-all duration-100';
+            if (timerText) {
+                timerText.textContent = `${swTimeRemaining.toFixed(1)}s`;
+                timerText.className = pct <= 25
+                    ? 'font-mono text-sm sm:text-base font-extrabold text-rose-600 animate-pulse'
+                    : 'font-mono text-sm sm:text-base font-extrabold text-resort-emerald';
+            }
+            if (timerBar) {
+                timerBar.style.width = `${pct}%`;
+                timerBar.className = pct <= 25
+                    ? 'h-full bg-rose-500 rounded-full transition-all duration-100'
+                    : pct <= 50
+                        ? 'h-full bg-amber-400 rounded-full transition-all duration-100'
+                        : 'h-full bg-resort-emerald rounded-full transition-all duration-100';
+            }
 
             if (swTimeRemaining <= 0) handleSpeedWordTimeout();
         }, 100);
@@ -375,8 +462,10 @@
         if (scoreSubmitted || scoreSubmitting) return;
 
         if (swScore <= 0) {
-            status.textContent = 'Skor 0 tidak dicatat ke leaderboard.';
-            status.className = 'text-xs text-stone-500';
+            if (status) {
+                status.textContent = 'Skor 0 tidak dicatat ke leaderboard.';
+                status.className = 'text-xs text-stone-500';
+            }
             return;
         }
 
@@ -384,8 +473,10 @@
         const apiUrl = window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl;
 
         if (!session || !session.token || !apiUrl) {
-            status.textContent = 'Skor tidak dapat disimpan: sesi login atau URL server tidak tersedia.';
-            status.className = 'text-xs text-rose-700';
+            if (status) {
+                status.textContent = 'Skor tidak dapat disimpan: sesi login atau URL server tidak tersedia.';
+                status.className = 'text-xs text-rose-700';
+            }
             return;
         }
 
@@ -403,8 +494,10 @@
 
         scoreSubmitting = true;
         const submissionId = ++scoreSubmissionId;
-        status.textContent = 'Menyimpan skor ke leaderboard...';
-        status.className = 'text-xs text-stone-500';
+        if (status) {
+            status.textContent = 'Menyimpan skor ke leaderboard...';
+            status.className = 'text-xs text-stone-500';
+        }
 
         try {
             const response = await fetch(apiUrl, {
@@ -418,12 +511,16 @@
             if (submissionId !== scoreSubmissionId || currentRunId !== runIdAtSubmit) return;
 
             scoreSubmitted = true;
-            status.textContent = 'Skor berhasil disimpan untuk leaderboard mingguan.';
-            status.className = 'text-xs text-emerald-700';
+            if (status) {
+                status.textContent = 'Skor berhasil disimpan untuk leaderboard mingguan.';
+                status.className = 'text-xs text-emerald-700';
+            }
         } catch (error) {
             if (submissionId !== scoreSubmissionId || currentRunId !== runIdAtSubmit) return;
-            status.innerHTML = `${error.message || 'Skor gagal disimpan.'} <button type="button" onclick="retrySpeedWordScoreSave()" class="underline font-bold ml-1">Coba lagi</button>`;
-            status.className = 'text-xs text-rose-700';
+            if (status) {
+                status.innerHTML = `${error.message || 'Skor gagal disimpan.'} <button type="button" onclick="retrySpeedWordScoreSave()" class="underline font-bold ml-1">Coba lagi</button>`;
+                status.className = 'text-xs text-rose-700';
+            }
         } finally {
             if (submissionId === scoreSubmissionId) {
                 scoreSubmitting = false;
@@ -437,18 +534,18 @@
             swBestScore = swScore;
             localStorage.setItem(BEST_KEY, String(swBestScore));
         }
-        byId('sw-best-score').textContent = String(swBestScore);
-        byId('sw-summary-badge').textContent = badgeText;
-        byId('sw-summary-title').textContent = titleText;
-        byId('sw-summary-lastword').innerHTML = lastWordHtml;
-        byId('sw-sum-score').textContent = String(swScore);
-        byId('sw-sum-streak').textContent = String(swMaxStreak);
-        byId('sw-sum-best').textContent = String(swBestScore);
+        setText('sw-best-score', swBestScore);
+        setText('sw-summary-badge', badgeText);
+        setText('sw-summary-title', titleText);
+        setHtml('sw-summary-lastword', lastWordHtml);
+        setText('sw-sum-score', swScore);
+        setText('sw-sum-streak', swMaxStreak);
+        setText('sw-sum-best', swBestScore);
 
-        byId('sw-start-overlay').classList.add('hidden');
-        byId('sw-play-area').classList.add('hidden');
-        byId('sw-mobile-menu-btn').classList.add('hidden');
-        byId('sw-summary-overlay').classList.remove('hidden');
+        toggleClass('sw-start-overlay', ['hidden']);
+        toggleClass('sw-play-area', ['hidden']);
+        toggleClass('sw-mobile-menu-btn', ['hidden']);
+        toggleClass('sw-summary-overlay', [], ['hidden']);
         saveScoreIfApplicable();
     }
 
@@ -464,8 +561,8 @@
         stopSpeedWordTimer();
         playSound(false);
 
-        const targetWord = currentSwItem.word;
-        const meaning = currentSwItem.shortMeaning;
+        const targetWord = currentCleanWord;
+        const meaning = currentSwItem.shortMeaning || '';
 
         if (swMode === 'timed60') {
             showSpeedWordSummary('Waktu Habis!', 'Ronde Timed Rush Selesai', `Kata terakhir: <b>${targetWord}</b> (${meaning})`);
@@ -473,50 +570,78 @@
         }
 
         swStreak = 0;
-        byId('sw-streak').textContent = '0';
+        setText('sw-streak', '0');
         const fb = byId('sw-feedback');
-        fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-rose-50 text-rose-800 border border-rose-200';
-        fb.innerHTML = `<i class="fa-solid fa-clock mr-1"></i> Waktu habis! Jawabannya adalah <b>${targetWord}</b> (${meaning}).`;
-        fb.classList.remove('hidden');
+        if (fb) {
+            fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-rose-50 text-rose-800 border border-rose-200 animate-pop-in';
+            fb.innerHTML = `<i class="fa-solid fa-clock mr-1"></i> Waktu habis! Jawabannya adalah <b>${targetWord}</b> (${meaning}).`;
+            fb.classList.remove('hidden');
+        }
         setTimeout(() => startSpeedWordRound(false), 1700);
+    }
+
+    function calculatePointsForWord(wordLength) {
+        if (usedFullHintReveal) {
+            return wordLength * 4;
+        }
+        const base = wordLength * 12;
+        const streakBonus = swStreak * 8;
+        const speedBonus = swMode === 'timed60'
+            ? Math.max(0, Math.round((15 - Math.min(15, wordElapsedSeconds)) * 3))
+            : Math.round(swTimeRemaining * 2);
+        return base + streakBonus + speedBonus;
+    }
+
+    function completeWordSuccess(targetWord, fromFullHint = false) {
+        swLocked = true;
+        if (swMode !== 'timed60') stopSpeedWordTimer();
+        playSound(true);
+        speakText(targetWord, 0.95);
+
+        swSolved += 1;
+        if (!fromFullHint) {
+            swStreak += 1;
+            if (swStreak > swMaxStreak) swMaxStreak = swStreak;
+        }
+
+        const points = calculatePointsForWord(targetWord.length);
+        swScore += points;
+        if (swScore > swBestScore) {
+            swBestScore = swScore;
+            localStorage.setItem(BEST_KEY, String(swBestScore));
+        }
+
+        setText('sw-streak', swStreak);
+        setText('sw-score', swScore);
+        setText('sw-best-score', swBestScore);
+
+        const fb = byId('sw-feedback');
+        if (fb) {
+            fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-emerald-50 text-resort-emerald border border-emerald-200 animate-pop-in';
+            fb.innerHTML = fromFullHint
+                ? `<i class="fa-solid fa-lightbulb mr-1"></i> Semua huruf terbuka! <b>${targetWord}</b> (+${points} poin)`
+                : `<i class="fa-solid fa-circle-check mr-1"></i> Tepat! <b>${targetWord}</b> (+${points} poin)`;
+            fb.classList.remove('hidden');
+        }
+
+        setTimeout(() => {
+            if (swMode === 'timed60' && swTimeRemaining <= 0) return;
+            startSpeedWordRound(false);
+        }, fromFullHint ? 1100 : 700);
     }
 
     function submitSpeedWordAnswer() {
         if (swLocked || !currentSwItem) return;
         const inputEl = byId('sw-input');
-        const guess = (inputEl.value || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+        const guess = cleanWord(inputEl?.value || '');
         if (!guess) return;
 
+        const targetWord = currentCleanWord;
         const fb = byId('sw-feedback');
-        if (guess === currentSwItem.word) {
-            swLocked = true;
-            if (swMode !== 'timed60') stopSpeedWordTimer();
-            playSound(true);
-            speakText(currentSwItem.word, 0.95);
 
-            swSolved += 1;
-            swStreak += 1;
-            if (swStreak > swMaxStreak) swMaxStreak = swStreak;
-            const points = currentSwItem.word.length * 10 + Math.round(swTimeRemaining * 2) + (swStreak * 5);
-            swScore += points;
-            if (swScore > swBestScore) {
-                swBestScore = swScore;
-                localStorage.setItem(BEST_KEY, String(swBestScore));
-            }
-
-            byId('sw-streak').textContent = String(swStreak);
-            byId('sw-score').textContent = String(swScore);
-            byId('sw-best-score').textContent = String(swBestScore);
-
-            fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-emerald-50 text-resort-emerald border border-emerald-200';
-            fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Tepat! <b>${currentSwItem.word}</b> (+${points} poin)`;
-            fb.classList.remove('hidden');
-
-            setTimeout(() => {
-                if (swMode === 'timed60' && swTimeRemaining <= 0) return;
-                startSpeedWordRound(false);
-            }, 750);
-        } else {
+        if (guess === targetWord) {
+            completeWordSuccess(targetWord, false);
+        } else if (inputEl) {
             inputEl.classList.add('animate-shake', 'border-rose-400');
             setTimeout(() => inputEl.classList.remove('animate-shake', 'border-rose-400'), 380);
 
@@ -527,24 +652,37 @@
 
             playSound(false);
             swStreak = 0;
-            byId('sw-streak').textContent = '0';
-            fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200';
-            fb.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i> Belum tepat, coba periksa lagi hurufnya!`;
-            fb.classList.remove('hidden');
+            setText('sw-streak', '0');
+            if (fb) {
+                fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200 animate-pop-in';
+                fb.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i> Belum tepat, coba periksa lagi hurufnya!`;
+                fb.classList.remove('hidden');
+            }
         }
     }
 
     function revealSpeedWordExtraHint() {
-        if (swLocked || !currentSwItem) return;
-        const word = currentSwItem.word;
+        if (swLocked || !currentSwItem || !currentCleanWord) return;
         const hiddenIndices = [];
-        for (let i = 0; i < word.length; i++) {
+        for (let i = 0; i < currentCleanWord.length; i++) {
             if (!swRevealedIndices.includes(i)) hiddenIndices.push(i);
         }
         if (hiddenIndices.length === 0) return;
+
         swRevealedIndices.push(hiddenIndices[0]);
-        swTimeRemaining = Math.max(1, swTimeRemaining - 2);
+        swTimeRemaining = Math.max(0.1, swTimeRemaining - 2);
         renderSpeedWordMask();
+
+        const allRevealed = swRevealedIndices.length >= currentCleanWord.length;
+        if (allRevealed) {
+            usedFullHintReveal = true;
+            const inputEl = byId('sw-input');
+            if (inputEl) inputEl.value = currentCleanWord;
+            renderSpeedWordMask();
+            completeWordSuccess(currentCleanWord, true);
+            return;
+        }
+
         byId('sw-input')?.focus();
     }
 
@@ -555,7 +693,7 @@
             return;
         }
         swStreak = 0;
-        byId('sw-streak').textContent = '0';
+        setText('sw-streak', '0');
         startSpeedWordRound(false);
     }
 
@@ -563,6 +701,7 @@
     window.selectTrackPill = selectTrackPill;
     window.selectTimePill = selectTimePill;
     window.resetSpeedWordSession = resetSpeedWordSession;
+    window.endSpeedWordGame = endSpeedWordGame;
     window.startSpeedWordRound = startSpeedWordRound;
     window.handleSpeedWordTyping = handleSpeedWordTyping;
     window.submitSpeedWordAnswer = submitSpeedWordAnswer;
@@ -571,6 +710,20 @@
     window.speakModalWord = speakModalWord;
     window.closeLifeLostModal = closeLifeLostModal;
     window.retrySpeedWordScoreSave = saveScoreIfApplicable;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeLifeLostModal();
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && !swLocked && currentSwItem) {
+            stopSpeedWordTimer();
+        } else if (!document.hidden && !swLocked && currentSwItem && byId('sw-play-area') && !byId('sw-play-area').classList.contains('hidden')) {
+            startSpeedWordTimer(true);
+        }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
         selectModeCard('timed60');
