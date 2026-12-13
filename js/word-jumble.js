@@ -20,8 +20,10 @@
     let timerId = null;
     let remainingSeconds = 0;
     let maxSeconds = 0;
+    let currentRunId = '';
     let scoreSubmissionId = 0;
     let scoreSubmitted = false;
+    let scoreSubmitting = false;
 
     const byId = (id) => document.getElementById(id);
     const shuffle = (items) => {
@@ -32,6 +34,10 @@
         }
         return result;
     };
+
+    function createRunId() {
+        return `jumble_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
 
     function levelForWord(word) {
         const length = word.replace(/[^A-Z]/g, '').length;
@@ -64,7 +70,9 @@
         score = 0;
         combo = 0;
         lives = MAX_LIVES;
+        currentRunId = createRunId();
         scoreSubmitted = false;
+        scoreSubmitting = false;
         locked = false;
         best = mode === 'survival' ? (Number(localStorage.getItem(BEST_KEY)) || 0) : 0;
         byId('game-over').classList.add('hidden');
@@ -126,7 +134,7 @@
         byId('hint-btn').disabled = false;
         byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
         byId('track-badge').textContent = current.track === 'hosp' ? 'Hospitality' : 'General';
-        byId('level-badge').textContent = ['','Level 1 • Mudah','Level 2 • Menengah','Level 3 • Mahir'][currentLevel];
+        byId('level-badge').textContent = ['', 'Level 1 • Mudah', 'Level 2 • Menengah', 'Level 3 • Mahir'][currentLevel];
         byId('clue').textContent = current.clue;
         byId('feedback').classList.add('hidden');
         renderBoard();
@@ -244,28 +252,37 @@
     }
 
     async function saveSurvivalScore() {
-        if (scoreSubmitted) return;
-        scoreSubmitted = true;
         const status = byId('score-submit-status');
+        if (scoreSubmitted || scoreSubmitting) return;
+
+        if (score <= 0) {
+            status.textContent = 'Skor 0 tidak dicatat ke leaderboard.';
+            status.className = 'text-xs text-stone-500';
+            return;
+        }
+
         const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
         const apiUrl = window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl;
 
-        if (!session || !apiUrl) {
+        if (!session || !session.token || !apiUrl) {
             status.textContent = 'Skor tidak dapat disimpan: sesi login atau URL server tidak tersedia.';
             status.className = 'text-xs text-rose-700';
             return;
         }
 
-        const runId = `jumble_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        if (!currentRunId) currentRunId = createRunId();
+        const runIdAtSubmit = currentRunId;
         const payload = {
             action: 'record_game_score',
             token: session.token,
             game_name: 'Word Jumble',
             mode: 'survival',
-            score,
-            solved,
-            run_id: runId
+            score: Math.round(score),
+            solved: Math.round(solved),
+            run_id: runIdAtSubmit
         };
+
+        scoreSubmitting = true;
         const submissionId = ++scoreSubmissionId;
         status.textContent = 'Menyimpan skor ke leaderboard...';
         status.className = 'text-xs text-stone-500';
@@ -279,13 +296,19 @@
             if (!response.ok) throw new Error('Server skor tidak dapat dihubungi.');
             const result = await response.json();
             if (!result.success) throw new Error(result.message || 'Server belum menerima skor Word Jumble.');
-            if (submissionId !== scoreSubmissionId) return;
+            if (submissionId !== scoreSubmissionId || currentRunId !== runIdAtSubmit) return;
+
+            scoreSubmitted = true;
             status.textContent = 'Skor berhasil disimpan untuk leaderboard mingguan.';
             status.className = 'text-xs text-emerald-700';
         } catch (error) {
-            if (submissionId !== scoreSubmissionId) return;
-            status.textContent = error.message || 'Skor gagal disimpan. Coba muat ulang halaman dan kirim lagi dengan memainkan game.';
+            if (submissionId !== scoreSubmissionId || currentRunId !== runIdAtSubmit) return;
+            status.innerHTML = `${error.message || 'Skor gagal disimpan.'} <button type="button" onclick="retryJumbleScoreSave()" class="underline font-bold ml-1">Coba lagi</button>`;
             status.className = 'text-xs text-rose-700';
+        } finally {
+            if (submissionId === scoreSubmissionId) {
+                scoreSubmitting = false;
+            }
         }
     }
 
@@ -337,6 +360,7 @@
     window.selectJumbleMode = selectMode;
     window.showJumbleMode = showMode;
     window.startJumbleRun = startRun;
+    window.retryJumbleScoreSave = saveSurvivalScore;
     window.refreshJumbleAfterFilterChange = refreshAfterFilterChange;
     window.speakJumbleWord = speakWord;
     window.addEventListener('DOMContentLoaded', () => {
