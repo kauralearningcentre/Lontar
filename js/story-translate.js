@@ -1,5 +1,6 @@
 (function () {
   const STORAGE_KEY = "kaura_story_translate_state_v1";
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
   const stories = Array.isArray(window.storyTranslateData) ? window.storyTranslateData : [];
 
   const RANKS = [
@@ -403,7 +404,7 @@
     }, 2400);
   }
 
-  function computeEvaluation(story, rawInput) {
+  function computeFallbackEvaluation(story, rawInput) {
     const userNorm = normalizeText(rawInput);
     const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
 
@@ -419,7 +420,7 @@
         passed,
         checkpointResults: [],
         feedback: passed
-          ? "Terjemahan sudah mencakup makna utama cerita dengan baik."
+          ? "Terjemahan sudah mencakup makna utama cerita dengan baik (mode cadangan)."
           : "Coba lengkapi terjemahan agar seluruh kalimat dan gagasan cerita tersampaikan."
       };
     }
@@ -456,7 +457,68 @@
     return { scorePct, passed, checkpointResults, feedback };
   }
 
-  window.evaluateStoryTranslation = function () {
+  async function evaluateWithAi(story, rawInput) {
+    const englishText = getStoryEnglish(story);
+    const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
+
+    const payload = {
+      action: "evaluateStoryTranslation",
+      storyId: getStoryId(story, 0),
+      title: story.title || "",
+      level: story.level ?? 1,
+      englishText,
+      userTranslation: rawInput,
+      checkpoints: checkpoints.map((cp, i) => ({
+        label: cp.label || `Bagian ${i + 1}`,
+        hint: cp.hint || "",
+        weight: Number(cp.weight) || 1,
+        concepts: Array.isArray(cp.concepts) ? cp.concepts : []
+      }))
+    };
+
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    if (!data || data.ok === false || typeof data.scorePct !== "number") {
+      throw new Error(data?.error || "Invalid AI evaluation response");
+    }
+
+    const scorePct = Math.max(0, Math.min(100, Math.round(Number(data.scorePct))));
+    const passed = typeof data.passed === "boolean" ? data.passed : scorePct >= 80;
+    const checkpointResults = Array.isArray(data.checkpointResults)
+      ? data.checkpointResults.map((cp, i) => ({
+          label: String(cp.label || `Bagian ${i + 1}`),
+          hint: String(cp.hint || ""),
+          pct: Math.max(0, Math.min(100, Math.round(Number(cp.pct) || 0))),
+          hit: Boolean(cp.hit)
+        }))
+      : [];
+
+    return {
+      scorePct,
+      passed,
+      checkpointResults,
+      feedback: String(
+        data.feedback ||
+          (passed
+            ? "Bagus sekali! Makna utama cerita sudah tertangkap dengan jelas dan lengkap."
+            : "Beberapa gagasan penting belum terlihat jelas. Periksa poin evaluasi di bawah lalu perbaiki terjemahanmu.")
+      )
+    };
+  }
+
+  let isEvaluating = false;
+
+  window.evaluateStoryTranslation = async function () {
+    if (isEvaluating) return;
     const current = getCurrentStoryItem();
     if (!current) return;
 
@@ -468,7 +530,29 @@
 
     window.hideInlineNotice();
     const { story, id } = current;
-    const evalRes = computeEvaluation(story, rawInput);
+
+    isEvaluating = true;
+    const submitBtn = document.activeElement?.closest("button");
+    const prevBtnHtml = submitBtn ? submitBtn.innerHTML : null;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Menilai...`;
+    }
+
+    let evalRes;
+    try {
+      evalRes = await evaluateWithAi(story, rawInput);
+    } catch (err) {
+      console.warn("AI evaluation failed, falling back to local check:", err);
+      evalRes = computeFallbackEvaluation(story, rawInput);
+    } finally {
+      isEvaluating = false;
+      if (submitBtn && prevBtnHtml !== null) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = prevBtnHtml;
+      }
+    }
+
     const prevBest = Number(state.scoresByStoryId[id] || 0);
     const deltaPoints = evalRes.scorePct > prevBest ? evalRes.scorePct - prevBest : 0;
 
