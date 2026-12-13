@@ -609,7 +609,6 @@
     const englishText = getStoryEnglish(story);
     const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
     const { token, username, accountName, visitorId, sessionId } = getAuthAndSessionIdentity();
-
     const payload = {
       action: "evaluateStoryTranslation",
       runId,
@@ -662,6 +661,8 @@
       scorePct,
       passed,
       checkpointResults,
+      recorded: data.recorded !== false,
+      recordError: String(data.error || ""),
       feedback: String(
         data.feedback ||
           (passed
@@ -685,19 +686,18 @@
     window.hideInlineNotice();
     const { story, idx, id } = current;
     const runId = `story_${id}_${Date.now()}`;
-
     isEvaluating = true;
+
     const submitBtns = document.querySelectorAll('#st-check-btn, button[onclick*="evaluateStoryTranslation"]');
     const prevBtnHtmlMap = new Map();
     submitBtns.forEach((btn) => {
       prevBtnHtmlMap.set(btn, btn.innerHTML);
       btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Menilai...`;
+      btn.innerHTML = `Menilai...`;
     });
 
     let evalRes;
     let syncedViaAiEndpoint = false;
-
     try {
       evalRes = await evaluateWithAi(story, rawInput, idx, runId);
       syncedViaAiEndpoint = true;
@@ -716,11 +716,9 @@
 
     const prevBest = Number(state.scoresByStoryId[id] || 0);
     const deltaPoints = evalRes.scorePct > prevBest ? evalRes.scorePct - prevBest : 0;
-
     if (evalRes.scorePct > prevBest) {
       state.scoresByStoryId[id] = evalRes.scorePct;
     }
-
     if (evalRes.passed) {
       state.completedIds.add(id);
       state.streak += 1;
@@ -735,21 +733,25 @@
     renderCurrentStory();
     renderInlineResult(evalRes, deltaPoints);
 
-    const syncMeta = {
-      scorePct: evalRes.scorePct,
-      deltaPoints,
-      passed: evalRes.passed
-    };
+    const syncMeta = { scorePct: evalRes.scorePct, deltaPoints, passed: evalRes.passed };
+    const identity = getAuthAndSessionIdentity();
+    const isAuthenticated = Boolean(
+      identity.token ||
+        (identity.username && identity.username.toLowerCase() !== "guest") ||
+        (identity.accountName && identity.accountName.toLowerCase() !== "guest")
+    );
 
-    if (syncedViaAiEndpoint) {
+    if (syncedViaAiEndpoint && evalRes.recorded) {
       pendingSyncPayload = null;
       updatePointsAndSyncUI({
         ...syncMeta,
         statusText: "Tersimpan otomatis ke Google Sheet",
         showRetry: false
       });
-    } else {
-      const identity = getAuthAndSessionIdentity();
+    } else if (isAuthenticated) {
+      if (syncedViaAiEndpoint && !evalRes.recorded) {
+        console.warn("AI evaluation succeeded, but sheet recording failed:", evalRes.recordError);
+      }
       syncScoreToGoogleSheet(
         {
           action: "record_game_score",
@@ -762,6 +764,18 @@
         },
         syncMeta
       );
+    } else {
+      pendingSyncPayload = null;
+      if (syncedViaAiEndpoint && !evalRes.recorded) {
+        console.warn("AI evaluation succeeded, but sheet recording failed for guest:", evalRes.recordError);
+      }
+      updatePointsAndSyncUI({
+        ...syncMeta,
+        statusText: syncedViaAiEndpoint
+          ? "Gagal menyimpan ke Google Sheet (Mode Tamu)"
+          : "Mode Tamu: Login untuk menyimpan skor ke Google Sheet",
+        showRetry: false
+      });
     }
 
     openEvalModal(evalRes, deltaPoints);
