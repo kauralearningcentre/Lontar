@@ -6177,3 +6177,5 @@
     ]
   }
 ];
+    window.storyTranslateData = storyTranslateData;
+})();
