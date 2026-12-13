@@ -123,24 +123,65 @@
     <!-- FULL SETUP HUD (Visible on Start / Pause / Game Over) -->
     <div id="wb-full-hud" class="shrink-0 space-y-2">
       <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-amber-400 truncate">Space Translate Arcade</span>
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- Back to Main Menu Button -->
+          <a href="index.html" title="Kembali ke Beranda"
+            class="btn-pill shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center justify-center">
+            <i class="fa-solid fa-arrow-left text-xs sm:text-sm"></i>
+          </a>
+
+          <!-- Quick Switch Other Menus Dropdown -->
+          <div class="relative shrink-0">
+            <button type="button" onclick="toggleWbNavMenu(event)" title="Pindah Menu Lainnya"
+              class="btn-pill h-9 sm:h-10 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-grip text-sky-400"></i>
+              <span class="hidden sm:inline">Menu</span>
+            </button>
+
+            <div id="wb-nav-dropdown" class="hidden absolute left-0 mt-1.5 w-48 rounded-2xl bg-slate-900/98 border border-slate-700 shadow-2xl py-1.5 z-40 text-xs font-bold">
+              <a href="index.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+                <i class="fa-solid fa-house w-4 text-emerald-400"></i> Beranda Utama
+              </a>
+              <div class="my-1 border-t border-slate-800"></div>
+              <span class="block px-3.5 py-1 text-[10px] uppercase tracking-wider text-slate-500">Mini-Game Lainnya</span>
+              <a href="word-jumble.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+                <i class="fa-solid fa-shuffle w-4 text-amber-400"></i> Word Jumble
+              </a>
+              <a href="speed-word.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+                <i class="fa-solid fa-bolt w-4 text-sky-400"></i> Speed Word
+              </a>
+              <a href="story-translate.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+                <i class="fa-solid fa-book-open w-4 text-purple-400"></i> Story Translate
+              </a>
+              <div class="my-1 border-t border-slate-800"></div>
+              <a href="word-bank.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+                <i class="fa-solid fa-layer-group w-4 text-teal-400"></i> Word Bank
+              </a>
+              <a href="leaderboard.html" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-200 hover:bg-slate-800">
+                <i class="fa-solid fa-trophy w-4 text-amber-400"></i> Leaderboard
+              </a>
+            </div>
           </div>
-          <h1 class="font-extrabold text-base sm:text-xl text-white tracking-tight leading-tight">Word Blaster</h1>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-amber-400 truncate">Space Translate Arcade</span>
+            </div>
+            <h1 class="font-extrabold text-sm sm:text-xl text-white tracking-tight leading-tight truncate">Word Blaster</h1>
+          </div>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 text-xs font-bold shrink-0">
-          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[44px]">
+        <div class="flex items-center gap-1 sm:gap-2 text-xs font-bold shrink-0">
+          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[40px] sm:min-w-[44px]">
             <span class="text-[8px] sm:text-[9px] uppercase text-slate-400 block leading-none">Wave</span>
             <span id="wb-wave" class="text-sky-400 text-xs sm:text-sm font-extrabold">1</span>
           </div>
-          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[48px]">
+          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[44px] sm:min-w-[48px]">
             <span class="text-[8px] sm:text-[9px] uppercase text-slate-400 block leading-none">Skor</span>
             <span id="wb-score" class="text-emerald-400 text-xs sm:text-sm font-extrabold">0</span>
           </div>
-          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[48px]">
+          <div class="bg-slate-900/90 border border-slate-700/80 px-2 sm:px-2.5 py-1 rounded-xl text-center min-w-[44px] sm:min-w-[48px]">
             <span class="text-[8px] sm:text-[9px] uppercase text-slate-400 block leading-none">Rekor</span>
             <span id="wb-best" class="text-white text-xs sm:text-sm font-extrabold">0</span>
           </div>
@@ -251,9 +292,14 @@
           <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800"><i class="fa-solid fa-expand text-emerald-400 mr-1"></i> Auto Fullscreen di HP</span>
           <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800"><i class="fa-solid fa-bolt text-sky-400 mr-1"></i> EMP Hancurkan Target Terdekat</span>
         </div>
-        <button onclick="startWordBlasterGame()" class="btn-pill px-7 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/25">
-          <i class="fa-solid fa-play mr-1.5"></i> Mulai Misi
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button onclick="startWordBlasterGame()" class="btn-pill px-7 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/25">
+            <i class="fa-solid fa-play mr-1.5"></i> Mulai Misi
+          </button>
+          <a href="index.html" class="btn-pill px-5 py-3 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-house mr-1.5"></i> Menu Utama
+          </a>
+        </div>
       </div>
 
       <!-- Pause Overlay -->
@@ -269,13 +315,16 @@
           <span class="text-slate-600">•</span>
           <span>Akurasi: <b id="wb-pause-acc" class="text-amber-400">100%</b></span>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           <button onclick="toggleWordBlasterPause()" class="btn-pill px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-play mr-1"></i> Lanjut
           </button>
           <button onclick="resetWordBlasterSession()" class="btn-pill px-5 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
             Ulang
           </button>
+          <a href="index.html" class="btn-pill px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-house mr-1"></i> Menu Utama
+          </a>
         </div>
       </div>
 
@@ -308,9 +357,17 @@
           <div id="wb-gameover-answer-list" class="space-y-1 max-h-24 overflow-y-auto text-xs"></div>
         </div>
 
-        <button onclick="startWordBlasterGame()" class="btn-pill px-7 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg">
-          <i class="fa-solid fa-rotate-right mr-1"></i> Main Lagi
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button onclick="startWordBlasterGame()" class="btn-pill px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Main Lagi
+          </button>
+          <a href="leaderboard.html" class="btn-pill px-4 py-2.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 font-bold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-trophy mr-1"></i> Leaderboard
+          </a>
+          <a href="index.html" class="btn-pill px-4 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-house mr-1"></i> Menu Utama
+          </a>
+        </div>
       </div>
     </div>
 
@@ -349,7 +406,23 @@
 
   </div>
 
-  <!-- Auth & Config Scripts (sesuaikan jika dibutuhkan untuk sesi login Kaura) -->
+  <!-- Quick Menu Dropdown Handler -->
+  <script>
+    function toggleWbNavMenu(event) {
+      if (event) event.stopPropagation();
+      const dropdown = document.getElementById('wb-nav-dropdown');
+      if (dropdown) dropdown.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function (event) {
+      const dropdown = document.getElementById('wb-nav-dropdown');
+      if (dropdown && !dropdown.classList.contains('hidden') && !dropdown.contains(event.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+  </script>
+
+  <!-- Auth & Config Scripts -->
   <script src="js/auth.js"></script>
   <!-- Data & Game Logic Scripts -->
   <script src="js/word-blaster-data.js"></script>
