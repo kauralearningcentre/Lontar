@@ -1,5 +1,6 @@
 (function () {
     const BEST_KEY = 'kaura_sw_best';
+    const MAX_SURVIVAL_LIVES = 3;
     const vocab = Array.isArray(window.speedWordData) ? window.speedWordData : [];
 
     let swPool = [];
@@ -9,9 +10,13 @@
     let swScore = 0;
     let swSolved = 0;
     let swBestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+
     let swMode = 'timed60';
+    let swTrack = 'all';
     let swTimeLimit = 60;
     let swTimeRemaining = 60;
+    let swLives = MAX_SURVIVAL_LIVES;
+
     let swTimerInterval = null;
     let swLocked = false;
     let swRevealedIndices = [];
@@ -39,10 +44,14 @@
     function speakText(text, rate = 0.95) {
         if (!('speechSynthesis' in window) || !text) return;
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = rate;
-        window.speechSynthesis.speak(utterance);
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = rate;
+        window.speechSynthesis.speak(u);
+    }
+
+    function speakModalWord() {
+        if (currentSwItem) speakText(currentSwItem.word, 0.9);
     }
 
     function playSound(isCorrect) {
@@ -61,14 +70,136 @@
             } else {
                 sfxSynth.triggerAttackRelease('C3', '8n', now);
             }
-        } catch (error) {
-            // Ignore audio context errors when autoplay/audio is restricted
+        } catch (e) {}
+    }
+
+    function renderSurvivalLives(animateLost = false) {
+        const container = byId('sw-life-bar-container');
+        const heartsEl = byId('sw-life-hearts');
+
+        if (swMode !== 'survival') {
+            container.classList.add('hidden');
+            container.classList.remove('flex');
+            return;
+        }
+
+        container.classList.remove('hidden');
+        container.classList.add('flex');
+
+        let html = '';
+        for (let i = 1; i <= MAX_SURVIVAL_LIVES; i++) {
+            if (i <= swLives) {
+                const pulseCls = (swLives === 1 && i === 1) ? 'animate-pulse' : '';
+                html += `<i class="fa-solid fa-heart text-rose-500 ${pulseCls}"></i>`;
+            } else {
+                const breakCls = (animateLost && i === swLives + 1) ? 'animate-heart-break' : '';
+                html += `<i class="fa-regular fa-heart text-stone-300 ${breakCls}"></i>`;
+            }
+        }
+        heartsEl.innerHTML = html;
+    }
+
+    function handleSurvivalPenalty(reasonTitle, userWrongGuess = '') {
+        swLocked = true;
+        stopSpeedWordTimer();
+        playSound(false);
+
+        swLives = Math.max(0, swLives - 1);
+        swStreak = 0;
+        byId('sw-streak').textContent = '0';
+        renderSurvivalLives(true);
+
+        if (swLives <= 0) {
+            const lastWordHtml = `
+                <span class="text-xs text-stone-500 block mb-1">${reasonTitle}</span>
+                Kata terakhir: <b class="text-resort-emerald font-mono text-base">${currentSwItem.word}</b> (${currentSwItem.shortMeaning})
+                <span class="block text-xs text-stone-500 mt-1">${currentSwItem.definition}</span>
+            `;
+            showSpeedWordSummary('Semua Nyawa Habis!', 'Game Over • Survival', lastWordHtml);
+            return;
+        }
+
+        const modal = byId('sw-life-modal');
+        byId('sw-modal-reason').textContent = `${reasonTitle} • Sisa ${swLives} Nyawa`;
+
+        let modalHeartsHtml = '';
+        for (let i = 1; i <= MAX_SURVIVAL_LIVES; i++) {
+            if (i <= swLives) {
+                modalHeartsHtml += `<i class="fa-solid fa-heart text-rose-500 text-lg"></i>`;
+            } else {
+                modalHeartsHtml += `<i class="fa-regular fa-heart text-stone-300 text-lg"></i>`;
+            }
+        }
+        byId('sw-modal-hearts').innerHTML = modalHeartsHtml;
+
+        const guessBox = byId('sw-modal-user-guess-box');
+        if (userWrongGuess) {
+            byId('sw-modal-user-guess').textContent = userWrongGuess;
+            guessBox.classList.remove('hidden');
+        } else {
+            guessBox.classList.add('hidden');
+        }
+
+        byId('sw-modal-word').textContent = currentSwItem.word;
+        byId('sw-modal-meaning').textContent = currentSwItem.shortMeaning;
+        byId('sw-modal-definition').textContent = currentSwItem.definition;
+
+        modal.classList.remove('hidden');
+        speakText(currentSwItem.word, 0.9);
+        setTimeout(() => byId('sw-modal-continue-btn')?.focus(), 80);
+    }
+
+    function closeLifeLostModal() {
+        byId('sw-life-modal').classList.add('hidden');
+        startSpeedWordRound(false);
+    }
+
+    function selectModeCard(mode) {
+        swMode = mode;
+        document.querySelectorAll('.mode-card').forEach(el => {
+            el.classList.remove('border-resort-emerald', 'bg-emerald-50/60');
+            el.classList.add('border-stone-200', 'bg-white');
+        });
+        const activeCard = byId(`mode-card-${mode}`);
+        if (activeCard) {
+            activeCard.classList.remove('border-stone-200', 'bg-white');
+            activeCard.classList.add('border-resort-emerald', 'bg-emerald-50/60');
+        }
+
+        if (mode === 'timed60') selectTimePill(60);
+        else if (mode === 'perword') selectTimePill(20);
+        else if (mode === 'survival') selectTimePill(15);
+    }
+
+    function selectTrackPill(track) {
+        swTrack = track;
+        document.querySelectorAll('.track-pill').forEach(el => {
+            el.classList.remove('border-resort-emerald', 'bg-emerald-50', 'text-resort-emerald');
+            el.classList.add('border-stone-200', 'bg-white', 'text-stone-600');
+        });
+        const activePill = byId(`track-pill-${track}`);
+        if (activePill) {
+            activePill.classList.remove('border-stone-200', 'bg-white', 'text-stone-600');
+            activePill.classList.add('border-resort-emerald', 'bg-emerald-50', 'text-resort-emerald');
+        }
+    }
+
+    function selectTimePill(seconds) {
+        swTimeLimit = seconds;
+        swTimeRemaining = seconds;
+        document.querySelectorAll('.time-pill').forEach(el => {
+            el.classList.remove('border-resort-emerald', 'bg-emerald-50', 'text-resort-emerald');
+            el.classList.add('border-stone-200', 'bg-white', 'text-stone-600');
+        });
+        const activePill = byId(`time-pill-${seconds}`);
+        if (activePill) {
+            activePill.classList.remove('border-stone-200', 'bg-white', 'text-stone-600');
+            activePill.classList.add('border-resort-emerald', 'bg-emerald-50', 'text-resort-emerald');
         }
     }
 
     function buildSpeedWordPool() {
-        const trackFilter = byId('speedword-track-select')?.value || 'all';
-        return shuffleArray(vocab.filter(item => trackFilter === 'all' || item.track === trackFilter));
+        return shuffleArray(vocab.filter(item => swTrack === 'all' || item.track === swTrack));
     }
 
     function stopSpeedWordTimer() {
@@ -78,31 +209,10 @@
         }
     }
 
-    function changeSpeedWordMode(mode) {
-        swMode = mode;
-        const timeSelect = byId('speedword-time-select');
-        if (mode === 'timed60' && timeSelect) {
-            swTimeLimit = 60;
-            timeSelect.value = '60';
-        } else if (mode === 'perword' && timeSelect && parseInt(timeSelect.value, 10) === 60) {
-            swTimeLimit = 20;
-            timeSelect.value = '20';
-        }
-        resetSpeedWordSession();
-    }
-
-    function changeSpeedWordTimeLimit(seconds) {
-        swTimeLimit = seconds;
-        swTimeRemaining = seconds;
-        updateSpeedWordModeBadge();
-        byId('sw-timer-text').textContent = `${seconds.toFixed(1)}s`;
-        if (currentSwItem && !swLocked) startSpeedWordTimer(true);
-    }
-
     function updateSpeedWordModeBadge() {
         const timeBadge = byId('sw-time-badge');
         if (swMode === 'survival') timeBadge.textContent = `Survival • ${swTimeLimit}s/kata`;
-        else if (swMode === 'timed60') timeBadge.textContent = `Timed • ${swTimeLimit}s`;
+        else if (swMode === 'timed60') timeBadge.textContent = `Timed Rush • ${swTimeLimit}s`;
         else timeBadge.textContent = `Per Kata • ${swTimeLimit}s`;
     }
 
@@ -114,6 +224,7 @@
         swMaxStreak = 0;
         swScore = 0;
         swSolved = 0;
+        swLives = MAX_SURVIVAL_LIVES;
         currentRunId = '';
         swLocked = false;
         scoreSubmitted = false;
@@ -126,14 +237,12 @@
         byId('sw-score-submit-status').textContent = '';
         updateSpeedWordModeBadge();
 
-        byId('sw-timer-text').textContent = `${swTimeLimit.toFixed(1)}s`;
-        byId('sw-timer-bar').style.width = '100%';
-        byId('sw-timer-bar').className = 'h-full bg-resort-emerald rounded-full transition-all duration-100';
-
         byId('sw-start-overlay').classList.remove('hidden');
         byId('sw-summary-overlay').classList.add('hidden');
         byId('sw-play-area').classList.add('hidden');
         byId('sw-feedback').classList.add('hidden');
+        byId('sw-mobile-menu-btn').classList.add('hidden');
+        byId('sw-life-modal').classList.add('hidden');
 
         if (!vocab.length) {
             byId('sw-definition').textContent = 'Belum ada kosakata game. Periksa js/speed-word-data.js.';
@@ -153,17 +262,24 @@
         const boxesEl = byId('sw-letter-boxes');
         byId('sw-word-len-badge').textContent = `${chars.length} Huruf`;
 
-        const sizeCls = chars.length >= 10
-            ? 'w-6 h-8 sm:w-8 sm:h-9 text-xs sm:text-sm rounded-lg'
-            : 'w-7 h-9 sm:w-9 sm:h-11 text-sm sm:text-base rounded-xl';
+        let sizeCls = 'w-8 h-10 sm:w-10 sm:h-12 text-sm sm:text-base rounded-xl';
+        if (chars.length >= 11) {
+            sizeCls = 'w-5 h-7 sm:w-8 sm:h-10 text-[11px] sm:text-sm rounded-md sm:rounded-lg';
+        } else if (chars.length >= 8) {
+            sizeCls = 'w-6 h-8 sm:w-9 sm:h-11 text-xs sm:text-base rounded-lg sm:rounded-xl';
+        }
 
         boxesEl.innerHTML = chars.map((ch, idx) => {
             const isRevealed = swRevealedIndices.includes(idx);
             const typedChar = typedRaw[idx] || '';
             const displayChar = typedChar || (isRevealed ? ch : '');
 
-            if (typedChar) return `<span class="${sizeCls} bg-resort-emerald text-white font-mono font-extrabold flex items-center justify-center border border-emerald-900">${displayChar}</span>`;
-            if (isRevealed) return `<span class="${sizeCls} bg-amber-100 text-amber-950 font-mono font-extrabold flex items-center justify-center border border-amber-300">${displayChar}</span>`;
+            if (typedChar) {
+                return `<span class="${sizeCls} bg-resort-emerald text-white font-mono font-extrabold flex items-center justify-center border border-emerald-900 shadow-xs">${displayChar}</span>`;
+            }
+            if (isRevealed) {
+                return `<span class="${sizeCls} bg-amber-100 text-amber-950 font-mono font-extrabold flex items-center justify-center border border-amber-300">${displayChar}</span>`;
+            }
             return `<span class="${sizeCls} bg-white text-stone-300 font-mono font-bold flex items-center justify-center border-2 border-stone-300">•</span>`;
         }).join('');
     }
@@ -181,6 +297,7 @@
             swMaxStreak = 0;
             swScore = 0;
             swSolved = 0;
+            swLives = MAX_SURVIVAL_LIVES;
             currentRunId = createRunId();
             scoreSubmitted = false;
             scoreSubmitting = false;
@@ -189,7 +306,9 @@
             byId('sw-streak').textContent = '0';
             byId('sw-score').textContent = '0';
             byId('sw-score-submit-status').textContent = '';
+            updateSpeedWordModeBadge();
         }
+        renderSurvivalLives(false);
         if (swPool.length === 0) swPool = buildSpeedWordPool();
         if (!swPool.length) {
             byId('sw-start-overlay').classList.add('hidden');
@@ -202,7 +321,7 @@
         const diff = getSpeedWordDifficultyLevel();
         const lvlBadge = byId('sw-level-badge');
         lvlBadge.textContent = diff.label;
-        lvlBadge.className = `text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full border ${diff.badgeClass}`;
+        lvlBadge.className = `text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${diff.badgeClass}`;
 
         let pickIdx = swPool.findIndex(item => item.word.length >= diff.minLen && item.word.length <= diff.maxLen);
         if (pickIdx === -1) pickIdx = 0;
@@ -214,6 +333,7 @@
         byId('sw-summary-overlay').classList.add('hidden');
         byId('sw-play-area').classList.remove('hidden');
         byId('sw-feedback').classList.add('hidden');
+        byId('sw-mobile-menu-btn').classList.remove('hidden');
 
         byId('sw-cat-badge').textContent = currentSwItem.category;
         byId('sw-first-letter').textContent = currentSwItem.word[0];
@@ -225,7 +345,7 @@
 
         if (isNewSession || swMode !== 'timed60') swTimeRemaining = swTimeLimit;
         startSpeedWordTimer(false);
-        setTimeout(() => inputEl.focus(), 50);
+        setTimeout(() => inputEl.focus(), 80);
     }
 
     function startSpeedWordTimer(keepCurrentRemaining = false) {
@@ -311,7 +431,7 @@
         }
     }
 
-    function showSpeedWordSummary(badgeText, titleText, lastWordInfo) {
+    function showSpeedWordSummary(badgeText, titleText, lastWordHtml) {
         stopSpeedWordTimer();
         if (swScore > swBestScore) {
             swBestScore = swScore;
@@ -320,19 +440,26 @@
         byId('sw-best-score').textContent = String(swBestScore);
         byId('sw-summary-badge').textContent = badgeText;
         byId('sw-summary-title').textContent = titleText;
-        byId('sw-summary-lastword').textContent = lastWordInfo;
+        byId('sw-summary-lastword').innerHTML = lastWordHtml;
         byId('sw-sum-score').textContent = String(swScore);
         byId('sw-sum-streak').textContent = String(swMaxStreak);
         byId('sw-sum-best').textContent = String(swBestScore);
 
         byId('sw-start-overlay').classList.add('hidden');
         byId('sw-play-area').classList.add('hidden');
+        byId('sw-mobile-menu-btn').classList.add('hidden');
         byId('sw-summary-overlay').classList.remove('hidden');
         saveScoreIfApplicable();
     }
 
     function handleSpeedWordTimeout() {
         if (!currentSwItem || swLocked) return;
+
+        if (swMode === 'survival') {
+            handleSurvivalPenalty('Waktu Habis!');
+            return;
+        }
+
         swLocked = true;
         stopSpeedWordTimer();
         playSound(false);
@@ -341,11 +468,7 @@
         const meaning = currentSwItem.shortMeaning;
 
         if (swMode === 'timed60') {
-            showSpeedWordSummary('Waktu Habis!', 'Ronde 60 Detik Selesai', `Kata terakhir: ${targetWord} (${meaning})`);
-            return;
-        }
-        if (swMode === 'survival') {
-            showSpeedWordSummary('Survival Berakhir!', 'Waktu Habis di Mode Survival', `Kata yang terlewat: ${targetWord} (${meaning})`);
+            showSpeedWordSummary('Waktu Habis!', 'Ronde Timed Rush Selesai', `Kata terakhir: <b>${targetWord}</b> (${meaning})`);
             return;
         }
 
@@ -394,15 +517,15 @@
                 startSpeedWordRound(false);
             }, 750);
         } else {
-            playSound(false);
             inputEl.classList.add('animate-shake', 'border-rose-400');
             setTimeout(() => inputEl.classList.remove('animate-shake', 'border-rose-400'), 380);
 
             if (swMode === 'survival') {
-                swLocked = true;
-                showSpeedWordSummary('Jawaban Salah!', 'Mode Survival Berakhir', `Jawaban yang benar: ${currentSwItem.word} (${currentSwItem.shortMeaning})`);
+                handleSurvivalPenalty('Jawaban Kurang Tepat!', guess);
                 return;
             }
+
+            playSound(false);
             swStreak = 0;
             byId('sw-streak').textContent = '0';
             fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200';
@@ -426,10 +549,9 @@
     }
 
     function skipSpeedWordRound() {
-        if (!currentSwItem) return;
+        if (!currentSwItem || swLocked) return;
         if (swMode === 'survival') {
-            swLocked = true;
-            showSpeedWordSummary('Kata Dilewati!', 'Mode Survival Berakhir', `Kata yang dilewati: ${currentSwItem.word} (${currentSwItem.shortMeaning})`);
+            handleSurvivalPenalty('Kata Dilewati!');
             return;
         }
         swStreak = 0;
@@ -437,23 +559,23 @@
         startSpeedWordRound(false);
     }
 
-    function speakSpeedWord() {
-        if (currentSwItem) speakText(currentSwItem.word, 0.95);
-    }
-
+    window.selectModeCard = selectModeCard;
+    window.selectTrackPill = selectTrackPill;
+    window.selectTimePill = selectTimePill;
     window.resetSpeedWordSession = resetSpeedWordSession;
-    window.changeSpeedWordMode = changeSpeedWordMode;
-    window.changeSpeedWordTimeLimit = changeSpeedWordTimeLimit;
     window.startSpeedWordRound = startSpeedWordRound;
     window.handleSpeedWordTyping = handleSpeedWordTyping;
     window.submitSpeedWordAnswer = submitSpeedWordAnswer;
     window.revealSpeedWordExtraHint = revealSpeedWordExtraHint;
     window.skipSpeedWordRound = skipSpeedWordRound;
-    window.speakSpeedWord = speakSpeedWord;
+    window.speakModalWord = speakModalWord;
+    window.closeLifeLostModal = closeLifeLostModal;
     window.retrySpeedWordScoreSave = saveScoreIfApplicable;
 
     window.addEventListener('DOMContentLoaded', () => {
-        byId('sw-best-score').textContent = String(swBestScore);
+        selectModeCard('timed60');
+        selectTrackPill('all');
+        selectTimePill(60);
         resetSpeedWordSession();
     });
 })();
