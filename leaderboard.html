@@ -1,410 +1,104 @@
-(function () {
-    const byId = (id) => document.getElementById(id);
-    const API_URL = (window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl) || '';
-    const MAX_WEEKS_BACK = 52;
-    const weekInput = byId('leaderboard-week');
-    const previousButton = byId('week-previous');
-    const currentButton = byId('week-current');
-    const nextButton = byId('week-next');
-    const statusBox = byId('leaderboard-status');
-    const podiumSection = byId('podium-section');
-    const podiumGrid = byId('leaderboard-podium');
-    const previousWinnersSection = byId('previous-winners-section');
-    const previousWinnersWeek = byId('previous-winners-week');
-    const previousWinnersStatus = byId('previous-winners-status');
-    const previousWinnersPodiumSection = byId('previous-winners-podium-section');
-    const previousWinnersPodium = byId('previous-winners-podium');
-    const rowsBody = byId('leaderboard-rows');
-    const refreshButton = byId('leaderboard-refresh');
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard Mingguan — Kaura Learning Centre</title>
+    <script src="js/auth.js"></script>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
+    <div id="app-layout"></div>
 
-    const MEDALS = {
-        1: { label: 'Juara 1', badge: 'bg-amber-100 text-amber-900 border-amber-300', icon: 'fa-trophy text-amber-500', card: 'border-amber-300 bg-amber-50/40 sm:-translate-y-2' },
-        2: { label: 'Juara 2', badge: 'bg-stone-100 text-stone-700 border-stone-300', icon: 'fa-medal text-stone-400', card: 'border-stone-300 bg-white' },
-        3: { label: 'Juara 3', badge: 'bg-orange-100 text-orange-900 border-orange-300', icon: 'fa-award text-orange-500', card: 'border-orange-200 bg-white' }
-    };
-
-    let weekOffset = 0;
-    let currentWeekStart = '';
-    let isLoading = false;
-
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
-    function setStatus(message, type) {
-        if (!statusBox) return;
-        if (!message) {
-            statusBox.className = 'hidden rounded-2xl border px-4 py-3 text-sm font-semibold';
-            statusBox.textContent = '';
-            return;
-        }
-        const styles = {
-            info: 'border-emerald-200 bg-emerald-50 text-resort-emerald',
-            warning: 'border-amber-200 bg-amber-50 text-amber-900',
-            error: 'border-rose-200 bg-rose-50 text-rose-700'
-        };
-        statusBox.className = `rounded-2xl border px-4 py-3 text-sm font-semibold ${styles[type] || styles.info}`;
-        statusBox.textContent = message;
-    }
-
-    function setPreviousWinnersStatus(message, type) {
-        if (!previousWinnersStatus) return;
-        if (!message) {
-            previousWinnersStatus.className = 'hidden rounded-2xl border px-4 py-3 text-sm font-semibold mb-4';
-            previousWinnersStatus.textContent = '';
-            return;
-        }
-        const styles = {
-            info: 'border-emerald-200 bg-emerald-50 text-resort-emerald',
-            warning: 'border-amber-200 bg-amber-50 text-amber-900',
-            error: 'border-rose-200 bg-rose-50 text-rose-700'
-        };
-        previousWinnersStatus.className = `rounded-2xl border px-4 py-3 text-sm font-semibold mb-4 ${styles[type] || styles.info}`;
-        previousWinnersStatus.textContent = message;
-    }
-
-    function formatStudyTime(minutes) {
-        const mins = Math.max(0, Math.round(Number(minutes) || 0));
-        if (mins < 60) return `${mins} mnt`;
-        const hours = Math.floor(mins / 60);
-        const rem = mins % 60;
-        return rem ? `${hours}j ${rem}m` : `${hours} jam`;
-    }
-
-    function computeCombinedPoints(entry) {
-        if (entry && entry.points !== undefined && entry.points !== null && entry.points !== '') {
-            const serverPoints = Number(entry.points);
-            if (!Number.isNaN(serverPoints)) return Math.round(serverPoints * 10) / 10;
-        }
-        const mins = Math.max(0, Number(entry.study_minutes ?? entry.minutes) || 0);
-        const achievements = Math.max(0, Number(entry.achievements_count ?? entry.achievements) || 0);
-        const wordJumbleScore = Math.max(0, Number(entry.word_jumble_score ?? entry.jumble_score) || 0);
-        const speedWordScore = Math.max(0, Number(entry.speed_word_score ?? entry.sw_score) || 0);
-        const raw = (mins / 60) * 10 + achievements + (wordJumbleScore / 100) + (speedWordScore / 100);
-        return Math.round(raw * 10) / 10;
-    }
-
-    function formatPoints(points) {
-        return Number.isInteger(points) ? String(points) : points.toFixed(1).replace('.', ',');
-    }
-
-    function parseIsoDateUtc(value) {
-        if (!value || typeof value !== 'string') return null;
-        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-        if (!match) return null;
-        const year = Number(match[1]);
-        const month = Number(match[2]) - 1;
-        const day = Number(match[3]);
-        const date = new Date(Date.UTC(year, month, day));
-        if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) {
-            return null;
-        }
-        return date;
-    }
-
-    function formatIsoDateUtc(date) {
-        const y = date.getUTCFullYear();
-        const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(date.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    }
-
-    function shiftIsoWeek(weekStartStr, deltaWeeks) {
-        const parsed = parseIsoDateUtc(weekStartStr);
-        if (!parsed) return '';
-        parsed.setUTCDate(parsed.getUTCDate() + deltaWeeks * 7);
-        return formatIsoDateUtc(parsed);
-    }
-
-    function formatWeekRange(weekStartStr, weekEndStr) {
-        const start = parseIsoDateUtc(weekStartStr);
-        if (!start) return weekStartStr || 'Periode tidak tersedia';
-        let end = parseIsoDateUtc(weekEndStr);
-        if (!end) {
-            end = new Date(start.getTime());
-            end.setUTCDate(end.getUTCDate() + 6);
-        }
-        const optsDay = { day: 'numeric', timeZone: 'UTC' };
-        const optsFull = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' };
-        const sameMonthYear = start.getUTCMonth() === end.getUTCMonth() && start.getUTCFullYear() === end.getUTCFullYear();
-        const startText = sameMonthYear
-            ? start.toLocaleDateString('id-ID', optsDay)
-            : start.toLocaleDateString('id-ID', optsFull);
-        const endText = end.toLocaleDateString('id-ID', optsFull);
-        return `${startText} – ${endText}`;
-    }
-
-    function syncWeekControls() {
-        const atCurrentWeek = weekOffset >= 0;
-        if (nextButton) nextButton.disabled = isLoading || atCurrentWeek;
-        if (previousButton) previousButton.disabled = isLoading || weekOffset <= -MAX_WEEKS_BACK;
-        if (currentButton) currentButton.disabled = isLoading;
-        if (refreshButton) refreshButton.disabled = isLoading;
-    }
-
-    function normalizeEntries(rawEntries) {
-        if (!Array.isArray(rawEntries)) return [];
-        return rawEntries
-            .map((entry, idx) => {
-                const name = String(entry.name || entry.student_name || entry.username || 'Peserta').trim() || 'Peserta';
-                const minutes = Math.max(0, Number(entry.study_minutes ?? entry.minutes) || 0);
-                const achievements = Math.max(0, Number(entry.achievements_count ?? entry.achievements) || 0);
-                const wordJumbleScore = Math.max(0, Number(entry.word_jumble_score ?? entry.jumble_score) || 0);
-                const speedWordScore = Math.max(0, Number(entry.speed_word_score ?? entry.sw_score) || 0);
-                const points = computeCombinedPoints(entry);
-                const isSelf = Boolean(entry.is_self || entry.isSelf || entry.current_user);
-                return { name, minutes, achievements, wordJumbleScore, speedWordScore, points, isSelf, _idx: idx };
-            })
-            .sort((a, b) => (b.points - a.points) || (b.minutes - a.minutes) || (b.wordJumbleScore - a.wordJumbleScore) || (b.speedWordScore - a.speedWordScore) || a._idx - b._idx)
-            .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
-    }
-
-    function renderPodiumCard(entry, targetGrid) {
-        const meta = MEDALS[entry.rank] || MEDALS[3];
-        const card = document.createElement('article');
-        card.className = `resort-card rounded-3xl border p-5 flex flex-col justify-between gap-4 transition-transform ${meta.card}`;
-        card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-full border ${meta.badge}">
-                        <i class="fa-solid ${meta.icon}" aria-hidden="true"></i> ${meta.label}
-                    </span>
-                    <h3 class="font-serif font-extrabold text-lg text-resort-charcoal mt-3">
-                        ${escapeHtml(entry.name)}
-                        ${entry.isSelf ? '<span class="ml-1.5 text-[11px] font-sans font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-resort-emerald">Anda</span>' : ''}
-                    </h3>
-                </div>
-                <span class="text-xs font-extrabold text-stone-400">#${entry.rank}</span>
+    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 space-y-6">
+        <section class="rounded-3xl bg-resort-emerald text-white p-6 sm:p-9 shadow-md overflow-hidden relative">
+            <div class="relative z-10 max-w-3xl">
+                <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1.5 rounded-full border border-white/15">
+                    <i class="fa-solid fa-ranking-star"></i> Belajar dan Bermain
+                </span>
+                <h1 class="font-serif font-bold text-2xl sm:text-4xl mt-4">Leaderboard Mingguan</h1>
+                <p class="text-emerald-50 text-sm sm:text-base mt-2">Apresiasi untuk siswa yang konsisten belajar dan meraih achievement di mini-game.</p>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-stone-50/90 rounded-2xl p-2.5 border border-stone-200/70">
+            <i class="fa-solid fa-trophy absolute -right-4 -bottom-8 text-8xl sm:text-9xl text-white/10" aria-hidden="true"></i>
+        </section>
+
+        <section class="resort-card rounded-3xl p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <p class="text-[10px] uppercase font-bold text-stone-400">Waktu</p>
-                    <p class="text-xs sm:text-sm font-extrabold text-resort-charcoal mt-0.5">${escapeHtml(formatStudyTime(entry.minutes))}</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Periode leaderboard</p>
+                    <p id="leaderboard-week" class="text-resort-charcoal font-extrabold text-lg mt-1" aria-live="polite">Memuat periode...</p>
                 </div>
-                <div>
-                    <p class="text-[10px] uppercase font-bold text-stone-400">Badge</p>
-                    <p class="text-xs sm:text-sm font-extrabold text-resort-charcoal mt-0.5">${entry.achievements}</p>
-                </div>
-                <div>
-                    <p class="text-[10px] uppercase font-bold text-stone-400">Jumble</p>
-                    <p class="text-xs sm:text-sm font-extrabold text-resort-charcoal mt-0.5">${entry.wordJumbleScore}</p>
-                </div>
-                <div>
-                    <p class="text-[10px] uppercase font-bold text-stone-400">Speed</p>
-                    <p class="text-xs sm:text-sm font-extrabold text-resort-charcoal mt-0.5">${entry.speedWordScore}</p>
+                <div class="flex items-center gap-2">
+                    <button id="week-previous" type="button" class="btn-pill w-11 h-11 rounded-xl border border-stone-300 bg-white text-resort-emerald hover:bg-emerald-50" aria-label="Minggu sebelumnya">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button id="week-current" type="button" class="btn-pill px-4 h-11 rounded-xl border border-stone-300 bg-white text-sm font-bold text-resort-emerald hover:bg-emerald-50">Minggu ini</button>
+                    <button id="week-next" type="button" class="btn-pill w-11 h-11 rounded-xl border border-stone-300 bg-white text-resort-emerald hover:bg-emerald-50 disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Minggu berikutnya">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
                 </div>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-stone-200/70">
-                <span class="text-xs font-bold uppercase tracking-wider text-stone-500">Total poin</span>
-                <span class="text-xl font-extrabold text-resort-emerald">${escapeHtml(formatPoints(entry.points))}</span>
+            <p class="text-xs text-stone-500 mt-4"><i class="fa-solid fa-circle-info mr-1 text-resort-emerald"></i>Poin gabungan: 1 jam belajar = 10 poin, 1 achievement = 1 poin, setiap 100 skor Word Jumble = 1 poin, setiap 100 skor Speed Word = 1 poin.</p>
+        </section>
+
+        <div id="leaderboard-status" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold" role="status" aria-live="polite"></div>
+
+        <section id="podium-section" class="hidden" aria-label="Tiga siswa terbaik minggu ini">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end" id="leaderboard-podium"></div>
+        </section>
+
+        <section id="previous-winners-section" class="hidden resort-card rounded-3xl p-5 sm:p-6" aria-labelledby="previous-winners-title">
+            <div class="mb-4">
+                <h2 id="previous-winners-title" class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">
+                    <i class="fa-solid fa-award text-resort-gold mr-1"></i> Pemenang Minggu Sebelumnya
+                </h2>
+                <p id="previous-winners-week" class="text-sm text-stone-500 mt-1"></p>
+                <p class="text-xs text-stone-500 mt-2">Mengapresiasi siswa atas pencapaian mereka di minggu sebelumnya.</p>
             </div>
-        `;
-        targetGrid.appendChild(card);
-    }
+            <div id="previous-winners-status" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold mb-4" role="status" aria-live="polite"></div>
+            <div id="previous-winners-podium-section" class="hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end" id="previous-winners-podium"></div>
+            </div>
+        </section>
 
-    function renderPodium(entries) {
-        if (!podiumSection || !podiumGrid) return;
-        podiumGrid.innerHTML = '';
-        const topThree = entries.slice(0, 3);
-        if (!topThree.length) {
-            podiumSection.classList.add('hidden');
-            return;
-        }
-        // Display order on desktop: 2nd, 1st, 3rd so rank 1 stands tallest in the center
-        const displayOrder = [topThree[1], topThree[0], topThree[2]].filter(Boolean);
-        displayOrder.forEach((entry) => renderPodiumCard(entry, podiumGrid));
-        podiumSection.classList.remove('hidden');
-    }
+        <section class="resort-card rounded-3xl overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-stone-200 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">Peserta lainnya</h2>
+                    <p class="text-xs sm:text-sm text-stone-500 mt-1">Peringkat peserta setelah tiga teratas pada periode terpilih.</p>
+                </div>
+                <button id="leaderboard-refresh" type="button" class="btn-pill w-10 h-10 rounded-xl border border-stone-300 text-resort-emerald hover:bg-emerald-50" aria-label="Muat ulang leaderboard">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[700px] text-left">
+                    <thead class="bg-stone-50 text-[11px] uppercase tracking-wider text-stone-500">
+                        <tr>
+                            <th scope="col" class="px-5 py-3 font-extrabold">Peringkat</th>
+                            <th scope="col" class="px-5 py-3 font-extrabold">Nama</th>
+                            <th scope="col" class="px-5 py-3 font-extrabold">Waktu belajar</th>
+                            <th scope="col" class="px-5 py-3 font-extrabold">Achievement</th>
+                            <th scope="col" class="px-5 py-3 font-extrabold">Skor Word Jumble</th>
+                            <th scope="col" class="px-5 py-3 font-extrabold">Skor Speed Word</th>
+                            <th scope="col" class="px-5 py-3 font-extrabold text-right">Poin</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-rows" class="divide-y divide-stone-100">
+                        <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-stone-500">Memuat data leaderboard...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 
-    function renderPreviousWinners(entries, weekStartStr, weekEndStr) {
-        if (!previousWinnersSection || !previousWinnersWeek || !previousWinnersPodiumSection || !previousWinnersPodium) return;
-        const prevStart = weekStartStr || shiftIsoWeek(currentWeekStart, weekOffset - 1);
-        const prevEnd = weekEndStr || shiftIsoWeek(prevStart, 1);
-        const prevEndInclusive = (() => {
-            const d = parseIsoDateUtc(prevEnd);
-            if (!d) return '';
-            d.setUTCDate(d.getUTCDate() - 1);
-            return formatIsoDateUtc(d);
-        })();
-        previousWinnersWeek.textContent = prevStart ? `Periode ${formatWeekRange(prevStart, prevEndInclusive)}` : 'Minggu sebelumnya';
-        previousWinnersPodium.innerHTML = '';
-        const topThree = entries.slice(0, 3);
-        if (!topThree.length) {
-            previousWinnersPodiumSection.classList.add('hidden');
-            setPreviousWinnersStatus('Belum ada pemenang tercatat untuk minggu sebelumnya.', 'info');
-            previousWinnersSection.classList.remove('hidden');
-            return;
-        }
-        setPreviousWinnersStatus('', 'info');
-        const displayOrder = [topThree[1], topThree[0], topThree[2]].filter(Boolean);
-        displayOrder.forEach((entry) => renderPodiumCard(entry, previousWinnersPodium));
-        previousWinnersPodiumSection.classList.remove('hidden');
-        previousWinnersSection.classList.remove('hidden');
-    }
-
-    function renderTable(entries) {
-        if (!rowsBody) return;
-        const others = entries.slice(3);
-        if (!others.length) {
-            const emptyMessage = entries.length
-                ? 'Semua peserta minggu ini berada di tiga besar podium.'
-                : 'Belum ada data peringkat untuk periode ini.';
-            rowsBody.innerHTML = `<tr><td colspan="7" class="px-5 py-10 text-center text-sm text-stone-500">${escapeHtml(emptyMessage)}</td></tr>`;
-            return;
-        }
-        rowsBody.innerHTML = others.map((entry) => `
-            <tr class="${entry.isSelf ? 'bg-emerald-50/70' : 'hover:bg-stone-50/80'} transition-colors">
-                <td class="px-5 py-3.5 font-extrabold text-sm text-stone-700">#${entry.rank}</td>
-                <td class="px-5 py-3.5 font-bold text-sm text-resort-charcoal">
-                    ${escapeHtml(entry.name)}
-                    ${entry.isSelf ? '<span class="ml-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-resort-emerald">Anda</span>' : ''}
-                </td>
-                <td class="px-5 py-3.5 text-sm text-stone-600 font-semibold">${escapeHtml(formatStudyTime(entry.minutes))}</td>
-                <td class="px-5 py-3.5 text-sm text-stone-600 font-semibold">${entry.achievements}</td>
-                <td class="px-5 py-3.5 text-sm text-stone-600 font-semibold">${entry.wordJumbleScore}</td>
-                <td class="px-5 py-3.5 text-sm text-stone-600 font-semibold">${entry.speedWordScore}</td>
-                <td class="px-5 py-3.5 text-right font-extrabold text-sm text-resort-emerald">${escapeHtml(formatPoints(entry.points))}</td>
-            </tr>
-        `).join('');
-    }
-
-    function getSessionToken() {
-        if (window.KAURA_AUTH && typeof window.KAURA_AUTH.getSession === 'function') {
-            const session = window.KAURA_AUTH.getSession();
-            return (session && session.token) || '';
-        }
-        return '';
-    }
-
-    async function fetchLeaderboardPayload(targetWeekOffset, token) {
-        const params = new URLSearchParams({ action: 'get_leaderboard', week_offset: String(targetWeekOffset) });
-        if (token) params.set('token', token);
-        const response = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET' });
-        if (!response.ok) throw new Error(`Gagal memuat leaderboard (HTTP ${response.status}).`);
-        const data = await response.json();
-        if (!data || data.success === false) {
-            throw new Error((data && data.message) || 'Server mengembalikan respons tidak valid.');
-        }
-        return data;
-    }
-
-    async function loadLeaderboard() {
-        if (isLoading) return;
-        isLoading = true;
-        syncWeekControls();
-        setStatus('Memuat peringkat mingguan...', 'info');
-        if (rowsBody) {
-            rowsBody.innerHTML = '<tr><td colspan="7" class="px-5 py-10 text-center text-sm text-stone-500">Memuat data leaderboard...</td></tr>';
-        }
-
-        const token = getSessionToken();
-        if (!API_URL) {
-            isLoading = false;
-            syncWeekControls();
-            setStatus('Konfigurasi API leaderboard belum tersedia.', 'error');
-            if (rowsBody) {
-                rowsBody.innerHTML = '<tr><td colspan="7" class="px-5 py-10 text-center text-sm text-rose-600">URL server tidak ditemukan.</td></tr>';
-            }
-            return;
-        }
-
-        try {
-            const data = await fetchLeaderboardPayload(weekOffset, token);
-            const weekStart = data.week_start || data.weekStart || '';
-            const weekEnd = data.week_end || data.weekEnd || '';
-            if (weekOffset === 0 && weekStart) {
-                currentWeekStart = weekStart;
-            }
-            if (weekInput) {
-                weekInput.textContent = weekStart
-                    ? `${formatWeekRange(weekStart, weekEnd)}${weekOffset === 0 ? ' (Minggu ini)' : ''}`
-                    : 'Periode mingguan';
-            }
-
-            const rawList = data.entries || data.leaderboard || data.rows || data.data || [];
-            const entries = normalizeEntries(rawList);
-
-            let prevEntries = [];
-            let prevWeekStart = '';
-            let prevWeekEnd = '';
-            const serverPrevList = data.previous_winners || data.previousWinners || data.prev_winners;
-            if (Array.isArray(serverPrevList)) {
-                prevEntries = normalizeEntries(serverPrevList);
-                prevWeekStart = data.previous_week_start || data.previousWeekStart || '';
-                prevWeekEnd = data.previous_week_end || data.previousWeekEnd || '';
-            } else {
-                try {
-                    const prevData = await fetchLeaderboardPayload(weekOffset - 1, token);
-                    const prevRaw = prevData.entries || prevData.leaderboard || prevData.rows || prevData.data || [];
-                    prevEntries = normalizeEntries(prevRaw);
-                    prevWeekStart = prevData.week_start || prevData.weekStart || '';
-                    prevWeekEnd = prevData.week_end || prevData.weekEnd || '';
-                } catch (prevError) {
-                    console.warn('Gagal memuat pemenang minggu sebelumnya:', prevError);
-                }
-            }
-
-            renderPodium(entries);
-            renderPreviousWinners(prevEntries, prevWeekStart, prevWeekEnd);
-            renderTable(entries);
-
-            if (!entries.length) {
-                setStatus('Belum ada aktivitas belajar atau mini-game pada minggu ini.', 'warning');
-            } else if (!token) {
-                setStatus('Menampilkan peringkat publik. Masuk untuk melihat penanda akun Anda.', 'info');
-            } else {
-                setStatus('', 'info');
-            }
-        } catch (error) {
-            console.error('Leaderboard error:', error);
-            if (podiumSection) podiumSection.classList.add('hidden');
-            if (previousWinnersSection) previousWinnersSection.classList.add('hidden');
-            setStatus(error.message || 'Tidak dapat memuat data leaderboard saat ini.', 'error');
-            if (rowsBody) {
-                rowsBody.innerHTML = '<tr><td colspan="7" class="px-5 py-10 text-center text-sm text-rose-600">Gagal memuat data leaderboard.</td></tr>';
-            }
-        } finally {
-            isLoading = false;
-            syncWeekControls();
-        }
-    }
-
-    if (previousButton) {
-        previousButton.addEventListener('click', () => {
-            if (weekOffset > -MAX_WEEKS_BACK) {
-                weekOffset -= 1;
-                loadLeaderboard();
-            }
-        });
-    }
-
-    if (currentButton) {
-        currentButton.addEventListener('click', () => {
-            weekOffset = 0;
-            loadLeaderboard();
-        });
-    }
-
-    if (nextButton) {
-        nextButton.addEventListener('click', () => {
-            if (weekOffset < 0) {
-                weekOffset += 1;
-                loadLeaderboard();
-            }
-        });
-    }
-
-    if (refreshButton) {
-        refreshButton.addEventListener('click', () => {
-            loadLeaderboard();
-        });
-    }
-
-    syncWeekControls();
-    loadLeaderboard();
-})();
+    <script type="module" src="js/analytics.js"></script>
+    <script src="js/layout.js"></script>
+    <script>renderKauraLayout("Leaderboard Mingguan", "fa-trophy");</script>
+    <script src="js/leaderboard.js"></script>
+</body>
+</html>
