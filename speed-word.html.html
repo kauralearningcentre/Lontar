@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Speed Word — Kaura Learning Centre</title>
+  <script src="js/auth.js"></script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='2'/%3E%3Cpath d='M15 20c7-3 13-2 17 1v25c-5-3-11-4-17-1zm34 0c-7-3-13-2-17 1v25c5-3 11-4 17-1z' fill='%23FCD34D'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+  </style>
+</head>
+<body class="bg-resort-sand text-resort-charcoal min-h-[100dvh] antialiased pb-8">
+  <div id="app-layout"></div>
+  <main class="max-w-2xl mx-auto px-3 py-5 sm:px-5">
+    <section class="relative bg-white border border-stone-200 rounded-3xl shadow-lg p-4 sm:p-6 overflow-hidden">
+      <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-resort-gold">Mini-Game • Refleks Kosakata</span>
+          <h1 class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal">Speed Word</h1>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <div class="bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl text-center">
+            <span class="text-[10px] uppercase text-amber-800 block">Streak</span>
+            <span id="sw-streak" class="text-amber-600 text-sm">0</span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-center">
+            <span class="text-[10px] uppercase text-emerald-800 block">Skor</span>
+            <span id="sw-score" class="text-resort-emerald text-sm">0</span>
+          </div>
+          <div class="bg-stone-100 border border-stone-200 px-3 py-1.5 rounded-xl text-center">
+            <span class="text-[10px] uppercase text-stone-500 block">Rekor</span>
+            <span id="sw-best-score" class="text-resort-charcoal text-sm">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Settings Bar -->
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <select id="speedword-track-select" onchange="resetSpeedWordSession()" aria-label="Filter topik" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold bg-white">
+          <option value="all">Semua Topik</option>
+          <option value="hosp">Hospitality</option>
+          <option value="gen">General</option>
+        </select>
+        <select id="speedword-mode-select" onchange="changeSpeedWordMode(this.value)" aria-label="Filter mode permainan" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold bg-white">
+          <option value="timed60">Mode: Timed (60s)</option>
+          <option value="perword">Mode: Per Kata</option>
+          <option value="survival">Mode: Survival</option>
+        </select>
+        <select id="speedword-time-select" onchange="changeSpeedWordTimeLimit(parseInt(this.value, 10))" aria-label="Batas waktu" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold bg-white">
+          <option value="60">60 Detik</option>
+          <option value="30">30 Detik</option>
+          <option value="20">20 Detik</option>
+          <option value="15">15 Detik</option>
+        </select>
+      </div>
+
+      <!-- Timer Bar -->
+      <div class="space-y-1.5 mt-4">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span id="sw-level-badge" class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100/80 border border-emerald-300 px-3 py-0.5 rounded-full">Level 1 • Pemula</span>
+          <span id="sw-time-badge" class="text-stone-500">Timed • 60s</span>
+          <span id="sw-timer-text" class="font-mono text-resort-emerald">60.0s</span>
+        </div>
+        <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+          <div id="sw-timer-bar" class="h-full bg-resort-emerald rounded-full transition-all duration-100" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Start Overlay -->
+      <div id="sw-start-overlay" class="mt-4 bg-resort-sand rounded-2xl p-6 sm:p-8 border border-stone-200 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-resort-emerald flex items-center justify-center text-2xl">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <h2 class="font-serif font-bold text-xl text-resort-charcoal">Tebak Kata Bahasa Inggris Secepat Kilat!</h2>
+        <p class="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
+          Baca petunjuk definisi dan huruf pertamanya, lalu ketik kata bahasa Inggris yang tepat sebelum waktu habis.
+        </p>
+        <button type="button" onclick="startSpeedWordRound(true)" class="btn-pill px-8 py-3.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm">
+          <i class="fa-solid fa-play mr-1.5"></i> Mulai Bermain
+        </button>
+      </div>
+
+      <!-- Active Play Area -->
+      <div id="sw-play-area" class="hidden mt-4 space-y-4">
+        <div class="bg-resort-sand rounded-2xl p-5 border border-stone-200 text-center space-y-3">
+          <div class="flex items-center justify-center gap-2">
+            <span id="sw-cat-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-resort-emerald">Hospitality</span>
+            <span id="sw-word-len-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">7 Huruf</span>
+          </div>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-stone-200 text-xs font-bold">
+            <span class="text-stone-500">Huruf Awal:</span>
+            <span id="sw-first-letter" class="font-mono text-base font-extrabold text-resort-emerald">W</span>
+          </div>
+          <p id="sw-definition" class="font-semibold text-sm sm:text-base text-resort-charcoal leading-relaxed">
+            Memuat kosakata...
+          </p>
+          <div id="sw-letter-boxes" class="flex flex-wrap justify-center gap-1.5 pt-1"></div>
+          <button type="button" onclick="speakSpeedWord()" class="btn-pill mt-1 px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold">
+            <i class="fa-solid fa-volume-high mr-1"></i> Dengar Kata
+          </button>
+        </div>
+
+        <div id="sw-feedback" class="hidden p-3 rounded-2xl text-center font-bold text-xs sm:text-sm"></div>
+
+        <div class="flex gap-2">
+          <input id="sw-input" type="text" autocomplete="off" autocapitalize="characters" placeholder="Ketik jawaban bahasa Inggris..."
+            oninput="handleSpeedWordTyping()" onkeydown="if(event.key==='Enter') submitSpeedWordAnswer()"
+            class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-stone-300 focus:border-resort-emerald focus:outline-none font-mono font-bold text-center uppercase tracking-wider text-base" />
+          <button type="button" onclick="submitSpeedWordAnswer()" class="btn-pill px-5 py-3.5 rounded-2xl bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs uppercase">
+            Cek
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="revealSpeedWordExtraHint()" class="btn-pill py-2.5 px-4 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold text-xs">
+            <i class="fa-solid fa-lightbulb mr-1"></i> Buka 1 Huruf (-2s)
+          </button>
+          <button type="button" onclick="skipSpeedWordRound()" class="btn-pill py-2.5 px-4 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs">
+            Lewati Kata <i class="fa-solid fa-forward ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Overlay -->
+      <div id="sw-summary-overlay" class="hidden mt-4 bg-resort-sand rounded-2xl p-6 sm:p-8 border border-stone-200 text-center space-y-4">
+        <span id="sw-summary-badge" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-900">Waktu Habis!</span>
+        <h2 id="sw-summary-title" class="font-serif font-bold text-2xl text-resort-charcoal">Ronde Selesai</h2>
+        <p id="sw-summary-lastword" class="text-xs sm:text-sm text-stone-600 font-medium"></p>
+
+        <div class="grid grid-cols-3 gap-2.5 max-w-md mx-auto">
+          <div class="bg-white p-3 rounded-2xl border border-stone-200">
+            <span class="text-[10px] font-bold uppercase text-stone-400 block">Skor Akhir</span>
+            <span id="sw-sum-score" class="font-extrabold text-xl text-resort-emerald">0</span>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-stone-200">
+            <span class="text-[10px] font-bold uppercase text-stone-400 block">Max Streak</span>
+            <span id="sw-sum-streak" class="font-extrabold text-xl text-amber-600">0</span>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-stone-200">
+            <span class="text-[10px] font-bold uppercase text-stone-400 block">Rekor Terbaik</span>
+            <span id="sw-sum-best" class="font-extrabold text-xl text-resort-charcoal">0</span>
+          </div>
+        </div>
+
+        <p id="sw-score-submit-status" class="text-xs text-stone-500" aria-live="polite"></p>
+
+        <button type="button" onclick="startSpeedWordRound(true)" class="btn-pill px-8 py-3.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm">
+          <i class="fa-solid fa-rotate-right mr-1.5"></i> Main Lagi
+        </button>
+      </div>
+    </section>
+  </main>
+  <div id="app-modals"></div>
+  <script src="js/layout.js"></script>
+  <script src="js/data-modules.js"></script>
+  <script src="js/vocab-normalizer.js"></script>
+  <script src="js/speed-word-data.js"></script>
+  <script src="js/speed-word.js"></script>
+  <script>renderKauraLayout('Speed Word', 'fa-bolt');</script>
+</body>
+</html>
