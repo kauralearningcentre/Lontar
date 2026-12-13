@@ -50,9 +50,7 @@
     selectedId: initialSelected,
     showVocab: Boolean(saved?.showVocab),
     completedIds: new Set(Array.isArray(saved?.completedIds) ? saved.completedIds : []),
-    scoresByStoryId: saved?.scoresByStoryId && typeof saved.scoresByStoryId === "object"
-      ? saved.scoresByStoryId
-      : {},
+    scoresByStoryId: saved?.scoresByStoryId && typeof saved.scoresByStoryId === "object" ? saved.scoresByStoryId : {},
     streak: Number(saved?.streak) || 0,
     lastEvaluation: null,
     speakingMode: null
@@ -124,14 +122,17 @@
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        level: state.level,
-        selectedId: state.selectedId,
-        showVocab: state.showVocab,
-        completedIds: Array.from(state.completedIds),
-        scoresByStoryId: state.scoresByStoryId,
-        streak: state.streak
-      }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          level: state.level,
+          selectedId: state.selectedId,
+          showVocab: state.showVocab,
+          completedIds: Array.from(state.completedIds),
+          scoresByStoryId: state.scoresByStoryId,
+          streak: state.streak
+        })
+      );
     } catch (_) {}
   }
 
@@ -242,14 +243,12 @@
     const current = getCurrentStoryItem();
     const text = getStoryEnglish(current?.story);
     if (!text) return;
-
     stopSpeech();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-US";
     utterance.rate = rate;
     utterance.onend = stopSpeech;
     utterance.onerror = stopSpeech;
-
     state.speakingMode = mode;
     if (mode === "normal") {
       if (els.speakNormalIcon) els.speakNormalIcon.className = "fa-solid fa-stop";
@@ -282,8 +281,8 @@
     if (els.rankTitle) els.rankTitle.textContent = rank.title;
     if (els.nextRankInfo) {
       els.nextRankInfo.innerHTML = rank.nextTitle
-        ? `Target berikutnya: <strong>${escapeHtml(rank.nextTitle)} (${rank.nextPoints} Poin)</strong>`
-        : `Peringkat tertinggi tercapai: <strong>${escapeHtml(rank.title)}</strong>`;
+        ? `Target berikutnya: ${escapeHtml(rank.nextTitle)} (${rank.nextPoints} Poin)`
+        : `Peringkat tertinggi tercapai: ${escapeHtml(rank.title)}`;
     }
   }
 
@@ -339,18 +338,15 @@
     if (els.topicTag) els.topicTag.textContent = story.tag || story.category || `Level ${story.level ?? 1}`;
     if (els.title) els.title.textContent = story.title || "Tanpa Judul";
     if (els.englishText) els.englishText.textContent = english;
-
     if (els.vocabCount) els.vocabCount.textContent = String(vocab.length);
     if (els.vocabBox) els.vocabBox.classList.toggle("hidden", !state.showVocab);
+
     if (els.vocabChips) {
       els.vocabChips.innerHTML = "";
       vocab.forEach((item) => {
         const card = document.createElement("div");
         card.className = "bg-white rounded-xl p-2.5 border border-amber-200/80 flex flex-col gap-0.5";
-        card.innerHTML = `
-          <span class="text-xs font-extrabold text-resort-charcoal">${escapeHtml(item.en ?? item.word ?? "")}</span>
-          <span class="text-[11px] text-stone-600">${escapeHtml(item.id ?? item.meaning ?? "")}</span>
-        `;
+        card.innerHTML = `<span class="font-bold text-xs text-resort-charcoal">${escapeHtml(item.en ?? item.word ?? "")}</span><span class="text-xs text-stone-600">${escapeHtml(item.id ?? item.meaning ?? "")}</span>`;
         els.vocabChips.appendChild(card);
       });
     }
@@ -476,7 +472,6 @@
     const feedback = passed
       ? "Bagus sekali! Makna utama cerita sudah tertangkap dengan jelas dan lengkap."
       : "Beberapa gagasan penting belum terlihat jelas. Periksa poin evaluasi di bawah lalu perbaiki terjemahanmu.";
-
     return { scorePct, passed, checkpointResults, feedback };
   }
 
@@ -502,26 +497,22 @@
       parsedSession?.token ||
       parsedSession?.authToken ||
       "";
-
     const username =
       localStorage.getItem("kaura_username") ||
       sessionStorage.getItem("kaura_username") ||
       parsedSession?.username ||
       "";
-
     const accountName =
       localStorage.getItem("kaura_account_name") ||
       sessionStorage.getItem("kaura_account_name") ||
       parsedSession?.accountName ||
       parsedSession?.name ||
       "";
-
     const visitorId =
       localStorage.getItem("kaura_visitor_id") ||
       sessionStorage.getItem("kaura_visitor_id") ||
       parsedSession?.visitorId ||
       "";
-
     const sessionId =
       sessionStorage.getItem("kaura_session_id") ||
       localStorage.getItem("kaura_session_id") ||
@@ -539,24 +530,7 @@
       els.inlinePointsBadge.textContent = `+${deltaPoints} Poin`;
     }
     if (els.inlinePointsList) {
-      els.inlinePointsList.innerHTML = `
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Akurasi</span>
-          <strong class="text-resort-charcoal">${scorePct}%</strong>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Status</span>
-          <strong class="${passed ? "text-resort-emerald" : "text-amber-700"}">${passed ? "Lulus" : "Belum Lulus"}</strong>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Poin Baru</span>
-          <strong class="text-amber-700">+${deltaPoints}</strong>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Streak</span>
-          <strong class="text-resort-charcoal">${state.streak}x</strong>
-        </div>
-      `;
+      els.inlinePointsList.innerHTML = `<span>Akurasi ${scorePct}%</span><span>Status ${passed ? "Lulus" : "Belum Lulus"}</span><span>Poin Baru +${deltaPoints}</span><span>Streak ${state.streak}x</span>`;
     }
     if (els.syncStatus) {
       els.syncStatus.textContent = statusText;
@@ -609,6 +583,7 @@
     const englishText = getStoryEnglish(story);
     const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
     const { token, username, accountName, visitorId, sessionId } = getAuthAndSessionIdentity();
+
     const payload = {
       action: "evaluateStoryTranslation",
       runId,
@@ -636,7 +611,6 @@
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
-
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
@@ -693,7 +667,7 @@
     submitBtns.forEach((btn) => {
       prevBtnHtmlMap.set(btn, btn.innerHTML);
       btn.disabled = true;
-      btn.innerHTML = `Menilai...`;
+      btn.innerHTML = "Menilai...";
     });
 
     let evalRes;
@@ -719,6 +693,7 @@
     if (evalRes.scorePct > prevBest) {
       state.scoresByStoryId[id] = evalRes.scorePct;
     }
+
     if (evalRes.passed) {
       state.completedIds.add(id);
       state.streak += 1;
@@ -755,7 +730,13 @@
           mode: `story_${id}`,
           score: evalRes.scorePct,
           solved: evalRes.passed ? 1 : 0,
-          run_id: runId
+          run_id: runId,
+          storyId: id,
+          title: story.title || "",
+          level: story.level ?? 1,
+          userTranslation: rawInput,
+          passed: evalRes.passed,
+          feedback: evalRes.feedback || ""
         },
         syncMeta
       );
@@ -769,16 +750,14 @@
     if (!els.resultBox) return;
     els.resultBox.classList.remove("hidden");
     els.resultBox.className = `animate-fade-up rounded-2xl p-4 sm:p-5 border-2 space-y-3 ${
-      evalRes.passed
-        ? "bg-emerald-50/70 border-emerald-300"
-        : "bg-amber-50/70 border-amber-300"
+      evalRes.passed ? "bg-emerald-50/70 border-emerald-300" : "bg-amber-50/70 border-amber-300"
     }`;
 
     if (els.resultIcon) {
       els.resultIcon.className = `w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0 ${
         evalRes.passed ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"
       }`;
-      els.resultIcon.innerHTML = `<i class="fa-solid ${evalRes.passed ? "fa-check" : "fa-lightbulb"}"></i>`;
+      els.resultIcon.innerHTML = `<i class="fa-solid ${evalRes.passed ? "fa-check" : "fa-rotate-right"}"></i>`;
     }
     if (els.resultStatus) {
       els.resultStatus.textContent = evalRes.passed ? "Memenuhi Standar" : "Perlu Penyempurnaan";
@@ -806,10 +785,7 @@
         li.className = `flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white border ${
           cp.hit ? "border-emerald-200 text-resort-charcoal" : "border-stone-200 text-stone-600"
         }`;
-        li.innerHTML = `
-          <span><i class="fa-solid ${cp.hit ? "fa-circle-check text-emerald-600" : "fa-circle-dot text-stone-400"} mr-1.5"></i>${escapeHtml(cp.label)}</span>
-          <span class="font-bold">${cp.pct}%</span>
-        `;
+        li.innerHTML = `<span>${escapeHtml(cp.label)}</span><span class="font-bold">${cp.pct}%</span>`;
         els.inlineCheckpoints.appendChild(li);
       });
     }
@@ -824,7 +800,7 @@
       els.modalIcon.className = `w-16 h-16 mx-auto rounded-full flex items-center justify-center text-3xl mb-3 ${
         evalRes.passed ? "bg-emerald-100 text-resort-emerald" : "bg-amber-100 text-amber-700"
       }`;
-      els.modalIcon.innerHTML = `<i class="fa-solid ${evalRes.passed ? "fa-trophy" : "fa-pen-ruler"}"></i>`;
+      els.modalIcon.innerHTML = `<i class="fa-solid ${evalRes.passed ? "fa-trophy" : "fa-pen-to-square"}"></i>`;
     }
     if (els.modalBadge) {
       els.modalBadge.textContent = evalRes.passed ? "Tuntas" : "Coba Lagi";
@@ -867,14 +843,10 @@
       evalRes.checkpointResults.forEach((cp) => {
         const li = document.createElement("li");
         li.className = "flex items-center justify-between gap-2";
-        li.innerHTML = `
-          <span>${escapeHtml(cp.label)}</span>
-          <span class="font-bold ${cp.hit ? "text-resort-emerald" : "text-stone-500"}">${cp.pct}%</span>
-        `;
+        li.innerHTML = `<span>${escapeHtml(cp.label)}</span><span class="font-bold">${cp.pct}%</span>`;
         els.modalCheckpoints.appendChild(li);
       });
     }
-
     if (els.modalPrimaryBtn) {
       els.modalPrimaryBtn.textContent = evalRes.passed ? "Cerita Berikutnya →" : "Perbaiki Terjemahan";
     }
