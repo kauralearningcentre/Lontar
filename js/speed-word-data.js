@@ -468,10 +468,3 @@
 
     window.speedWordData = speedWordData;
 })();
-```[cite: 2, 4]
-
-### Notes on the Expansion
-* **Filtered for Speed Word Mechanics:** `js/speed-word.js` strips non-letter characters when checking answers (`replace(/[^A-Za-z]/g, '')`), reveals letters by index, and picks words with `3` to `14` letters based on streak level[cite: 4]. Because of that, 1-to-2-letter words (`AN`, `AT`, `DO`, `GO`, `HE`, `HI`, `I`, `IN`, `ME`, `MY`, `NO`, `OF`, `ON`, `SO`, `THE`, `TO`, `UP`, `US`, `WE`) and hyphenated/spaced entries (`DOUBLE-CHECK`, `DROP-OFF`, `GLUTEN-FREE`, `NON-SMOKING`, `O'CLOCK`, `PICK-UP`, `T-SHIRT`) from `word-jumble-data.js` were left out so typed guesses match the displayed letter boxes 1-to-1[cite: 2, 4].
-* **Category & Track Mapping:** Each entry sets `track` (`"hosp"` or `"gen"`) to match `word-jumble-data.js` and adds `category` (`"Hospitality"` or `"General"`) plus a concise `shortMeaning` for the summary screen[cite: 2, 4].
-
-Would you like to add multi-word/hyphenated support to `js/speed-word.js` as well, or customize any definitions in `js/speed-word-data.js`?
