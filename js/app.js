@@ -1,7 +1,7 @@
 /**
- * js/app.js
- * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
- * Kuis Interaktif, Buku Saku, Word Bank, dan Roleplay.
+- js/app.js
+- Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
+- Kuis Interaktif, Buku Saku, Word Bank, Roleplay, & Sinkronisasi Progress Google Sheets.
  */
 
 let completedModules = JSON.parse(localStorage.getItem('kaura_completed_modules') || '[]');
@@ -16,6 +16,44 @@ let quizAnswered = false;
 let currentHandbookIdx = 0;
 let vocabListFiltered = [];
 let currentFlashcardIdx = 0;
+
+const KAURA_GAS_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
+
+function syncModuleProgressToSheet(lastModuleTitle = '', lastScore = 0) {
+    const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+    if (!session || !session.token) return;
+
+    fetch(KAURA_GAS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+            action: 'save_module_progress',
+            token: session.token,
+            completedModules: completedModules,
+            lastModule: lastModuleTitle,
+            lastScore: lastScore
+        })
+    }).catch(() => {});
+}
+
+async function loadModuleProgressFromSheet() {
+    const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+    if (!session || !session.token) return;
+
+    try {
+        const url = `${KAURA_GAS_URL}?action=get_module_progress&token=${encodeURIComponent(session.token)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.completedModules)) {
+            const merged = Array.from(new Set([...completedModules, ...data.completedModules.map(String)]));
+            completedModules = merged;
+            localStorage.setItem('kaura_completed_modules', JSON.stringify(completedModules));
+            updateProgressUI();
+            renderLearningPath();
+        }
+    } catch (e) {}
+}
 
 // --- TEXT TO SPEECH (NORMAL & PELAN) ---
 function speakText(text, rate = 0.95, gender = 'female') {
@@ -106,6 +144,7 @@ function initModulesPage(trackType = 'hosp') {
 
     updateProgressUI();
     renderLearningPath();
+    loadModuleProgressFromSheet();
 }
 
 function setTrackFilter(filter) {
@@ -208,8 +247,8 @@ function openModuleDetail(modId) {
                             <div class="text-xs text-stone-600">${w.id}</div>
                         </div>
                         <div class="flex gap-1.5 shrink-0">
-                            <button onclick="speakText('${w.en.replace(/'/g, "\'")}', 0.95)" class="w-8 h-8 rounded-full bg-resort-emerald text-white text-xs flex items-center justify-center"><i class="fa-solid fa-volume-high"></i></button>
-                            <button onclick="speakText('${w.en.replace(/'/g, "\'")}', 0.65)" class="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-xs flex items-center justify-center">🐢</button>
+                            <button onclick="speakText('${w.en.replace(/'/g, "\\'")}', 0.95)" class="w-8 h-8 rounded-full bg-resort-emerald text-white text-xs flex items-center justify-center"><i class="fa-solid fa-volume-high"></i></button>
+                            <button onclick="speakText('${w.en.replace(/'/g, "\\'")}', 0.65)" class="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-xs flex items-center justify-center">🐢</button>
                         </div>
                     </div>
                 `).join('')}
@@ -226,9 +265,9 @@ function openModuleDetail(modId) {
                         <p class="font-bold text-sm sm:text-base text-resort-charcoal">${p.en}</p>
                         <p class="text-xs sm:text-sm text-stone-600">${p.id}</p>
                         <div class="flex flex-wrap gap-2 pt-1">
-                            <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                            <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
-                            <button onclick="copyPhrase('${p.en.replace(/'/g, "\'")}') " class="btn-pill px-3.5 py-1.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
+                            <button onclick="speakText('${p.en.replace(/'/g, "\\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                            <button onclick="speakText('${p.en.replace(/'/g, "\\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                            <button onclick="copyPhrase('${p.en.replace(/'/g, "\\'")}') " class="btn-pill px-3.5 py-1.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
                         </div>
                     </div>
                 `).join('')}
@@ -257,8 +296,8 @@ function openModuleDetail(modId) {
                             <p class="font-bold text-sm text-resort-charcoal">${sb.exampleEn}</p>
                             <p class="text-xs text-stone-600">${sb.exampleId}</p>
                             <div class="flex gap-2 pt-1.5">
-                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                                <button onclick="speakText('${sb.exampleEn.replace(/'/g, "\\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
                             </div>
                         </div>
                     </div>
@@ -291,8 +330,8 @@ function openModuleDetail(modId) {
                         ` : ''}
                         <p class="text-xs text-stone-600"><i class="fa-solid fa-circle-info text-resort-emerald mr-1"></i> ${qr.tip}</p>
                         <div class="flex gap-2 pt-1">
-                            <button onclick="speakText('${qr.staff.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                            <button onclick="speakText('${qr.staff.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                            <button onclick="speakText('${qr.staff.replace(/'/g, "\\'")}', 0.95)" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                            <button onclick="speakText('${qr.staff.replace(/'/g, "\\'")}', 0.65)" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
                         </div>
                     </div>
                 `).join('')}
@@ -362,7 +401,7 @@ function renderQuizQuestion() {
         const shuffled = [...q.words].sort(() => Math.random() - 0.5);
         document.getElementById('wordbank-answer').innerHTML = '';
         document.getElementById('wordbank-choices').innerHTML = shuffled.map(w => `
-            <button onclick="pickWordBank(this, '${w.replace(/'/g, "\'")}')" class="btn-pill px-4 py-2.5 rounded-2xl bg-white border-2 border-stone-300 font-bold text-sm text-resort-charcoal hover:border-resort-emerald">
+            <button onclick="pickWordBank(this, '${w.replace(/'/g, "\\'")}')" class="btn-pill px-4 py-2.5 rounded-2xl bg-white border-2 border-stone-300 font-bold text-sm text-resort-charcoal hover:border-resort-emerald">
                 ${w}
             </button>
         `).join('');
@@ -447,6 +486,7 @@ function handleQuizAction() {
                 localStorage.setItem('kaura_completed_modules', JSON.stringify(completedModules));
             }
             const acc = Math.round((quizScore / currentQuizModule.quizzes.length) * 100);
+            syncModuleProgressToSheet(`${currentQuizModule.code} — ${currentQuizModule.shortTitle}`, acc);
             document.getElementById('complete-accuracy').textContent = `${acc}%`;
             document.getElementById('complete-modal')?.classList.remove('hidden');
             document.getElementById('complete-modal')?.classList.add('flex');
@@ -495,9 +535,9 @@ function selectHandbookModule(idx) {
             <h3 class="font-bold text-base sm:text-lg text-resort-charcoal">${p.en}</h3>
             <p class="text-xs sm:text-sm text-stone-600">${p.id}</p>
             <div class="flex gap-2 pt-2">
-                <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.95)" class="btn-pill px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
-                <button onclick="speakText('${p.en.replace(/'/g, "\'")}', 0.65)" class="btn-pill px-4 py-2 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
-                <button onclick="copyPhrase('${p.en.replace(/'/g, "\'")}') " class="btn-pill px-4 py-2 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
+                <button onclick="speakText('${p.en.replace(/'/g, "\\'")}', 0.95)" class="btn-pill px-4 py-2 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                <button onclick="speakText('${p.en.replace(/'/g, "\\'")}', 0.65)" class="btn-pill px-4 py-2 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                <button onclick="copyPhrase('${p.en.replace(/'/g, "\\'")}') " class="btn-pill px-4 py-2 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
             </div>
         </div>
     `).join('');
@@ -589,7 +629,7 @@ function renderVocabList() {
                 <div class="font-bold text-sm text-resort-charcoal">${w.en}</div>
                 <div class="text-xs text-stone-600">${w.id}</div>
             </div>
-            <button onclick="speakText('${w.en.replace(/'/g, "\'")}', 0.95)" class="w-9 h-9 rounded-full bg-resort-emerald text-white text-xs shrink-0">
+            <button onclick="speakText('${w.en.replace(/'/g, "\\'")}', 0.95)" class="w-9 h-9 rounded-full bg-resort-emerald text-white text-xs shrink-0">
                 <i class="fa-solid fa-volume-high"></i>
             </button>
         </div>
