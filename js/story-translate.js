@@ -58,9 +58,6 @@
     speakingMode: null
   };
 
-  let pendingSyncPayload = null;
-  let isEvaluating = false;
-
   const els = {
     levelFilter: document.getElementById("st-level-filter"),
     storySelect: document.getElementById("st-story-select"),
@@ -86,11 +83,6 @@
     scorePct: document.getElementById("st-score-pct"),
     aiFeedback: document.getElementById("st-ai-feedback"),
     inlineCheckpoints: document.getElementById("st-inline-checkpoints"),
-    inlinePointsBox: document.getElementById("st-inline-points-box"),
-    inlinePointsBadge: document.getElementById("st-inline-points-badge"),
-    inlinePointsList: document.getElementById("st-inline-points-list"),
-    syncStatus: document.getElementById("st-sync-status"),
-    syncRetryBtn: document.getElementById("st-sync-retry-btn"),
     totalPoints: document.getElementById("st-total-points"),
     passedStat: document.getElementById("st-passed"),
     streakStat: document.getElementById("st-streak"),
@@ -137,12 +129,8 @@
 
   function clearEvaluationResult() {
     state.lastEvaluation = null;
-    pendingSyncPayload = null;
     if (els.resultBox) {
       els.resultBox.classList.add("hidden");
-    }
-    if (els.inlinePointsBox) {
-      els.inlinePointsBox.classList.add("hidden");
     }
   }
 
@@ -282,8 +270,8 @@
     if (els.rankTitle) els.rankTitle.textContent = rank.title;
     if (els.nextRankInfo) {
       els.nextRankInfo.innerHTML = rank.nextTitle
-        ? `Target berikutnya: <strong>${escapeHtml(rank.nextTitle)} (${rank.nextPoints} Poin)</strong>`
-        : `Peringkat tertinggi tercapai: <strong>${escapeHtml(rank.title)}</strong>`;
+        ? `Target berikutnya: <strong class="text-resort-charcoal">${escapeHtml(rank.nextTitle)} (${rank.nextPoints} Poin)</strong>`
+        : `Peringkat tertinggi tercapai: <strong class="text-resort-charcoal">${escapeHtml(rank.title)}</strong>`;
     }
   }
 
@@ -531,88 +519,13 @@
     return { token, username, accountName, visitorId, sessionId };
   }
 
-  function updatePointsAndSyncUI({ scorePct, deltaPoints, passed, statusText, showRetry }) {
-    if (els.inlinePointsBox) {
-      els.inlinePointsBox.classList.remove("hidden");
-    }
-    if (els.inlinePointsBadge) {
-      els.inlinePointsBadge.textContent = `+${deltaPoints} Poin`;
-    }
-    if (els.inlinePointsList) {
-      els.inlinePointsList.innerHTML = `
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Akurasi</span>
-          <strong class="text-resort-charcoal">${scorePct}%</strong>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Status</span>
-          <strong class="${passed ? "text-resort-emerald" : "text-amber-700"}">${passed ? "Lulus" : "Belum Lulus"}</strong>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Poin Baru</span>
-          <strong class="text-amber-700">+${deltaPoints}</strong>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 flex items-center justify-between">
-          <span class="text-stone-500">Streak</span>
-          <strong class="text-resort-charcoal">${state.streak}x</strong>
-        </div>
-      `;
-    }
-    if (els.syncStatus) {
-      els.syncStatus.textContent = statusText;
-    }
-    if (els.syncRetryBtn) {
-      els.syncRetryBtn.classList.toggle("hidden", !showRetry);
-    }
-  }
-
-  async function syncScoreToGoogleSheet(payload, meta) {
-    pendingSyncPayload = { payload, meta };
-    updatePointsAndSyncUI({
-      ...meta,
-      statusText: "Menyimpan skor ke Google Sheet...",
-      showRetry: false
-    });
-
-    try {
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok || data.success === false || data.status === "error") {
-        throw new Error(data?.message || data?.error || `HTTP ${res.status}`);
-      }
-      pendingSyncPayload = null;
-      updatePointsAndSyncUI({
-        ...meta,
-        statusText: "Tersimpan ke Google Sheet",
-        showRetry: false
-      });
-    } catch (err) {
-      console.warn("Google Sheet score sync failed:", err);
-      updatePointsAndSyncUI({
-        ...meta,
-        statusText: "Gagal menyimpan skor ke Google Sheet",
-        showRetry: true
-      });
-    }
-  }
-
-  window.retryStoryScoreSync = function () {
-    if (!pendingSyncPayload) return;
-    syncScoreToGoogleSheet(pendingSyncPayload.payload, pendingSyncPayload.meta);
-  };
-
-  async function evaluateWithAi(story, rawInput, storyIdx = 0, runId = "") {
+  async function evaluateWithAi(story, rawInput, storyIdx = 0) {
     const englishText = getStoryEnglish(story);
     const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
     const { token, username, accountName, visitorId, sessionId } = getAuthAndSessionIdentity();
+
     const payload = {
       action: "evaluateStoryTranslation",
-      runId,
-      run_id: runId,
       token,
       username,
       accountName,
@@ -643,7 +556,7 @@
 
     const data = await res.json();
     if (!data || data.ok === false || typeof data.scorePct !== "number") {
-      throw new Error(data?.error || data?.message || "Invalid AI evaluation response");
+      throw new Error(data?.error || "Invalid AI evaluation response");
     }
 
     const scorePct = Math.max(0, Math.min(100, Math.round(Number(data.scorePct))));
@@ -661,8 +574,6 @@
       scorePct,
       passed,
       checkpointResults,
-      recorded: data.recorded !== false,
-      recordError: String(data.error || ""),
       feedback: String(
         data.feedback ||
           (passed
@@ -671,6 +582,8 @@
       )
     };
   }
+
+  let isEvaluating = false;
 
   window.evaluateStoryTranslation = async function () {
     if (isEvaluating) return;
@@ -685,40 +598,36 @@
 
     window.hideInlineNotice();
     const { story, idx, id } = current;
-    const runId = `story_${id}_${Date.now()}`;
-    isEvaluating = true;
 
-    const submitBtns = document.querySelectorAll('#st-check-btn, button[onclick*="evaluateStoryTranslation"]');
-    const prevBtnHtmlMap = new Map();
-    submitBtns.forEach((btn) => {
-      prevBtnHtmlMap.set(btn, btn.innerHTML);
-      btn.disabled = true;
-      btn.innerHTML = `Menilai...`;
-    });
+    isEvaluating = true;
+    const submitBtn = document.activeElement?.closest("button");
+    const prevBtnHtml = submitBtn ? submitBtn.innerHTML : null;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Menilai...`;
+    }
 
     let evalRes;
-    let syncedViaAiEndpoint = false;
     try {
-      evalRes = await evaluateWithAi(story, rawInput, idx, runId);
-      syncedViaAiEndpoint = true;
+      evalRes = await evaluateWithAi(story, rawInput, idx);
     } catch (err) {
       console.warn("AI evaluation failed, falling back to local check:", err);
       evalRes = computeFallbackEvaluation(story, rawInput);
     } finally {
       isEvaluating = false;
-      submitBtns.forEach((btn) => {
-        btn.disabled = false;
-        if (prevBtnHtmlMap.has(btn)) {
-          btn.innerHTML = prevBtnHtmlMap.get(btn);
-        }
-      });
+      if (submitBtn && prevBtnHtml !== null) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = prevBtnHtml;
+      }
     }
 
     const prevBest = Number(state.scoresByStoryId[id] || 0);
     const deltaPoints = evalRes.scorePct > prevBest ? evalRes.scorePct - prevBest : 0;
+
     if (evalRes.scorePct > prevBest) {
       state.scoresByStoryId[id] = evalRes.scorePct;
     }
+
     if (evalRes.passed) {
       state.completedIds.add(id);
       state.streak += 1;
@@ -732,52 +641,6 @@
     renderStorySelector();
     renderCurrentStory();
     renderInlineResult(evalRes, deltaPoints);
-
-    const syncMeta = { scorePct: evalRes.scorePct, deltaPoints, passed: evalRes.passed };
-    const identity = getAuthAndSessionIdentity();
-    const isAuthenticated = Boolean(
-      identity.token ||
-        (identity.username && identity.username.toLowerCase() !== "guest") ||
-        (identity.accountName && identity.accountName.toLowerCase() !== "guest")
-    );
-
-    if (syncedViaAiEndpoint && evalRes.recorded) {
-      pendingSyncPayload = null;
-      updatePointsAndSyncUI({
-        ...syncMeta,
-        statusText: "Tersimpan otomatis ke Google Sheet",
-        showRetry: false
-      });
-    } else if (isAuthenticated) {
-      if (syncedViaAiEndpoint && !evalRes.recorded) {
-        console.warn("AI evaluation succeeded, but sheet recording failed:", evalRes.recordError);
-      }
-      syncScoreToGoogleSheet(
-        {
-          action: "record_game_score",
-          ...identity,
-          game_name: "Story Translate",
-          mode: `story_${id}`,
-          score: evalRes.scorePct,
-          solved: evalRes.passed ? 1 : 0,
-          run_id: runId
-        },
-        syncMeta
-      );
-    } else {
-      pendingSyncPayload = null;
-      if (syncedViaAiEndpoint && !evalRes.recorded) {
-        console.warn("AI evaluation succeeded, but sheet recording failed for guest:", evalRes.recordError);
-      }
-      updatePointsAndSyncUI({
-        ...syncMeta,
-        statusText: syncedViaAiEndpoint
-          ? "Gagal menyimpan ke Google Sheet (Mode Tamu)"
-          : "Mode Tamu: Login untuk menyimpan skor ke Google Sheet",
-        showRetry: false
-      });
-    }
-
     openEvalModal(evalRes, deltaPoints);
     if (deltaPoints > 0) showPointToast(deltaPoints);
   };
