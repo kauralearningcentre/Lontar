@@ -1,7 +1,7 @@
 /**
-- js/app.js
-- Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
-- Kuis Interaktif, Buku Saku, Word Bank, Roleplay, & Sinkronisasi Progress Google Sheets.
+ * js/app.js
+ * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
+ * Kuis Interaktif, Buku Saku, Word Bank, Roleplay, & Sinkronisasi Progress Google Sheets.
  */
 
 let completedModules = JSON.parse(localStorage.getItem('kaura_completed_modules') || '[]');
@@ -19,40 +19,61 @@ let currentFlashcardIdx = 0;
 
 const KAURA_GAS_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
 
-function syncModuleProgressToSheet(lastModuleTitle = '', lastScore = 0) {
+async function syncModuleProgressToSheet(moduleId, moduleTitle = '', category = '') {
     const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
-    if (!session || !session.token) return;
+    if (!session || !session.token || !moduleId) return null;
 
-    fetch(KAURA_GAS_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-            action: 'save_module_progress',
-            token: session.token,
-            completedModules: completedModules,
-            lastModule: lastModuleTitle,
-            lastScore: lastScore
-        })
-    }).catch(() => {});
+    try {
+        const response = await fetch(KAURA_GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: 'record_module_progress',
+                token: session.token,
+                moduleId: String(moduleId),
+                moduleTitle: moduleTitle,
+                category: category
+            }),
+            redirect: 'follow'
+        });
+
+        const result = await response.json();
+        if (!result.success) {
+            console.error('Gagal menyimpan progres modul:', result.message);
+        }
+        return result;
+    } catch (e) {
+        console.error('Error koneksi saat menyimpan progres:', e);
+        return null;
+    }
 }
 
 async function loadModuleProgressFromSheet() {
     const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
-    if (!session || !session.token) return;
+    if (!session || !session.token) return [];
 
     try {
         const url = `${KAURA_GAS_URL}?action=get_module_progress&token=${encodeURIComponent(session.token)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data && data.success && Array.isArray(data.completedModules)) {
-            const merged = Array.from(new Set([...completedModules, ...data.completedModules.map(String)]));
+        const response = await fetch(url, {
+            method: 'GET',
+            redirect: 'follow'
+        });
+
+        const result = await response.json();
+        if (result && result.success && Array.isArray(result.moduleIds)) {
+            const merged = Array.from(new Set([...completedModules, ...result.moduleIds.map(String)]));
             completedModules = merged;
             localStorage.setItem('kaura_completed_modules', JSON.stringify(completedModules));
             updateProgressUI();
             renderLearningPath();
+            return completedModules;
+        } else if (result && !result.success) {
+            console.error('Gagal mengambil progres modul:', result.message);
         }
-    } catch (e) {}
+    } catch (e) {
+        console.error('Error koneksi saat mengambil progres:', e);
+    }
+    return completedModules;
 }
 
 // --- TEXT TO SPEECH (NORMAL & PELAN) ---
@@ -486,7 +507,11 @@ function handleQuizAction() {
                 localStorage.setItem('kaura_completed_modules', JSON.stringify(completedModules));
             }
             const acc = Math.round((quizScore / currentQuizModule.quizzes.length) * 100);
-            syncModuleProgressToSheet(`${currentQuizModule.code} — ${currentQuizModule.shortTitle}`, acc);
+            syncModuleProgressToSheet(
+                currentQuizModule.id,
+                `${currentQuizModule.code} — ${currentQuizModule.shortTitle}`,
+                currentQuizModule.track || ''
+            );
             document.getElementById('complete-accuracy').textContent = `${acc}%`;
             document.getElementById('complete-modal')?.classList.remove('hidden');
             document.getElementById('complete-modal')?.classList.add('flex');
