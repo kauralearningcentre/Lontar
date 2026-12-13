@@ -148,8 +148,8 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
 
     const headerUserBadge = activeUser
         ? `
-            <div id="top-user-badge" title="${safeUserName}" class="hidden md:inline-flex items-center gap-2 bg-resort-sand border border-stone-200 px-3 py-1.5 rounded-full max-w-[190px]">
-                <i class="fa-solid fa-circle-user text-resort-emerald text-sm shrink-0"></i>
+            <div id="top-user-badge" title="Login sebagai ${safeUserName}" class="hidden md:inline-flex items-center gap-1.5 bg-resort-sand/80 border border-stone-200/90 px-3.5 py-2 rounded-full max-w-[180px]">
+                <span class="text-xs text-stone-500 font-medium shrink-0">Halo,</span>
                 <span id="top-user-name" class="text-xs font-bold text-resort-charcoal truncate">${safeUserName}</span>
             </div>
         `
