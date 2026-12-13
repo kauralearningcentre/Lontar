@@ -861,54 +861,6 @@
             "senang"
           ]
         ]
-      },
-      {
-        "label": "Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau menjelaskan bahwa AC-nya cukup berisik semalam, sehingga beliau tidak bisa tidur nyenyak. David meminta maaf dengan tulus atas ketidaknyamanan tersebut dan berjanji segera menyelesaikan masalahnya. Selagi Pak Wilson menikmati sarapan farm-to-table di Restoran Pratiwi, tim teknisi memeriksa unit AC itu. Mereka membersihkan saringan dan mengencangkan bagian yang longgar di dalam mesin. Menjelang jam sepuluh, paviliun kembali sejuk, tenang, dan nyaman. Pak Wilson sangat senang dengan pelayanan yang cepat itu.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "delapan"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "wilson"
-          ]
-        ]
-      },
-      {
-        "label": "Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau menjelaskan bahwa AC-nya cukup berisik semalam, sehingga beliau tidak bisa tidur nyenyak. David meminta maaf dengan tulus atas ketidaknyamanan tersebut dan berjanji segera menyelesaikan masalahnya. Selagi Pak Wilson menikmati sarapan farm-to-table di Restoran Pratiwi, tim teknisi memeriksa unit AC itu. Mereka membersihkan saringan dan mengencangkan bagian yang longgar di dalam mesin. Menjelang jam sepuluh, paviliun kembali sejuk, tenang, dan nyaman. Pak Wilson sangat senang dengan pelayanan yang cepat itu.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "delapan"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "wilson"
-          ]
-        ]
-      },
-      {
-        "label": "Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada pukul delapan pagi, Pak Wilson menelepon meja depan dari Paviliun 8. Beliau menjelaskan bahwa AC-nya cukup berisik semalam, sehingga beliau tidak bisa tidur nyenyak. David meminta maaf dengan tulus atas ketidaknyamanan tersebut dan berjanji segera menyelesaikan masalahnya. Selagi Pak Wilson menikmati sarapan farm-to-table di Restoran Pratiwi, tim teknisi memeriksa unit AC itu. Mereka membersihkan saringan dan mengencangkan bagian yang longgar di dalam mesin. Menjelang jam sepuluh, paviliun kembali sejuk, tenang, dan nyaman. Pak Wilson sangat senang dengan pelayanan yang cepat itu.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "delapan"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "wilson"
-          ]
-        ]
       }
     ]
   },
@@ -1435,70 +1387,6 @@
           ],
           [
             "menit"
-          ]
-        ]
-      },
-      {
-        "label": "Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke Sydney. Leo membantu memasukkan ketiga koper ke dalam bagasi mobil antar-jemput bandara. Sebelum menutup bagasi, Leo dengan sopan mengingatkan Pak Anderson untuk memeriksa ulang paspor, dompet, dan ponselnya. Tiba-tiba, Pak Anderson memeriksa ranselnya dan menyadari paspornya masih berada di dalam brankas di paviliun keluarganya. Alih-alih membiarkan tamu panik, Leo memintanya menunggu dengan nyaman di dekat mobil. Leo segera menghubungi penyelia housekeeping lewat radio untuk membuka brankas dan membawakan paspor tersebut. Dalam waktu lima menit, paspor itu sudah kembali dengan aman di tangan Pak Anderson.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "minggu"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "anderson"
-          ]
-        ]
-      },
-      {
-        "label": "Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke Sydney. Leo membantu memasukkan ketiga koper ke dalam bagasi mobil antar-jemput bandara. Sebelum menutup bagasi, Leo dengan sopan mengingatkan Pak Anderson untuk memeriksa ulang paspor, dompet, dan ponselnya. Tiba-tiba, Pak Anderson memeriksa ranselnya dan menyadari paspornya masih berada di dalam brankas di paviliun keluarganya. Alih-alih membiarkan tamu panik, Leo memintanya menunggu dengan nyaman di dekat mobil. Leo segera menghubungi penyelia housekeeping lewat radio untuk membuka brankas dan membawakan paspor tersebut. Dalam waktu lima menit, paspor itu sudah kembali dengan aman di tangan Pak Anderson.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "minggu"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "anderson"
-          ]
-        ]
-      },
-      {
-        "label": "Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke Sydney. Leo membantu memasukkan ketiga koper ke dalam bagasi mobil antar-jemput bandara. Sebelum menutup bagasi, Leo dengan sopan mengingatkan Pak Anderson untuk memeriksa ulang paspor, dompet, dan ponselnya. Tiba-tiba, Pak Anderson memeriksa ranselnya dan menyadari paspornya masih berada di dalam brankas di paviliun keluarganya. Alih-alih membiarkan tamu panik, Leo memintanya menunggu dengan nyaman di dekat mobil. Leo segera menghubungi penyelia housekeeping lewat radio untuk membuka brankas dan membawakan paspor tersebut. Dalam waktu lima menit, paspor itu sudah kembali dengan aman di tangan Pak Anderson.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "minggu"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "anderson"
-          ]
-        ]
-      },
-      {
-        "label": "Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke…",
-        "hint": "Pastikan gagasan kalimat ini tersampaikan: Pada Minggu pagi, Pak Anderson sedang terburu-buru mengejar penerbangan siangnya ke Sydney. Leo membantu memasukkan ketiga koper ke dalam bagasi mobil antar-jemput bandara. Sebelum menutup bagasi, Leo dengan sopan mengingatkan Pak Anderson untuk memeriksa ulang paspor, dompet, dan ponselnya. Tiba-tiba, Pak Anderson memeriksa ranselnya dan menyadari paspornya masih berada di dalam brankas di paviliun keluarganya. Alih-alih membiarkan tamu panik, Leo memintanya menunggu dengan nyaman di dekat mobil. Leo segera menghubungi penyelia housekeeping lewat radio untuk membuka brankas dan membawakan paspor tersebut. Dalam waktu lima menit, paspor itu sudah kembali dengan aman di tangan Pak Anderson.",
-        "weight": 1.0,
-        "concepts": [
-          [
-            "minggu"
-          ],
-          [
-            "pak"
-          ],
-          [
-            "anderson"
           ]
         ]
       }
@@ -5101,7 +4989,7 @@
         "id": "biaya tambahan"
       },
       {
-        "en": "transparencies / transparently",
+        "en": "transparently",
         "id": "secara transparan"
       },
       {
@@ -6177,6 +6065,6 @@
     ]
   }
 ];
-    
+
     window.storyTranslateData = storyTranslateData;
 })();
