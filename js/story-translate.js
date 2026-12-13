@@ -457,24 +457,69 @@
     return { scorePct, passed, checkpointResults, feedback };
   }
 
+  function getAuthAndSessionIdentity() {
+    let parsedSession = null;
+    for (const jsonKey of ["kaura_session", "kaura_user", "kaura_auth", "user", "session"]) {
+      try {
+        const raw = sessionStorage.getItem(jsonKey) || localStorage.getItem(jsonKey);
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && typeof obj === "object") {
+            parsedSession = obj;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    const token =
+      localStorage.getItem("kaura_auth_token") ||
+      sessionStorage.getItem("kaura_auth_token") ||
+      localStorage.getItem("token") ||
+      parsedSession?.token ||
+      parsedSession?.authToken ||
+      "";
+
+    const username =
+      localStorage.getItem("kaura_username") ||
+      sessionStorage.getItem("kaura_username") ||
+      parsedSession?.username ||
+      "";
+
+    const accountName =
+      localStorage.getItem("kaura_account_name") ||
+      sessionStorage.getItem("kaura_account_name") ||
+      parsedSession?.accountName ||
+      parsedSession?.name ||
+      "";
+
+    const visitorId =
+      localStorage.getItem("kaura_visitor_id") ||
+      sessionStorage.getItem("kaura_visitor_id") ||
+      parsedSession?.visitorId ||
+      "";
+
+    const sessionId =
+      sessionStorage.getItem("kaura_session_id") ||
+      localStorage.getItem("kaura_session_id") ||
+      parsedSession?.sessionId ||
+      "";
+
+    return { token, username, accountName, visitorId, sessionId };
+  }
+
   async function evaluateWithAi(story, rawInput, storyIdx = 0) {
     const englishText = getStoryEnglish(story);
     const checkpoints = Array.isArray(story.checkpoints) ? story.checkpoints : [];
-
-    // Sesuaikan nama key localStorage / sessionStorage dengan yang digunakan portal Kaura Anda
-    const authToken = localStorage.getItem("kaura_auth_token") || localStorage.getItem("token") || "";
-    const authUsername = localStorage.getItem("kaura_username") || "";
-    const authName = localStorage.getItem("kaura_account_name") || "";
-    const visitorId = localStorage.getItem("kaura_visitor_id") || "";
-    const sessionId = sessionStorage.getItem("kaura_session_id") || "";
+    const { token, username, accountName, visitorId, sessionId } = getAuthAndSessionIdentity();
 
     const payload = {
       action: "evaluateStoryTranslation",
-      token: authToken,
-      username: authUsername,
-      accountName: authName,
-      visitorId: visitorId,
-      sessionId: sessionId,
+      token,
+      username,
+      accountName,
+      visitorId,
+      sessionId,
       storyId: getStoryId(story, storyIdx),
       title: story.title || "",
       level: story.level ?? 1,
