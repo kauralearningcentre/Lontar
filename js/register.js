@@ -1,4 +1,3 @@
-```javascript
 (function () {
     const form = document.getElementById("register-form");
     const nameInput = document.getElementById("name");
