@@ -60,7 +60,7 @@ const KAURA_MENU = [
     {
         category: "Petualangan",
         items: [
-            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-gamepad", label: "Kaura Quest RPG", style: "game" }
+            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-gamepad", label: "Comming Soon", style: "game" }
         ]
     },
     {
