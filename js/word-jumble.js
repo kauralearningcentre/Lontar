@@ -64,8 +64,69 @@
             : '';
     }
 
+    function renderJumbleModalHearts() {
+        const heartsEl = byId('wj-modal-hearts');
+        if (!heartsEl) return;
+
+        if (mode !== 'survival') {
+            heartsEl.innerHTML = '';
+            return;
+        }
+
+        heartsEl.innerHTML = Array.from({ length: MAX_LIVES }, (_, index) => {
+            const active = index < lives;
+            return `<i class="fa-${active ? 'solid text-rose-500' : 'regular text-stone-300'} fa-heart text-lg" aria-hidden="true"></i>`;
+        }).join('');
+    }
+
+    function openSkipModal() {
+        if (!current) return;
+        const modal = byId('wj-skip-modal');
+        if (!modal) {
+            if (mode === 'survival') {
+                loseLife();
+                if (lives > 0) setTimeout(nextWord, 1200);
+            } else {
+                combo = 0;
+                byId('combo').textContent = '0';
+                setTimeout(nextWord, 1200);
+            }
+            return;
+        }
+
+        if (mode === 'survival') {
+            loseLife();
+            if (lives <= 0) return;
+            byId('wj-modal-reason').textContent = `Kata Dilewati • Sisa ${lives} Nyawa`;
+        } else {
+            combo = 0;
+            byId('combo').textContent = '0';
+            byId('wj-modal-reason').textContent = 'Kata Dilewati • Combo Direset';
+        }
+
+        renderJumbleModalHearts();
+        byId('wj-modal-word').textContent = current.word;
+        byId('wj-modal-clue').textContent = current.clue || '-';
+        modal.classList.remove('hidden');
+        speakText(current.word, 0.9);
+        setTimeout(() => byId('wj-modal-continue-btn')?.focus(), 80);
+    }
+
+    function closeJumbleSkipModal() {
+        const modal = byId('wj-skip-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        if (mode === 'survival' && lives <= 0) return;
+        nextWord();
+    }
+
+    function speakJumbleModalWord() {
+        if (current && current.word) speakText(current.word, 0.9);
+    }
+
     function startRun() {
         clearInterval(timerId);
+        byId('wj-skip-modal')?.classList.add('hidden');
         solved = 0;
         score = 0;
         combo = 0;
@@ -95,6 +156,7 @@
 
     function showMode() {
         clearInterval(timerId);
+        byId('wj-skip-modal')?.classList.add('hidden');
         locked = true;
         byId('game-over').classList.add('hidden');
         byId('mode-modal').classList.remove('hidden');
@@ -147,22 +209,13 @@
         locked = true;
 
         const feedback = byId('feedback');
-        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-amber-50 text-amber-900 border-amber-200';
+        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-amber-50 text-amber-900 border-amber-200 animate-pop-in';
         feedback.textContent = mode === 'survival'
             ? `Kata dilewati (-1 nyawa). Jawaban benar: ${current.word}`
             : `Kata dilewati. Jawaban benar: ${current.word}`;
         feedback.classList.remove('hidden');
 
-        if (mode === 'survival') {
-            loseLife();
-            if (lives > 0) {
-                setTimeout(nextWord, 1200);
-            }
-        } else {
-            combo = 0;
-            byId('combo').textContent = '0';
-            setTimeout(nextWord, 1200);
-        }
+        openSkipModal();
     }
 
     function renderBoard() {
@@ -388,6 +441,15 @@
     window.retryJumbleScoreSave = saveSurvivalScore;
     window.refreshJumbleAfterFilterChange = refreshAfterFilterChange;
     window.speakJumbleWord = speakWord;
+    window.closeJumbleSkipModal = closeJumbleSkipModal;
+    window.speakJumbleModalWord = speakJumbleModalWord;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeJumbleSkipModal();
+        }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
         if (!vocab.length) {
             byId('clue').textContent = 'Belum ada kosakata game. Periksa js/word-jumble-data.js.';
