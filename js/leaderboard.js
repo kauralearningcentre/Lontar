@@ -185,8 +185,13 @@
             return null;
         }
 
+        const displayUsername = String(
+            entry.username || entry.userName || entry.user_name || entry.name || entry.accountName || "Siswa"
+        ).trim() || "Siswa";
+
         const normalized = {
-            name: String(entry.name || entry.accountName || entry.username || "Siswa").trim() || "Siswa",
+            username: displayUsername,
+            name: displayUsername,
             learningSeconds,
             achievements,
             wordJumbleScore,
@@ -209,7 +214,7 @@
             || b.storyTranslateScore - a.storyTranslateScore
             || b.wordBlasterScore - a.wordBlasterScore
             || b.adjectiveMatchScore - a.adjectiveMatchScore
-            || a.name.localeCompare(b.name, "id");
+            || a.username.localeCompare(b.username, "id");
     }
 
     function formatDuration(seconds) {
@@ -291,7 +296,7 @@
 
             const nameEl = document.createElement("h3");
             nameEl.className = "font-serif font-extrabold text-lg sm:text-xl text-resort-charcoal mt-1.5 break-words";
-            nameEl.textContent = entry.name;
+            nameEl.textContent = entry.username;
             card.appendChild(nameEl);
 
             const pointsEl = document.createElement("p");
@@ -343,7 +348,7 @@
                 rankCell.appendChild(rankBadge);
                 row.appendChild(rankCell);
 
-                createCell(row, entry.name, "px-5 py-4 text-sm font-bold text-resort-charcoal");
+                createCell(row, entry.username, "px-5 py-4 text-sm font-bold text-resort-charcoal");
                 createCell(row, formatDuration(entry.learningSeconds), "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, String(entry.achievements), "px-5 py-4 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.wordJumbleScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
