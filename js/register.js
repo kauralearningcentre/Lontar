@@ -1,9 +1,12 @@
+```javascript
 (function () {
     const form = document.getElementById("register-form");
     const nameInput = document.getElementById("name");
     const usernameInput = document.getElementById("username");
     const passwordInput = document.getElementById("password");
     const confirmPasswordInput = document.getElementById("confirm-password");
+    const motivationInput = document.getElementById("learning-motivation");
+    const agreeTermsInput = document.getElementById("agree-terms");
     const submitButton = document.getElementById("register-submit");
     const errorBox = document.getElementById("register-error");
     const successDialog = document.getElementById("register-success-dialog");
@@ -24,9 +27,11 @@
         const name = nameInput.value.trim();
         const username = usernameInput.value.trim();
         const password = passwordInput.value;
+        const learningMotivation = motivationInput ? motivationInput.value.trim() : "";
+        const agreedTerms = Boolean(agreeTermsInput && agreeTermsInput.checked);
 
         clearMessages();
-        if (!name || !username || !password || !confirmPasswordInput.value) {
+        if (!name || !username || !password || !confirmPasswordInput.value || !learningMotivation) {
             showError("Semua kolom wajib diisi.");
             return;
         }
@@ -35,8 +40,13 @@
             confirmPasswordInput.focus();
             return;
         }
+        if (!agreedTerms) {
+            showError("Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.");
+            agreeTermsInput?.focus();
+            return;
+        }
 
-        const apiUrl = window.KAURA_AUTH_CONFIG.apiUrl;
+        const apiUrl = window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl;
         if (!apiUrl) {
             showError("Pendaftaran belum aktif. Hubungi administrator.");
             return;
@@ -51,7 +61,9 @@
                     action: "register",
                     name,
                     username,
-                    password
+                    password,
+                    learningMotivation,
+                    agreedTerms
                 })
             });
 
