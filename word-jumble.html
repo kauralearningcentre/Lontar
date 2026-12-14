@@ -328,42 +328,52 @@
     </section>
   </main>
 
+  <!-- MODAL INFORMASI SKIP (WORD JUMBLE) -->
+  <div id="wj-skip-modal" role="dialog" aria-modal="true" aria-labelledby="wj-modal-word"
+    class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop-in bg-white w-full max-w-md rounded-3xl border border-stone-200 shadow-2xl p-5 sm:p-7 space-y-4 text-center">
+      <div class="space-y-2">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-forward" aria-hidden="true"></i>
+        </div>
+        <div id="wj-modal-hearts" class="flex items-center justify-center gap-1.5"></div>
+        <span id="wj-modal-reason" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+          Kata Dilewati
+        </span>
+      </div>
+
+      <div class="bg-resort-sand rounded-2xl p-4 border border-stone-200 text-left space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">Kata yang Benar</span>
+            <h3 id="wj-modal-word" class="font-mono font-extrabold text-xl sm:text-2xl text-resort-emerald tracking-wide">-</h3>
+          </div>
+          <button type="button" onclick="speakJumbleModalWord()" aria-label="Dengarkan pelafalan kata" title="Dengarkan Pelafalan"
+            class="btn-touch w-10 h-10 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-resort-emerald flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="pt-1 border-t border-stone-200/80 space-y-1">
+          <p class="text-xs font-bold text-amber-800">
+            <i class="fa-solid fa-language mr-1" aria-hidden="true"></i> Arti / Petunjuk: <span id="wj-modal-clue" class="text-resort-charcoal">-</span>
+          </p>
+        </div>
+      </div>
+
+      <button id="wj-modal-continue-btn" type="button" onclick="closeJumbleSkipModal()"
+        class="btn-touch w-full py-3.5 rounded-2xl bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-md flex items-center justify-center gap-2">
+        <span>Lanjut Bermain</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
   <div id="app-modals"></div>
   <script src="js/layout.js"></script>
   <script src="js/data-modules.js"></script>
   <script src="js/vocab-normalizer.js"></script>
   <script src="js/word-jumble-data.js"></script>
   <script src="js/word-jumble.js"></script>
-  <script>
-    (function () {
-      let skipFeedbackTimer = null;
-
-      function triggerSkipAnimation() {
-        const fb = document.getElementById('feedback');
-        if (!fb) return;
-
-        if (skipFeedbackTimer) {
-          clearTimeout(skipFeedbackTimer);
-        }
-
-        fb.classList.remove('hidden', 'animate-pop-in');
-        fb.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-amber-50 text-amber-900 border-amber-200 animate-pop-in';
-        fb.innerHTML = '<i class="fa-solid fa-forward mr-1" aria-hidden="true"></i> Kata dilewati! Memuat kata berikutnya...';
-
-        skipFeedbackTimer = setTimeout(() => {
-          fb.classList.add('hidden');
-          fb.classList.remove('animate-pop-in');
-        }, 900);
-      }
-
-      document.addEventListener('DOMContentLoaded', () => {
-        const skipBtn = document.getElementById('skip-btn');
-        if (skipBtn) {
-          skipBtn.addEventListener('click', triggerSkipAnimation, true);
-        }
-      });
-    })();
-  </script>
   <script>renderKauraLayout('Word Jumble', 'fa-gamepad');</script>
 </body>
 </html>
