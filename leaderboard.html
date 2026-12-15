@@ -29,7 +29,7 @@
                         </span>
                         <h1 class="font-serif font-bold text-2xl sm:text-4xl tracking-tight mt-3">Leaderboard Mingguan</h1>
                         <p class="text-emerald-100/85 text-xs sm:text-sm leading-relaxed mt-1.5">
-                            Apresiasi untuk siswa yang konsisten menyelesaikan modul, belajar, dan meraih skor terbaik di mini-game.
+                            Apresiasi untuk siswa yang konsisten menyelesaikan modul, belajar, dan meraih skor terbaik di mini-game maupun Sentence Quest.
                         </p>
                     </div>
 
@@ -61,7 +61,7 @@
             </div>
         </section>
 
-        <!-- Category Switcher: Gabungan / Modul / Mini-Game -->
+        <!-- Category Switcher: Gabungan / Modul / Mini-Game / Sentence Quest -->
         <section class="bg-white rounded-2xl p-2.5 sm:p-3 border border-stone-200/80 shadow-xs space-y-2" aria-label="Kategori leaderboard">
             <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0" role="tablist">
                 <button id="tab-overall" type="button" role="tab" aria-selected="true" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition inline-flex items-center gap-2">
@@ -76,9 +76,13 @@
                     <i class="fa-solid fa-gamepad text-sky-600" aria-hidden="true"></i>
                     <span>Leaderboard Mini-Game</span>
                 </button>
+                <button id="tab-sq" type="button" role="tab" aria-selected="false" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-feather-pointed text-amber-600" aria-hidden="true"></i>
+                    <span>Sentence Quest</span>
+                </button>
             </div>
             <p id="leaderboard-mode-desc" class="text-xs text-stone-500 px-1 pt-1.5 border-t border-stone-100">
-                Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan mini-game.
+                Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan 6 mini-game.
             </p>
         </section>
 
@@ -125,7 +129,7 @@
                 </button>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[820px] sm:min-w-[1060px] text-left border-collapse">
+                <table class="w-full min-w-[900px] sm:min-w-[1160px] text-left border-collapse">
                     <thead id="leaderboard-thead" class="bg-stone-50/90 border-b border-stone-200/70 text-[11px] uppercase tracking-wider text-stone-500">
                         <tr>
                             <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
@@ -138,12 +142,13 @@
                             <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Story Translate</th>
                             <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
                             <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
+                            <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
                             <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
                         </tr>
                     </thead>
                     <tbody id="leaderboard-rows" class="divide-y divide-stone-100 text-sm">
                         <tr>
-                            <td colspan="11" class="px-5 py-12 text-center text-sm text-stone-500">
+                            <td colspan="12" class="px-5 py-12 text-center text-sm text-stone-500">
                                 <i class="fa-solid fa-spinner fa-spin mr-2 text-resort-emerald" aria-hidden="true"></i>Memuat data leaderboard...
                             </td>
                         </tr>
@@ -160,7 +165,7 @@
                 </div>
                 <div>
                     <h2 id="scoring-rules-title" class="font-serif text-base sm:text-lg font-extrabold text-resort-charcoal">Cara Perhitungan Poin</h2>
-                    <p class="text-xs text-stone-500">Poin mingguan dihitung otomatis dari kombinasi modul selesai, belajar, badge, dan akumulasi skor 5 mini-game:</p>
+                    <p class="text-xs text-stone-500">Poin mingguan dihitung otomatis dari kombinasi modul selesai, belajar, badge, dan akumulasi skor 6 mini-game:</p>
                 </div>
             </div>
 
