@@ -1,7 +1,7 @@
 /**
- * js/app.js
- * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
- * Kuis Interaktif, Buku Saku, Word Bank, Roleplay, & Sinkronisasi Progress Google Sheets.
+- js/app.js
+- Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
+- Kuis Interaktif, Buku Saku, Word Bank, Roleplay, & Sinkronisasi Progress Google Sheets.
  */
 
 let completedModules = JSON.parse(localStorage.getItem('kaura_completed_modules') || '[]');
@@ -18,6 +18,47 @@ let vocabListFiltered = [];
 let currentFlashcardIdx = 0;
 
 const KAURA_GAS_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
+
+function setKauraTabVisibility(activeId) {
+    ['tab-welcome-hub', 'tab-minigame', 'tab-learn', 'tab-module-detail'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === activeId) {
+            el.classList.remove('hidden');
+        } else {
+            el.classList.add('hidden');
+        }
+    });
+}
+
+function updateTopActiveBadge(label, iconClass = 'fa-book-open') {
+    const badge = document.getElementById('top-active-badge');
+    if (badge) {
+        badge.innerHTML = `<i class="fa-solid ${iconClass} text-resort-gold"></i><span>${label}</span>`;
+    }
+}
+
+function openHospitalityModules() {
+    if (typeof window.closeBurgerMenu === 'function') window.closeBurgerMenu();
+    setKauraTabVisibility('tab-learn');
+    updateTopActiveBadge('Hospitality Module', 'fa-bell-concierge');
+    initModulesPage('hosp');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openMiniGameChooser() {
+    if (typeof window.closeBurgerMenu === 'function') window.closeBurgerMenu();
+    setKauraTabVisibility('tab-minigame');
+    updateTopActiveBadge('Mini Game', 'fa-gamepad');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToWelcomeHub() {
+    if (typeof window.closeBurgerMenu === 'function') window.closeBurgerMenu();
+    setKauraTabVisibility('tab-welcome-hub');
+    updateTopActiveBadge('Beranda Belajar', 'fa-house');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 async function syncModuleProgressToSheet(moduleId, moduleTitle = '', category = '') {
     const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
@@ -143,6 +184,10 @@ function initModulesPage(trackType = 'hosp') {
     activeMainPage = trackType;
     currentTrackFilter = trackType === 'hosp' ? 'hosp' : 'gen-all';
 
+    if (document.getElementById('tab-welcome-hub')) {
+        setKauraTabVisibility('tab-learn');
+    }
+
     const heroBadge = document.getElementById('hero-badge');
     const heroTitle = document.getElementById('hero-title');
     const heroDesc = document.getElementById('hero-desc');
@@ -183,6 +228,7 @@ function setTrackFilter(filter) {
 }
 
 function updateProgressUI() {
+    if (!Array.isArray(window.modulesData)) return;
     const trackMods = modulesData.filter(m => activeMainPage === 'hosp' ? m.track === 'hosp' : m.track !== 'hosp');
     const doneCount = trackMods.filter(m => completedModules.includes(String(m.id))).length;
     const pct = trackMods.length ? Math.round((doneCount / trackMods.length) * 100) : 0;
@@ -198,7 +244,7 @@ function updateProgressUI() {
 
 function renderLearningPath() {
     const container = document.getElementById('learning-path');
-    if (!container) return;
+    if (!container || !Array.isArray(window.modulesData)) return;
     const query = (document.getElementById('module-search-input')?.value || '').toLowerCase();
 
     const filtered = modulesData.filter(m => {
@@ -242,12 +288,12 @@ function renderLearningPath() {
 }
 
 function openModuleDetail(modId) {
+    if (!Array.isArray(window.modulesData)) return;
     const mod = modulesData.find(m => String(m.id) === String(modId));
     if (!mod) return;
-    document.getElementById('tab-learn')?.classList.add('hidden');
-    const detailTab = document.getElementById('tab-module-detail');
-    if (!detailTab) return;
-    detailTab.classList.remove('hidden');
+
+    localStorage.setItem('kaura_last_opened_module', String(mod.id));
+    setKauraTabVisibility('tab-module-detail');
 
     document.getElementById('detail-badge').textContent = mod.code;
     document.getElementById('detail-title').textContent = mod.title;
@@ -366,13 +412,18 @@ function openModuleDetail(modId) {
 }
 
 function openTrackPage(trackType) {
-    document.getElementById('tab-module-detail')?.classList.add('hidden');
-    document.getElementById('tab-learn')?.classList.remove('hidden');
+    if (document.getElementById('tab-welcome-hub')) {
+        setKauraTabVisibility('tab-learn');
+    } else {
+        document.getElementById('tab-module-detail')?.classList.add('hidden');
+        document.getElementById('tab-learn')?.classList.remove('hidden');
+    }
     initModulesPage(trackType || activeMainPage);
 }
 
 // --- SISTEM KUIS INTERAKTIF ---
 function startQuiz(modId) {
+    if (!Array.isArray(window.modulesData)) return;
     const mod = modulesData.find(m => String(m.id) === String(modId));
     if (!mod || !mod.quizzes || !mod.quizzes.length) return;
     currentQuizModule = mod;
@@ -743,3 +794,14 @@ function chooseInitialTrack(track) {
         initModulesPage(track);
     }
 }
+
+// --- AUTO-VIEW BERDASARKAN QUERY URL DI INDEX ---
+document.addEventListener('DOMContentLoaded', () => {
+    if (!document.getElementById('tab-welcome-hub')) return;
+    const view = new URLSearchParams(window.location.search).get('view');
+    if (view === 'hosp') {
+        openHospitalityModules();
+    } else if (view === 'games') {
+        openMiniGameChooser();
+    }
+});
