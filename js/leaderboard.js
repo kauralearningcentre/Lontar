@@ -233,13 +233,15 @@
         wordBlasterScore,
         adjectiveMatchScore
     }) {
-        return (learningSeconds / 3600) * 10
-            + achievements
-            + wordJumbleScore / 100
-            + speedWordScore / 100
-            + storyTranslateScore / 100
-            + wordBlasterScore / 100
-            + adjectiveMatchScore / 100;
+        const totalGameScore = wordJumbleScore
+            + speedWordScore
+            + storyTranslateScore
+            + wordBlasterScore
+            + adjectiveMatchScore;
+
+        return (learningSeconds / 3600) * 15
+            + achievements * 4
+            + totalGameScore / 120;
     }
 
     function normalizeEntry(entry) {
@@ -249,12 +251,13 @@
             ? entry.achievements.length
             : parseNonNegativeNumber(entry.achievementCount ?? entry.totalAchievements ?? entry.achievements, 0);
 
-        let learningSeconds = parseNonNegativeNumber(
-            entry.learningSeconds ?? entry.totalSeconds ?? entry.durationSec,
-            0
-        );
+        const rawSeconds = entry.learningSeconds ?? entry.totalSeconds ?? entry.durationSec;
         const hoursValue = entry.learningHours ?? entry.hours;
-        if (hoursValue != null && hoursValue !== "") {
+
+        let learningSeconds = 0;
+        if (rawSeconds != null && rawSeconds !== "") {
+            learningSeconds = parseNonNegativeNumber(rawSeconds, 0);
+        } else if (hoursValue != null && hoursValue !== "") {
             const parsedHours = Number(hoursValue);
             learningSeconds = Number.isFinite(parsedHours) && parsedHours >= 0 ? parsedHours * 3600 : NaN;
         }
@@ -315,14 +318,21 @@
     }
 
     function compareEntries(a, b) {
+        const gameA = a.wordJumbleScore
+            + a.speedWordScore
+            + a.storyTranslateScore
+            + a.wordBlasterScore
+            + a.adjectiveMatchScore;
+        const gameB = b.wordJumbleScore
+            + b.speedWordScore
+            + b.storyTranslateScore
+            + b.wordBlasterScore
+            + b.adjectiveMatchScore;
+
         return b.points - a.points
             || b.learningSeconds - a.learningSeconds
             || b.achievements - a.achievements
-            || b.wordJumbleScore - a.wordJumbleScore
-            || b.speedWordScore - a.speedWordScore
-            || b.storyTranslateScore - a.storyTranslateScore
-            || b.wordBlasterScore - a.wordBlasterScore
-            || b.adjectiveMatchScore - a.adjectiveMatchScore
+            || gameB - gameA
             || a.username.localeCompare(b.username, "id");
     }
 
