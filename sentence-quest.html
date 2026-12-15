@@ -35,7 +35,6 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Single highlight saat kata kunci digunakan */
         .word-used-highlight {
             border-color: #059669 !important;
             background-color: #ecfdf5 !important;
@@ -43,20 +42,13 @@
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* Custom subtle scrollbar untuk area review hasil */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb {
             background-color: #d6d3d1;
             border-radius: 9999px;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background-color: #a8a29e;
-        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #a8a29e; }
     </style>
 </head>
 <body class="antialiased selection:bg-resort-emerald selection:text-white pb-20 sm:pb-16">
@@ -70,43 +62,32 @@
     <!-- Main Content Container -->
     <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 space-y-4">
 
-        <!-- Sub-Bar Navigasi & Status Game (Terintegrasi dengan Kaura Header) -->
-        <div class="rounded-2xl bg-white/95 backdrop-blur-xs border border-stone-200/90 px-3.5 py-2.5 sm:px-5 sm:py-3.5 shadow-sm flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-                <a href="index.html?view=games" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-resort-sand hover:bg-stone-200/80 border border-stone-300/80 text-xs font-bold text-resort-charcoal transition shrink-0 shadow-2xs">
-                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
-                    <span class="hidden sm:inline">Mini Game</span>
-                </a>
-                <div class="min-w-0">
-                    <div class="font-serif font-extrabold text-sm sm:text-base text-resort-charcoal leading-none truncate">Sentence Quest</div>
-                    <div id="hud-world-subtitle" class="text-[11px] text-resort-emerald font-bold mt-1 truncate flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-resort-emerald inline-block"></span>
-                        <span>World 1 • Simple Present</span>
-                    </div>
-                </div>
-            </div>
+        <!-- Sub-Bar Navigasi Ringkas (Tanpa Redundansi Judul & Bintang) -->
+        <div class="flex items-center justify-between gap-2">
+            <a href="index.html?view=games" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-xs font-extrabold text-resort-charcoal transition shrink-0 shadow-2xs">
+                <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                <span>Kembali ke Mini Game</span>
+            </a>
+
+            <!-- Elemen tersembunyi untuk kompatibilitas JS -->
+            <span id="hud-world-subtitle" class="hidden"></span>
+            <span id="total-stars" class="hidden">0</span>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <!-- Streak Badge -->
-                <div id="streak-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-50 border border-orange-300/90 text-[11px] sm:text-xs font-extrabold text-orange-800 shadow-2xs" title="Win Streak">
+                <div id="streak-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-300/90 text-[11px] sm:text-xs font-extrabold text-orange-800 shadow-2xs" title="Win Streak">
                     <i class="fa-solid fa-fire text-orange-500"></i>
                     <span id="streak-text">0</span>
                 </div>
 
-                <!-- Stars -->
-                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300/90 text-xs font-extrabold text-amber-950 shadow-2xs" title="Total Bintang">
-                    <i class="fa-solid fa-star text-amber-500"></i>
-                    <span id="total-stars">0</span>
-                </div>
-
                 <!-- Cooldown Timer Badge -->
-                <div id="hud-cooldown-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] sm:text-xs font-extrabold text-rose-800 shadow-2xs" title="Penalti Main Stage Aktif">
+                <div id="hud-cooldown-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] sm:text-xs font-extrabold text-rose-800 shadow-2xs" title="Penalti Main Stage Aktif">
                     <i class="fa-solid fa-hourglass-half text-rose-600 animate-pulse"></i>
                     <span id="hud-cooldown-text" class="font-mono">05:00</span>
                 </div>
 
                 <!-- Sound Toggle -->
-                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-resort-sand hover:bg-stone-200/80 border border-stone-300/80 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition shadow-2xs" title="Suara Efek">
+                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition shadow-2xs" title="Suara Efek">
                     <i class="fa-solid fa-volume-high text-xs"></i>
                 </button>
             </div>
@@ -139,41 +120,35 @@
                             <i class="fa-solid fa-layer-group text-resort-emerald"></i>
                             <span>Pilih World Grammar</span>
                         </span>
-                        <span id="total-worlds-stars-summary" class="text-resort-emerald bg-emerald-50 border border-emerald-200/90 px-2.5 py-0.5 rounded-lg">Total Bintang: 0 / 198</span>
+                        <span id="total-worlds-stars-summary" class="text-amber-900 bg-amber-50 border border-amber-200/90 px-2.5 py-0.5 rounded-lg">Total Bintang: 0 / 198</span>
                     </div>
                     <div id="world-selector-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
                 </div>
 
+                <!-- Detail World Aktif (Tanpa Badge Berulang) -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pt-4 border-t border-stone-200/80">
                     <div class="space-y-2 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span id="world-badge-tag" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-resort-emerald text-[11px] font-extrabold uppercase tracking-wider">
-                                WORLD 1 • KEBIASAAN & FAKTA
-                            </span>
-                            <button onclick="toggleWorldCheatSheet()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-resort-sand hover:bg-amber-50 border border-stone-300 hover:border-amber-300 text-stone-700 hover:text-amber-900 text-[11px] font-extrabold transition">
+                        <span id="world-badge-tag" class="hidden"></span>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h1 id="world-main-title" class="font-serif text-xl sm:text-3xl font-black text-resort-charcoal tracking-tight">Simple Present Tense</h1>
+                            <button onclick="toggleWorldCheatSheet()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-resort-sand hover:bg-amber-50 border border-stone-300 hover:border-amber-300 text-stone-700 hover:text-amber-900 text-xs font-extrabold transition">
                                 <i class="fa-solid fa-book-bookmark text-resort-gold"></i>
                                 <span>Ringkasan Rumus</span>
                             </button>
                         </div>
-                        <h1 id="world-main-title" class="font-serif text-xl sm:text-3xl font-black text-resort-charcoal tracking-tight">Simple Present Tense</h1>
                         <p id="world-main-desc" class="text-xs sm:text-sm text-stone-600 max-w-xl leading-relaxed font-medium">
                             Kuasai kalimat kebiasaan, fakta umum, subjek tunggal (-s/-es), hingga kalimat negatif & tanya.
                         </p>
                     </div>
 
+                    <!-- Progres Stage Selesai (Informasi Unik, Tidak Mengulang Bintang World) -->
                     <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 bg-gradient-to-br from-resort-sand to-stone-100/70 border border-stone-200/90 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shrink-0 sm:min-w-[215px]">
-                        <div>
-                            <div class="text-[11px] text-stone-500 font-extrabold uppercase tracking-wide">Progres Bintang World</div>
-                            <div class="flex items-center gap-1.5 text-lg sm:text-2xl font-black text-amber-500 mt-0.5">
-                                <i class="fa-solid fa-star text-sm sm:text-lg"></i>
-                                <span id="world-stars-progress" class="text-resort-charcoal">0 / 33</span>
-                            </div>
+                        <span id="world-stars-progress" class="hidden">0 / 33</span>
+                        <div class="sm:text-right">
+                            <div class="text-[11px] text-stone-500 font-extrabold uppercase tracking-wide">Stage Selesai</div>
+                            <div id="world-stages-completed-text" class="text-xl sm:text-2xl font-black text-resort-emerald mt-0.5">0 / 10</div>
                         </div>
-                        <div class="w-36 sm:w-full space-y-1.5">
-                            <div class="flex justify-between text-[11px] font-bold text-stone-600">
-                                <span>Stage Selesai</span>
-                                <span id="world-stages-completed-text" class="text-resort-emerald font-extrabold">0 / 10</span>
-                            </div>
+                        <div class="w-36 sm:w-full space-y-1">
                             <div class="w-full h-2.5 rounded-full bg-stone-200/90 overflow-hidden p-0.5">
                                 <div id="world-stages-progress-bar" class="h-full rounded-full bg-gradient-to-r from-resort-emerald to-amber-500 transition-all duration-300" style="width: 0%"></div>
                             </div>
@@ -382,7 +357,7 @@
                 <!-- Instruction -->
                 <p id="gameplay-instruction" class="text-xs sm:text-sm text-resort-charcoal font-semibold text-center bg-resort-sand border border-stone-200 rounded-2xl px-3.5 py-3 leading-relaxed"></p>
 
-                <!-- Quick-Insert Chips (Satu Highlight Langsung pada Kartu Kata Kunci) -->
+                <!-- Quick-Insert Chips -->
                 <div>
                     <div id="live-requirement-pills" class="hidden" aria-hidden="true"></div>
                     <div id="quick-insert-chips" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
