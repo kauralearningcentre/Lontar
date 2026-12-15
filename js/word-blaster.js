@@ -732,12 +732,12 @@
       wbEnemies = wbEnemies.filter(e => e !== target);
       if (wbLockedEnemy === target) wbLockedEnemy = null;
       wbWordsSolved += 1;
-      wbScore += 25;
+      wbScore += 15;
       maybeUpdateBestScore();
-      showScoreNotification(25, wbScore, 'EMP BLAST');
+      showScoreNotification(15, wbScore, 'EMP BLAST');
       spawnWbExplosionParticles(target.x, target.y, '#38BDF8', 26);
       wbShockwaves.push({ x: target.x, y: target.y, radius: 10, maxRadius: 110, life: 1.0, color: '#38BDF8' });
-      wbFloatingTexts.push({ x: target.x, y: target.y - 10, text: '+25 EMP!', color: '#38BDF8', life: 1.0 });
+      wbFloatingTexts.push({ x: target.x, y: target.y - 10, text: '+15 EMP!', color: '#38BDF8', life: 1.0 });
       wbScreenShake = 6;
       playLaserShotSound(true, wbCombo);
       speakText(target.word, 0.95);
@@ -865,7 +865,7 @@
         wbLockedEnemy = null;
         wbWordsSolved += 1;
         wbCombo += 1;
-        const pointsEarned = destroyed.activeAnswer.length * 15 + Math.min(50, wbCombo * 2);
+        const pointsEarned = destroyed.activeAnswer.length * 10 + Math.min(50, wbCombo * 2);
         wbScore += pointsEarned;
         maybeUpdateBestScore();
 
