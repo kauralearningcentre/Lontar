@@ -606,10 +606,39 @@
         scheduleRoundTransition(1700, () => startSpeedWordRound(false));
     }
 
-    function getModePointMultiplier() {
-        if (swMode === 'survival') return 1.25;
-        if (swMode === 'perword') return 1.05;
+   function getModePointMultiplier() {
+        if (swMode === 'survival') return 1.15;
         return 1.0;
+    }
+
+    function getNormalizedSpeedBonus(maxSpeedBonus = 18) {
+        if (swMode === 'timed60') {
+            const fastWindow = 15;
+            const clampedElapsed = Math.min(fastWindow, Math.max(0, wordElapsedSeconds));
+            const ratio = Math.max(0, (fastWindow - clampedElapsed) / fastWindow);
+            return Math.round(ratio * maxSpeedBonus);
+        }
+
+        const limit = Math.max(1, Number(swTimeLimit) || 1);
+        const ratio = Math.max(0, Math.min(1, swTimeRemaining / limit));
+        return Math.round(ratio * maxSpeedBonus);
+    }
+
+    function calculatePointsForWord(wordLength) {
+        const safeLen = Math.max(1, Number(wordLength) || 0);
+
+        if (usedFullHintReveal) {
+            return safeLen * 3;
+        }
+
+        const base = safeLen * 8;
+        const streakBonus = Math.min(swStreak, 8) * 5;
+        const speedBonus = getNormalizedSpeedBonus(18);
+        const modeMultiplier = getModePointMultiplier();
+        const hintPenaltyFactor = Math.max(0.45, 1 - (swHintCount * 0.15));
+
+        const rawPoints = (base + streakBonus + speedBonus) * modeMultiplier * hintPenaltyFactor;
+        return Math.max(safeLen * 3, Math.round(rawPoints));
     }
 
     function getNormalizedSpeedBonus(maxSpeedBonus = 30) {
