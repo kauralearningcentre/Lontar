@@ -2,6 +2,9 @@
     const apiUrl = window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl;
     const weekLabel = document.getElementById("leaderboard-week");
     const statusBox = document.getElementById("leaderboard-status");
+    const modeDesc = document.getElementById("leaderboard-mode-desc");
+    const otherDesc = document.getElementById("other-participants-desc");
+    const theadEl = document.getElementById("leaderboard-thead");
     const rowsContainer = document.getElementById("leaderboard-rows");
     const podiumSection = document.getElementById("podium-section");
     const podiumContainer = document.getElementById("leaderboard-podium");
@@ -14,13 +17,74 @@
     const currentButton = document.getElementById("week-current");
     const nextButton = document.getElementById("week-next");
     const refreshButton = document.getElementById("leaderboard-refresh");
+    const tabOverall = document.getElementById("tab-overall");
+    const tabModules = document.getElementById("tab-modules");
+    const tabGames = document.getElementById("tab-games");
 
-    const TABLE_COLUMNS = 11;
     const weekCache = new Map();
 
+    let activeTab = "overall"; // "overall" | "modules" | "games"
     let selectedWeekStart = getWeekStart(new Date());
     let requestId = 0;
     let activeController = null;
+    let currentWeekData = [];
+    let previousWeekData = [];
+
+    function setActiveTab(nextTab) {
+        if (activeTab === nextTab) return;
+        activeTab = nextTab;
+        updateTabUI();
+        renderActiveViews();
+    }
+
+    function updateTabUI() {
+        const tabs = [
+            { id: "overall", el: tabOverall },
+            { id: "modules", el: tabModules },
+            { id: "games", el: tabGames }
+        ];
+
+        tabs.forEach(({ id, el }) => {
+            if (!el) return;
+            const selected = activeTab === id;
+            el.setAttribute("aria-selected", String(selected));
+            el.className = selected
+                ? "px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition flex items-center gap-2"
+                : "px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition flex items-center gap-2";
+        });
+
+        if (modeDesc) {
+            if (activeTab === "modules") {
+                modeDesc.textContent = "Peringkat khusus penyelesaian modul (diurutkan dari jumlah modul selesai, poin modul, dan waktu belajar).";
+            } else if (activeTab === "games") {
+                modeDesc.textContent = "Peringkat khusus skor mini-game (diurutkan dari akumulasi skor 5 mini-game pada minggu terpilih).";
+            } else {
+                modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan mini-game.";
+            }
+        }
+
+        if (otherDesc) {
+            if (activeTab === "modules") {
+                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan penyelesaian modul minggu ini.";
+            } else if (activeTab === "games") {
+                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan skor mini-game minggu ini.";
+            } else {
+                otherDesc.textContent = "Daftar peserta setelah posisi tiga besar pada periode ini.";
+            }
+        }
+    }
+
+    tabOverall?.addEventListener("click", function () {
+        setActiveTab("overall");
+    });
+
+    tabModules?.addEventListener("click", function () {
+        setActiveTab("modules");
+    });
+
+    tabGames?.addEventListener("click", function () {
+        setActiveTab("games");
+    });
 
     previousButton?.addEventListener("click", function () {
         selectedWeekStart = addDays(selectedWeekStart, -7);
@@ -207,7 +271,11 @@
         return cell;
     }
 
-    function renderTableMessage(message, colspan = TABLE_COLUMNS) {
+    function getColumnCountForTab() {
+        return activeTab === "overall" ? 11 : 7;
+    }
+
+    function renderTableMessage(message, colspan = getColumnCountForTab()) {
         if (!rowsContainer) return;
         rowsContainer.replaceChildren();
         const row = document.createElement("tr");
@@ -309,12 +377,20 @@
             entry.username || entry.userName || entry.user_name || entry.name || entry.accountName || "Siswa"
         ).trim() || "Siswa";
 
+        const roundedModules = Math.round(moduleCount);
+        const totalGameScore = wordJumbleScore
+            + speedWordScore
+            + storyTranslateScore
+            + wordBlasterScore
+            + adjectiveMatchScore;
+
         const normalized = {
             username: displayUsername,
             name: displayUsername,
             rawUsername: entry.username || "",
             rawName: entry.name || "",
-            moduleCount: Math.round(moduleCount),
+            moduleCount: roundedModules,
+            modulePoints: roundedModules * 25,
             learningSeconds,
             achievements,
             wordJumbleScore,
@@ -322,6 +398,7 @@
             storyTranslateScore,
             wordBlasterScore,
             adjectiveMatchScore,
+            totalGameScore,
             points: 0
         };
 
@@ -333,24 +410,46 @@
         return normalized;
     }
 
-    function compareEntries(a, b) {
-        const gameA = a.wordJumbleScore
-            + a.speedWordScore
-            + a.storyTranslateScore
-            + a.wordBlasterScore
-            + a.adjectiveMatchScore;
-        const gameB = b.wordJumbleScore
-            + b.speedWordScore
-            + b.storyTranslateScore
-            + b.wordBlasterScore
-            + b.adjectiveMatchScore;
-
-        return b.points - a.points
+    function sortForActiveTab(entries) {
+        const list = [...entries];
+        if (activeTab === "modules") {
+            return list.sort((a, b) =>
+                b.moduleCount - a.moduleCount
+                || b.modulePoints - a.modulePoints
+                || b.learningSeconds - a.learningSeconds
+                || b.achievements - a.achievements
+                || a.username.localeCompare(b.username, "id")
+            );
+        }
+        if (activeTab === "games") {
+            return list.sort((a, b) =>
+                b.totalGameScore - a.totalGameScore
+                || b.wordBlasterScore - a.wordBlasterScore
+                || b.wordJumbleScore - a.wordJumbleScore
+                || b.speedWordScore - a.speedWordScore
+                || b.storyTranslateScore - a.storyTranslateScore
+                || b.adjectiveMatchScore - a.adjectiveMatchScore
+                || a.username.localeCompare(b.username, "id")
+            );
+        }
+        return list.sort((a, b) =>
+            b.points - a.points
             || b.moduleCount - a.moduleCount
             || b.learningSeconds - a.learningSeconds
             || b.achievements - a.achievements
-            || gameB - gameA
-            || a.username.localeCompare(b.username, "id");
+            || b.totalGameScore - a.totalGameScore
+            || a.username.localeCompare(b.username, "id")
+        );
+    }
+
+    function getPrimaryMetricText(entry) {
+        if (activeTab === "modules") {
+            return `${entry.moduleCount} modul`;
+        }
+        if (activeTab === "games") {
+            return `${entry.totalGameScore} skor`;
+        }
+        return `${entry.points.toFixed(1)} poin`;
     }
 
     function formatDuration(seconds) {
@@ -443,14 +542,24 @@
 
             const pointsEl = document.createElement("p");
             pointsEl.className = "font-extrabold text-resort-emerald text-2xl sm:text-3xl mt-2.5 tabular-nums";
-            pointsEl.textContent = `${entry.points.toFixed(1)} poin`;
+            pointsEl.textContent = getPrimaryMetricText(entry);
             card.appendChild(pointsEl);
 
             const primaryStats = document.createElement("div");
-            primaryStats.className = "grid grid-cols-3 gap-2 mt-4";
-            primaryStats.appendChild(createHighlightStat("Modul", `${entry.moduleCount} modul`));
-            primaryStats.appendChild(createHighlightStat("Belajar", formatDuration(entry.learningSeconds)));
-            primaryStats.appendChild(createHighlightStat("Badge", `${entry.achievements} badge`));
+            if (activeTab === "modules") {
+                primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
+                primaryStats.appendChild(createHighlightStat("Poin Modul", `${entry.modulePoints} poin`));
+                primaryStats.appendChild(createHighlightStat("Belajar", formatDuration(entry.learningSeconds)));
+            } else if (activeTab === "games") {
+                primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
+                primaryStats.appendChild(createHighlightStat("Skor Game", `${entry.totalGameScore} pts`));
+                primaryStats.appendChild(createHighlightStat("Poin Mingguan", `${entry.points.toFixed(1)} poin`));
+            } else {
+                primaryStats.className = "grid grid-cols-3 gap-2 mt-4";
+                primaryStats.appendChild(createHighlightStat("Modul", `${entry.moduleCount} modul`));
+                primaryStats.appendChild(createHighlightStat("Belajar", formatDuration(entry.learningSeconds)));
+                primaryStats.appendChild(createHighlightStat("Badge", `${entry.achievements} badge`));
+            }
             card.appendChild(primaryStats);
 
             const gamesStrip = document.createElement("div");
@@ -482,7 +591,58 @@
         container.appendChild(fragment);
     }
 
+    function renderTableHeader() {
+        if (!theadEl) return;
+        if (activeTab === "modules") {
+            theadEl.innerHTML = `
+                <tr>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Modul Selesai</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Waktu Belajar</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Badge</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Poin Modul</th>
+                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
+                </tr>
+            `;
+            return;
+        }
+
+        if (activeTab === "games") {
+            theadEl.innerHTML = `
+                <tr>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Word Jumble</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Speed Word</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Story Translate</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Word Blaster</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Adj. Match</th>
+                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Skor Game</th>
+                </tr>
+            `;
+            return;
+        }
+
+        theadEl.innerHTML = `
+            <tr>
+                <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Modul</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Belajar</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Badge</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Jumble</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Speed Word</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Story Translate</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
+                <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
+            </tr>
+        `;
+    }
+
     function renderRows(entries) {
+        renderTableHeader();
         if (!rowsContainer) return;
         rowsContainer.replaceChildren();
 
@@ -524,14 +684,27 @@
                 }
                 row.appendChild(nameCell);
 
-                createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
-                createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
-                createCell(row, String(entry.achievements), "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
-                createCell(row, `${entry.wordJumbleScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
-                createCell(row, `${entry.speedWordScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
-                createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
-                createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
-                createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                if (activeTab === "modules") {
+                    createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-bold text-resort-emerald tabular-nums");
+                    createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
+                    createCell(row, String(entry.achievements), "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
+                    createCell(row, `${entry.modulePoints} poin`, "px-4 py-3.5 text-sm font-semibold text-stone-700 tabular-nums");
+                } else if (activeTab === "games") {
+                    createCell(row, `${entry.wordJumbleScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.speedWordScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                } else {
+                    createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
+                    createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
+                    createCell(row, String(entry.achievements), "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
+                    createCell(row, `${entry.wordJumbleScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.speedWordScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                }
 
                 const pointsCell = document.createElement("td");
                 pointsCell.className = "px-6 py-3.5 text-right";
@@ -539,7 +712,7 @@
                 pointsBadge.className = isSelf
                     ? "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-600 text-sm font-extrabold text-white tabular-nums"
                     : "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
-                pointsBadge.textContent = `${entry.points.toFixed(1)} poin`;
+                pointsBadge.textContent = getPrimaryMetricText(entry);
                 pointsCell.appendChild(pointsBadge);
                 row.appendChild(pointsCell);
 
@@ -549,6 +722,20 @@
         }
 
         renderPodium(entries.slice(0, 3));
+    }
+
+    function renderActiveViews() {
+        const sortedCurrent = sortForActiveTab(currentWeekData);
+        renderRows(sortedCurrent);
+
+        if (previousWinnersSection && previousWinnersSection.dataset.ready === "true") {
+            const sortedPrevious = sortForActiveTab(previousWeekData);
+            renderPodium(
+                sortedPrevious.slice(0, 3),
+                previousPodiumContainer,
+                previousPodiumSection
+            );
+        }
     }
 
     function buildEndpointUrl(weekStart, weekEnd, { forceRefresh = false } = {}) {
@@ -583,8 +770,7 @@
 
         const normalized = result.leaderboard
             .map(normalizeEntry)
-            .filter(Boolean)
-            .sort(compareEntries);
+            .filter(Boolean);
 
         weekCache.set(key, normalized);
         return normalized;
@@ -624,7 +810,10 @@
         setNavigationDisabled(true, currentWeekStart);
         hideStatusBox(statusBox);
         hideStatusBox(previousWinnersStatus, "mb-4");
-        previousWinnersSection?.classList.add("hidden");
+        if (previousWinnersSection) {
+            previousWinnersSection.classList.add("hidden");
+            previousWinnersSection.dataset.ready = "false";
+        }
         previousPodiumSection?.classList.add("hidden");
         podiumSection?.classList.add("hidden");
         renderTableMessage("Memuat data leaderboard...");
@@ -645,8 +834,10 @@
             if (currentRequestId !== requestId || controller.signal.aborted) return;
 
             if (currentResult.status === "fulfilled") {
-                renderRows(currentResult.value);
+                currentWeekData = currentResult.value;
+                renderRows(sortForActiveTab(currentWeekData));
             } else {
+                currentWeekData = [];
                 const msg = getErrorMessage(currentResult.reason, "Gagal memuat leaderboard.");
                 renderTableMessage("Data belum dapat ditampilkan.");
                 if (msg) {
@@ -656,18 +847,20 @@
 
             if (previousWinnersSection) {
                 previousWinnersSection.classList.remove("hidden");
+                previousWinnersSection.dataset.ready = "true";
             }
             if (previousWinnersLabel) {
                 previousWinnersLabel.textContent = formatWeekRange(previousWeekStart);
             }
 
             if (previousResult.status === "fulfilled") {
+                previousWeekData = previousResult.value;
                 renderPodium(
-                    previousResult.value.slice(0, 3),
+                    sortForActiveTab(previousWeekData).slice(0, 3),
                     previousPodiumContainer,
                     previousPodiumSection
                 );
-                if (!previousResult.value.length) {
+                if (!previousWeekData.length) {
                     applyStatusBox(
                         previousWinnersStatus,
                         "Belum ada data pemenang untuk minggu sebelumnya.",
@@ -676,6 +869,7 @@
                     );
                 }
             } else {
+                previousWeekData = [];
                 const prevMsg = getErrorMessage(
                     previousResult.reason,
                     "Gagal memuat pemenang minggu sebelumnya."
@@ -691,5 +885,6 @@
         }
     }
 
+    updateTabUI();
     loadLeaderboard();
 })();
