@@ -1,7 +1,7 @@
 /**
-- js/layout.js
-- Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
-- Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
+ * js/layout.js
+ * Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
+ * Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
  */
 
 if (typeof tailwind !== 'undefined') {
@@ -51,17 +51,19 @@ const KAURA_MENU = [
     {
         category: "Mini-Game Latihan",
         items: [
+            { id: "dnav-gameshub", href: "index.html?view=games", icon: "fa-grip", label: "Semua Mini-Game (6)", style: "default" },
             { id: "dnav-jumble", href: "word-jumble.html", icon: "fa-gamepad", label: "Word Jumble", style: "game" },
             { id: "dnav-speedword", href: "speed-word.html", icon: "fa-stopwatch", label: "Speed Word", style: "game" },
             { id: "dnav-storytranslate", href: "story-translate.html", icon: "fa-language", label: "Story Translate", style: "game" },
             { id: "dnav-wordblaster", href: "word-blaster.html", icon: "fa-jet-fighter-up", label: "Word Blaster (Arcade)", style: "game" },
-            { id: "dnav-adjectivegame", href: "adjective-match.html", icon: "fa-palette", label: "Adjective Match (Kata Sifat)", style: "game" }
+            { id: "dnav-adjectivegame", href: "adjective-match.html", icon: "fa-palette", label: "Adjective Match (Kata Sifat)", style: "game" },
+            { id: "dnav-sentencequest", href: "sentence-quest.html", icon: "fa-feather-pointed", label: "Sentence Quest (Grammar)", style: "game", tag: "Baru" }
         ]
     },
     {
         category: "Petualangan",
         items: [
-            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-gamepad", label: "Coming Soon", style: "game" }
+            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-compass", label: "Coming Soon", style: "game" }
         ]
     },
     {
@@ -128,7 +130,7 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
             }
 
             const rightBadge = item.tag
-                ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-emerald-100 text-resort-emerald'}">${item.tag}</span>`
+                ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : item.style === 'game' ? 'bg-resort-emerald text-amber-300' : 'bg-emerald-100 text-resort-emerald'}">${item.tag}</span>`
                 : (item.style === "help" ? `<i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>` : "");
 
             return `
@@ -350,12 +352,14 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
 window.toggleBurgerMenu = function() {
     const panel = document.getElementById("burger-menu-panel");
     const backdrop = document.getElementById("burger-menu-backdrop");
+    const btn = document.getElementById("burger-menu-btn");
     if (!panel || !backdrop) return;
     const isClosed = panel.classList.contains("translate-x-full");
     if (isClosed) {
         backdrop.classList.remove("hidden");
         requestAnimationFrame(() => backdrop.classList.remove("opacity-0"));
         panel.classList.remove("translate-x-full");
+        if (btn) btn.setAttribute("aria-expanded", "true");
     } else {
         closeBurgerMenu();
     }
@@ -364,8 +368,16 @@ window.toggleBurgerMenu = function() {
 window.closeBurgerMenu = function() {
     const panel = document.getElementById("burger-menu-panel");
     const backdrop = document.getElementById("burger-menu-backdrop");
+    const btn = document.getElementById("burger-menu-btn");
     if (!panel || !backdrop) return;
     panel.classList.add("translate-x-full");
     backdrop.classList.add("opacity-0");
+    if (btn) btn.setAttribute("aria-expanded", "false");
     setTimeout(() => backdrop.classList.add("hidden"), 300);
 };
+
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") {
+        window.closeBurgerMenu();
+    }
+});
