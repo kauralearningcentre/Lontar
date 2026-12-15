@@ -38,41 +38,6 @@
     }
 
     function updateTabUI() {
-        const tabs = [
-            { id: "overall", el: tabOverall },
-            { id: "modules", el: tabModules },
-            { id: "games", el: tabGames }
-        ];
-
-        tabs.forEach(({ id, el }) => {
-            if (!el) return;
-            const selected = activeTab === id;
-            el.setAttribute("aria-selected", String(selected));
-            el.className = selected
-                ? "px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition flex items-center gap-2"
-                : "px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition flex items-center gap-2";
-        });
-
-        if (modeDesc) {
-            if (activeTab === "modules") {
-                modeDesc.textContent = "Peringkat khusus penyelesaian modul (diurutkan dari jumlah modul selesai, poin modul, dan waktu belajar).";
-            } else if (activeTab === "games") {
-                modeDesc.textContent = "Peringkat khusus skor mini-game (diurutkan dari akumulasi skor 5 mini-game pada minggu terpilih).";
-            } else {
-                modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan mini-game.";
-            }
-        }
-
-        if (otherDesc) {
-            if (activeTab === "modules") {
-                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan penyelesaian modul minggu ini.";
-            } else if (activeTab === "games") {
-                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan skor mini-game minggu ini.";
-            } else {
-                otherDesc.textContent = "Daftar peserta setelah posisi tiga besar pada periode ini.";
-            }
-        }
-    }
 
     tabOverall?.addEventListener("click", function () {
         setActiveTab("overall");
