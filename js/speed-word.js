@@ -606,7 +606,7 @@
         scheduleRoundTransition(1700, () => startSpeedWordRound(false));
     }
 
-   function getModePointMultiplier() {
+    function getModePointMultiplier() {
         if (swMode === 'survival') return 1.15;
         return 1.0;
     }
@@ -639,36 +639,6 @@
 
         const rawPoints = (base + streakBonus + speedBonus) * modeMultiplier * hintPenaltyFactor;
         return Math.max(safeLen * 3, Math.round(rawPoints));
-    }
-
-    function getNormalizedSpeedBonus(maxSpeedBonus = 30) {
-        if (swMode === 'timed60') {
-            const fastWindow = 15;
-            const clampedElapsed = Math.min(fastWindow, Math.max(0, wordElapsedSeconds));
-            const ratio = Math.max(0, (fastWindow - clampedElapsed) / fastWindow);
-            return Math.round(ratio * maxSpeedBonus);
-        }
-
-        const limit = Math.max(1, Number(swTimeLimit) || 1);
-        const ratio = Math.max(0, Math.min(1, swTimeRemaining / limit));
-        return Math.round(ratio * maxSpeedBonus);
-    }
-
-    function calculatePointsForWord(wordLength) {
-        const safeLen = Math.max(1, Number(wordLength) || 0);
-
-        if (usedFullHintReveal) {
-            return safeLen * 4;
-        }
-
-        const base = safeLen * 12;
-        const streakBonus = Math.min(swStreak, 10) * 8;
-        const speedBonus = getNormalizedSpeedBonus(30);
-        const modeMultiplier = getModePointMultiplier();
-        const hintPenaltyFactor = Math.max(0.4, 1 - (swHintCount * 0.15));
-
-        const rawPoints = (base + streakBonus + speedBonus) * modeMultiplier * hintPenaltyFactor;
-        return Math.max(safeLen * 4, Math.round(rawPoints));
     }
 
     function completeWordSuccess(targetWord, fromFullHint = false) {
