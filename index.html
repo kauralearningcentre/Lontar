@@ -12,6 +12,14 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .hub-card {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .hub-card:hover {
+            transform: translateY(-4px);
+        }
+    </style>
 </head>
 <body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
 
@@ -25,120 +33,192 @@
         <!-- 1. HALAMAN PILIHAN AKTIVITAS AWAL (TAMPIL PERTAMA KALI)   -->
         <!-- ========================================================= -->
         <section id="tab-welcome-hub" class="tab-content">
-            <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-6 sm:p-10 mb-8 shadow-md border border-emerald-900">
-                <div class="relative z-10 max-w-2xl">
-                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
-                        <i class="fa-solid fa-sparkles"></i> Kaura Learning Centre
-                    </span>
-                    <h1 id="welcome-greeting" class="font-serif font-bold text-2xl sm:text-4xl mt-3 leading-snug text-white">
-                        Mau belajar atau main apa hari ini?
-                    </h1>
-                    <p class="text-emerald-50 text-sm sm:text-base mt-2 leading-relaxed">
-                        Pilih fokus kegiatanmu hari ini—mulai dari modul perhotelan, percakapan umum, roleplay, hingga mini game interaktif.
-                    </p>
+            <!-- Hero Banner Hidup -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-10 mb-8 shadow-lg border border-emerald-900">
+                <!-- Dekorasi Cahaya -->
+                <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-amber-400/15 blur-3xl"></div>
+                <div class="pointer-events-none absolute -bottom-24 left-1/3 w-80 h-80 rounded-full bg-emerald-300/10 blur-3xl"></div>
+
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-8">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                                <i class="fa-solid fa-sparkles"></i> Kaura Learning Centre
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-100 bg-black/20 px-3 py-1 rounded-full">
+                                <i class="fa-regular fa-calendar-check text-amber-300"></i> Mode Interaktif
+                            </span>
+                        </div>
+
+                        <h1 id="welcome-greeting" class="font-serif font-extrabold text-2xl sm:text-4xl mt-3.5 leading-tight text-white">
+                            Mau belajar atau main apa hari ini?
+                        </h1>
+                        <p class="text-emerald-50/90 text-sm sm:text-base mt-2.5 max-w-2xl leading-relaxed">
+                            Pilih jalur belajarmu hari ini—mulai dari standar pelayanan hotel, percakapan umum, simulasi lapangan, atau pemanasan lewat mini game.
+                        </p>
+
+                        <!-- Quick Mood Pills -->
+                        <div class="mt-5 flex flex-wrap gap-2">
+                            <button onclick="openHospitalityModules()" class="px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-resort-charcoal text-xs font-extrabold transition inline-flex items-center gap-1.5 shadow-xs">
+                                <i class="fa-solid fa-bolt"></i> Siap Layani Tamu
+                            </button>
+                            <button onclick="openMiniGameChooser()" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-dice"></i> Pemanasan 5 Menit (Game)
+                            </button>
+                            <a href="roleplay.html" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-emerald-50 border border-white/15 text-xs font-bold transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-microphone-lines"></i> Latihan Dialog
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Ringkasan Progres di Sisi Kanan -->
+                    <div class="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5">
+                        <div class="flex items-center justify-between text-xs font-bold text-amber-300 uppercase tracking-wider mb-2">
+                            <span>Progres Hospitality</span>
+                            <span id="hub-hosp-count">0 Modul</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden mb-3">
+                            <div id="hub-hosp-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="hub-hosp-note" class="text-xs text-emerald-50/90 leading-relaxed">
+                            Selesaikan modul dan kuis untuk mengumpulkan progres belajarmu.
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            <!-- Grid Pilihan Utama -->
+            <!-- Grid Pilihan Utama (4 Jalur) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <!-- 1. Hospitality Module -->
-                <div onclick="openHospitalityModules()" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div onclick="openHospitalityModules()" class="hub-card group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-resort-emerald to-emerald-500 opacity-80 group-hover:opacity-100 transition-opacity"></div>
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-resort-emerald flex items-center justify-center text-xl mb-4 group-hover:bg-resort-emerald group-hover:text-amber-300 transition-colors">
-                            <i class="fa-solid fa-bell-concierge"></i>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-resort-emerald flex items-center justify-center text-xl group-hover:bg-resort-emerald group-hover:text-amber-300 transition-colors">
+                                <i class="fa-solid fa-bell-concierge"></i>
+                            </div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-resort-emerald bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">Fokus Utama</span>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-resort-emerald bg-emerald-50 px-2.5 py-1 rounded-full">Modul Utama</span>
-                        <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
+                        <h2 class="font-serif font-bold text-xl text-resort-charcoal group-hover:text-resort-emerald transition-colors">
                             Hospitality Module
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Standar pelayanan tamu, ungkapan ramah, dan fasilitas hotel & resort.
+                            Sapaan ramah, penanganan tamu, dan penjelasan fasilitas hotel & resort.
                         </p>
                     </div>
-                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
-                        <span>Buka Modul</span>
-                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-extrabold text-resort-emerald">
+                        <span>Masuk ke Modul</span>
+                        <span class="w-7 h-7 rounded-full bg-emerald-50 group-hover:bg-resort-emerald group-hover:text-white flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </span>
                     </div>
                 </div>
 
                 <!-- 2. General Module -->
-                <div onclick="window.location.href='general-module.html'" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div onclick="window.location.href='general-module.html'" class="hub-card group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-amber-500 shadow-xs hover:shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-400 to-orange-400 opacity-80 group-hover:opacity-100 transition-opacity"></div>
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
-                            <i class="fa-solid fa-graduation-cap"></i>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-full">Bertahap</span>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Bahasa Umum</span>
-                        <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
+                        <h2 class="font-serif font-bold text-xl text-resort-charcoal group-hover:text-amber-700 transition-colors">
                             General Module
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Latihan bahasa Inggris bertahap dari dasar hingga percakapan sehari-hari.
+                            Bangun fondasi bahasa Inggris sehari-hari dari Kickstart sampai Pro Fluency.
                         </p>
                     </div>
-                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
+                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-extrabold text-amber-700">
                         <span>Buka General Module</span>
-                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        <span class="w-7 h-7 rounded-full bg-amber-50 group-hover:bg-amber-400 group-hover:text-resort-charcoal flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </span>
                     </div>
                 </div>
 
                 <!-- 3. Mini Game -->
-                <div onclick="openMiniGameChooser()" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div onclick="openMiniGameChooser()" class="hub-card group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-purple-500 shadow-xs hover:shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-purple-500 to-amber-400 opacity-80 group-hover:opacity-100 transition-opacity"></div>
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-amber-100/80 text-resort-gold flex items-center justify-center text-xl mb-4 group-hover:bg-resort-gold group-hover:text-white transition-colors">
-                            <i class="fa-solid fa-gamepad"></i>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                                <i class="fa-solid fa-gamepad"></i>
+                            </div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 bg-purple-50 border border-purple-200/80 px-2.5 py-1 rounded-full">5 Game</span>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-full">Permainan</span>
-                        <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
+                        <h2 class="font-serif font-bold text-xl text-resort-charcoal group-hover:text-purple-700 transition-colors">
                             Mini Game
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Pilih game latihan: Word Jumble, Speed Word, Word Blaster, dan lainnya.
+                            Latihan refleks kosakata & susun kata lewat Word Blaster, Speed Word, dan lainnya.
                         </p>
                     </div>
-                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
+                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-extrabold text-purple-700">
                         <span>Pilih Mini Game</span>
-                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        <span class="w-7 h-7 rounded-full bg-purple-50 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </span>
                     </div>
                 </div>
 
                 <!-- 4. Roleplay Lapangan -->
-                <div onclick="window.location.href='roleplay.html'" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div onclick="window.location.href='roleplay.html'" class="hub-card group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-stone-700 to-resort-emerald opacity-80 group-hover:opacity-100 transition-opacity"></div>
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-stone-100 text-resort-charcoal flex items-center justify-center text-xl mb-4 group-hover:bg-resort-charcoal group-hover:text-white transition-colors">
-                            <i class="fa-solid fa-comments"></i>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-stone-100 text-resort-charcoal flex items-center justify-center text-xl group-hover:bg-resort-charcoal group-hover:text-amber-300 transition-colors">
+                                <i class="fa-solid fa-comments"></i>
+                            </div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-full">Simulasi</span>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-600 bg-stone-100 px-2.5 py-1 rounded-full">Simulasi</span>
-                        <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
+                        <h2 class="font-serif font-bold text-xl text-resort-charcoal group-hover:text-resort-emerald transition-colors">
                             Roleplay Lapangan
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Latih skenario percakapan langsung dengan tamu sebelum praktik di lapangan.
+                            Simulasi percakapan langsung dengan tamu lengkap dengan audio pelafalan.
                         </p>
                     </div>
-                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
+                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-extrabold text-resort-charcoal">
                         <span>Mulai Roleplay</span>
-                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        <span class="w-7 h-7 rounded-full bg-stone-100 group-hover:bg-resort-charcoal group-hover:text-white flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </span>
                     </div>
                 </div>
             </div>
 
-            <!-- Akses Cepat Tambahan (Buku Saku, Word Bank, Live Class, Leaderboard) -->
-            <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <a href="buku-saku.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
-                    <i class="fa-solid fa-book-open text-resort-emerald"></i>
-                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Buku Saku</span>
+            <!-- Akses Cepat Tambahan -->
+            <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <a href="buku-saku.html" class="hub-card bg-white hover:bg-emerald-50/50 border border-stone-200 hover:border-resort-emerald rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-2xs">
+                    <span class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-resort-emerald flex items-center justify-center text-sm"><i class="fa-solid fa-book-open"></i></span>
+                        <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Buku Saku</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-[11px] text-stone-400"></i>
                 </a>
-                <a href="word-bank.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
-                    <i class="fa-solid fa-layer-group text-resort-emerald"></i>
-                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Word Bank</span>
+                <a href="word-bank.html" class="hub-card bg-white hover:bg-emerald-50/50 border border-stone-200 hover:border-resort-emerald rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-2xs">
+                    <span class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-layer-group"></i></span>
+                        <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Word Bank</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-[11px] text-stone-400"></i>
                 </a>
-                <a href="live-class.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
-                    <i class="fa-solid fa-chalkboard-user text-resort-emerald"></i>
-                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Live Class</span>
+                <a href="live-class.html" class="hub-card bg-white hover:bg-emerald-50/50 border border-stone-200 hover:border-resort-emerald rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-2xs">
+                    <span class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-resort-emerald flex items-center justify-center text-sm"><i class="fa-solid fa-chalkboard-user"></i></span>
+                        <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Live Class</span>
+                    </span>
+                    <span class="text-[10px] font-extrabold uppercase bg-emerald-100 text-resort-emerald px-2 py-0.5 rounded-full">Live</span>
                 </a>
-                <a href="leaderboard.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
-                    <i class="fa-solid fa-trophy text-resort-gold"></i>
-                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Leaderboard</span>
+                <a href="leaderboard.html" class="hub-card bg-white hover:bg-amber-50/50 border border-stone-200 hover:border-amber-400 rounded-2xl px-4 py-3.5 flex items-center justify-between shadow-2xs">
+                    <span class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-resort-gold flex items-center justify-center text-sm"><i class="fa-solid fa-trophy"></i></span>
+                        <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Leaderboard</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-[11px] text-stone-400"></i>
                 </a>
             </div>
         </section>
@@ -154,7 +234,7 @@
                 </button>
             </div>
 
-            <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-6 sm:p-9 mb-6 shadow-md border border-emerald-900">
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 mb-6 shadow-md border border-emerald-900">
                 <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
                     <i class="fa-solid fa-gamepad"></i> Mini-Game Latihan
                 </span>
@@ -167,59 +247,59 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                <a href="word-jumble.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                <a href="word-jumble.html" class="hub-card group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald">
                     <div>
-                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
                             <i class="fa-solid fa-gamepad"></i>
                         </div>
                         <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Word Jumble</h2>
                         <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Susun huruf atau kata acak menjadi bentuk yang benar.</p>
                     </div>
-                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i></span>
                 </a>
 
-                <a href="speed-word.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                <a href="speed-word.html" class="hub-card group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald">
                     <div>
-                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
                             <i class="fa-solid fa-stopwatch"></i>
                         </div>
                         <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Speed Word</h2>
                         <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Uji kecepatan mengenali kosakata dalam batas waktu.</p>
                     </div>
-                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i></span>
                 </a>
 
-                <a href="story-translate.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                <a href="story-translate.html" class="hub-card group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald">
                     <div>
-                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
                             <i class="fa-solid fa-language"></i>
                         </div>
                         <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Story Translate</h2>
                         <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Terjemahkan potongan cerita pendek dengan makna yang tepat.</p>
                     </div>
-                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i></span>
                 </a>
 
-                <a href="word-blaster.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                <a href="word-blaster.html" class="hub-card group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald">
                     <div>
-                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
                             <i class="fa-solid fa-jet-fighter-up"></i>
                         </div>
                         <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Word Blaster (Arcade)</h2>
                         <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Latihan cepat mencocokkan dan menembak kosakata yang tepat.</p>
                     </div>
-                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i></span>
                 </a>
 
-                <a href="adjective-match.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                <a href="adjective-match.html" class="hub-card group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald">
                     <div>
-                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
                             <i class="fa-solid fa-palette"></i>
                         </div>
                         <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Adjective Match</h2>
                         <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Pasangkan kata sifat dengan konteks dan makna yang sesuai.</p>
                     </div>
-                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i></span>
                 </a>
             </div>
         </section>
@@ -331,6 +411,24 @@
             }
         }
 
+        // Isi ringkasan progres hospitality di hero hub jika modulesData tersedia
+        if (Array.isArray(window.modulesData)) {
+            const hospMods = window.modulesData.filter(m => m.track === 'hosp');
+            const doneList = JSON.parse(localStorage.getItem('kaura_completed_modules') || '[]');
+            const doneCount = hospMods.filter(m => doneList.includes(String(m.id))).length;
+            const pct = hospMods.length ? Math.round((doneCount / hospMods.length) * 100) : 0;
+
+            const countEl = document.getElementById('hub-hosp-count');
+            const barEl = document.getElementById('hub-hosp-bar');
+            const noteEl = document.getElementById('hub-hosp-note');
+
+            if (countEl) countEl.textContent = `${doneCount}/${hospMods.length} Modul`;
+            if (barEl) barEl.style.width = `${pct}%`;
+            if (noteEl && doneCount > 0) {
+                noteEl.textContent = `Kamu sudah menuntaskan ${doneCount} modul hospitality. Lanjutkan ke modul berikutnya!`;
+            }
+        }
+
         function hideAllMainTabs() {
             document.getElementById('tab-welcome-hub')?.classList.add('hidden');
             document.getElementById('tab-minigame')?.classList.add('hidden');
@@ -363,7 +461,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Cek parameter URL jika diakses via ?view=hosp atau ?view=games
         const urlParams = new URLSearchParams(window.location.search);
         const initialView = urlParams.get('view');
         if (initialView === 'hosp') {
