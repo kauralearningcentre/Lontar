@@ -16,8 +16,12 @@
     let combo = 0;
     let lives = MAX_LIVES;
     let hints = 2;
+    let hintsUsedInWord = 0;
     let locked = true;
     let timerId = null;
+    let timerEndMs = 0;
+    let transitionTimeoutId = null;
+    let gameOverTimeoutId = null;
     let remainingSeconds = 0;
     let maxSeconds = 0;
     let currentRunId = '';
@@ -35,13 +39,46 @@
         return result;
     };
 
+    function clearPendingTimers() {
+        clearInterval(timerId);
+        timerId = null;
+        timerEndMs = 0;
+        if (transitionTimeoutId) {
+            clearTimeout(transitionTimeoutId);
+            transitionTimeoutId = null;
+        }
+        if (gameOverTimeoutId) {
+            clearTimeout(gameOverTimeoutId);
+            gameOverTimeoutId = null;
+        }
+    }
+
+    function scheduleTransition(fn, delay) {
+        if (transitionTimeoutId) {
+            clearTimeout(transitionTimeoutId);
+            transitionTimeoutId = null;
+        }
+        transitionTimeoutId = setTimeout(() => {
+            transitionTimeoutId = null;
+            fn();
+        }, delay);
+    }
+
     function createRunId() {
         return `jumble_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     }
 
     function levelForWord(word) {
-        const length = word.replace(/[^A-Z]/g, '').length;
+        const length = String(word || '').toUpperCase().replace(/[^A-Z]/g, '').length;
         return length <= 6 ? 1 : length <= 8 ? 2 : 3;
+    }
+
+    function getHintsForLevel(level, currentMode) {
+        if (currentMode === 'survival') {
+            if (level === 1) return 2;
+            return 1;
+        }
+        return 2;
     }
 
     function resetQueues() {
@@ -85,11 +122,11 @@
         if (!modal) {
             if (mode === 'survival') {
                 loseLife();
-                if (lives > 0) setTimeout(nextWord, 1200);
+                if (lives > 0) scheduleTransition(nextWord, 1200);
             } else {
                 combo = 0;
                 byId('combo').textContent = '0';
-                setTimeout(nextWord, 1200);
+                scheduleTransition(nextWord, 1200);
             }
             return;
         }
@@ -125,12 +162,13 @@
     }
 
     function startRun() {
-        clearInterval(timerId);
+        clearPendingTimers();
         byId('wj-skip-modal')?.classList.add('hidden');
         solved = 0;
         score = 0;
         combo = 0;
         lives = MAX_LIVES;
+        hintsUsedInWord = 0;
         currentRunId = createRunId();
         scoreSubmitted = false;
         scoreSubmitting = false;
@@ -155,7 +193,7 @@
     }
 
     function showMode() {
-        clearInterval(timerId);
+        clearPendingTimers();
         byId('wj-skip-modal')?.classList.add('hidden');
         locked = true;
         byId('game-over').classList.add('hidden');
@@ -163,7 +201,7 @@
     }
 
     function nextWord() {
-        clearInterval(timerId);
+        clearPendingTimers();
         if (mode === 'survival' && lives <= 0) return;
         currentLevel = difficulty();
         if (!queues[currentLevel].length) resetQueues();
@@ -176,7 +214,8 @@
         }
 
         current = queues[currentLevel].pop();
-        const words = current.word.split(/\s+/).filter(Boolean);
+        const upperWord = String(current.word || '').toUpperCase();
+        const words = upperWord.split(/\s+/).filter(Boolean);
         target = words.join('').split('');
         wordBreaks = [];
         let characterIndex = 0;
@@ -188,12 +227,15 @@
 
         const decoyCount = currentLevel === 2 ? 2 : currentLevel === 3 ? 4 : 0;
         const availableLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(char => !target.includes(char));
-        const decoys = Array.from({ length: decoyCount }, () => availableLetters[Math.floor(Math.random() * availableLetters.length)]);
+        const decoys = availableLetters.length
+            ? Array.from({ length: decoyCount }, () => availableLetters[Math.floor(Math.random() * availableLetters.length)])
+            : [];
         tiles = shuffle([...target, ...decoys].map((char, id) => ({ char, id, used: false })));
-        hints = mode === 'survival' && currentLevel > 1 ? 1 : 2;
+        hints = getHintsForLevel(currentLevel, mode);
+        hintsUsedInWord = 0;
         locked = false;
 
-        byId('hint-btn').disabled = false;
+        byId('hint-btn').disabled = hints <= 0;
         byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
         byId('track-badge').textContent = current.track === 'hosp' ? 'Hospitality' : 'General';
         byId('level-badge').textContent = ['', 'Level 1 • Mudah', 'Level 2 • Menengah', 'Level 3 • Mahir'][currentLevel];
@@ -206,6 +248,7 @@
     function skipWord() {
         if (locked || !current) return;
         clearInterval(timerId);
+        timerId = null;
         locked = true;
 
         const feedback = byId('feedback');
@@ -271,10 +314,20 @@
         correctTile.used = true;
         answer[index] = correctTile;
         hints--;
+        hintsUsedInWord++;
         byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
         byId('hint-btn').disabled = hints <= 0;
         renderBoard();
         if (!answer.includes(null)) checkAnswer();
+    }
+
+    function calculateJumblePoints() {
+        const baseLevel = currentLevel === 1 ? 50 : currentLevel === 2 ? 100 : 175;
+        const comboBonus = Math.min(combo, 10) * 10;
+        const timeRatio = maxSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / maxSeconds)) : 0;
+        const timeBonus = Math.round(timeRatio * 25);
+        const hintFactor = Math.max(0.55, 1 - (hintsUsedInWord * 0.15));
+        return Math.max(25, Math.round((baseLevel + comboBonus + timeBonus) * hintFactor));
     }
 
     function checkAnswer() {
@@ -283,12 +336,13 @@
         const feedback = byId('feedback');
         if (attempt === target.join('')) {
             clearInterval(timerId);
+            timerId = null;
             locked = true;
             solved++;
             combo++;
             let points = 0;
             if (mode === 'survival') {
-                points = (currentLevel === 1 ? 50 : currentLevel === 2 ? 100 : 175) + combo * 10;
+                points = calculateJumblePoints();
                 score += points;
                 if (score > best) {
                     best = score;
@@ -303,7 +357,7 @@
             feedback.textContent = `Benar! ${current.word}${mode === 'survival' ? ` (+${points} poin)` : ''}`;
             feedback.classList.remove('hidden');
             speakText(current.word, 0.95);
-            setTimeout(nextWord, 1200);
+            scheduleTransition(nextWord, 1200);
             return;
         }
 
@@ -321,10 +375,15 @@
         if (lives === 0) {
             locked = true;
             clearInterval(timerId);
+            timerId = null;
             byId('final-score').textContent = String(score);
             byId('final-best').textContent = String(best);
             saveSurvivalScore();
-            setTimeout(() => byId('game-over').classList.remove('hidden'), 700);
+            if (gameOverTimeoutId) clearTimeout(gameOverTimeoutId);
+            gameOverTimeoutId = setTimeout(() => {
+                gameOverTimeoutId = null;
+                byId('game-over').classList.remove('hidden');
+            }, 700);
         }
     }
 
@@ -389,27 +448,55 @@
         }
     }
 
+    function handleJumbleTimeout() {
+        if (locked || !current) return;
+        clearInterval(timerId);
+        timerId = null;
+        locked = true;
+        remainingSeconds = 0;
+        updateTimerUI();
+
+        const feedback = byId('feedback');
+        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-rose-50 text-rose-800 border-rose-200 animate-pop-in';
+        feedback.textContent = `Waktu habis! (-1 nyawa) Jawaban benar: ${current.word}`;
+        feedback.classList.remove('hidden');
+
+        loseLife();
+        if (lives > 0) {
+            scheduleTransition(nextWord, 1300);
+        }
+    }
+
+    function runTimerLoop() {
+        clearInterval(timerId);
+        timerId = setInterval(() => {
+            if (locked || document.hidden) return;
+            const diffMs = Math.max(0, timerEndMs - Date.now());
+            remainingSeconds = Math.ceil(diffMs / 1000);
+            updateTimerUI();
+            if (diffMs <= 0) {
+                handleJumbleTimeout();
+            }
+        }, 200);
+    }
+
     function startTimer(seconds) {
         const wrap = byId('timer-wrap');
         clearInterval(timerId);
+        timerId = null;
+        timerEndMs = 0;
         if (mode !== 'survival' || !seconds) {
             wrap.classList.add('hidden');
+            remainingSeconds = 0;
+            maxSeconds = 0;
             return;
         }
         wrap.classList.remove('hidden');
         maxSeconds = seconds;
         remainingSeconds = seconds;
+        timerEndMs = Date.now() + (seconds * 1000);
         updateTimerUI();
-        timerId = setInterval(() => {
-            if (locked) return;
-            remainingSeconds--;
-            updateTimerUI();
-            if (remainingSeconds <= 0) {
-                clearInterval(timerId);
-                loseLife();
-                if (lives > 0) nextWord();
-            }
-        }, 1000);
+        runTimerLoop();
     }
 
     function updateTimerUI() {
@@ -447,6 +534,21 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeJumbleSkipModal();
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (mode !== 'survival' || !maxSeconds || locked || !current) return;
+        if (document.hidden) {
+            if (timerEndMs > 0) {
+                remainingSeconds = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
+                updateTimerUI();
+            }
+            clearInterval(timerId);
+            timerId = null;
+        } else if (remainingSeconds > 0) {
+            timerEndMs = Date.now() + (remainingSeconds * 1000);
+            runTimerLoop();
         }
     });
 
