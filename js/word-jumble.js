@@ -322,12 +322,12 @@
     }
 
     function calculateJumblePoints() {
-        const baseLevel = currentLevel === 1 ? 50 : currentLevel === 2 ? 100 : 175;
-        const comboBonus = Math.min(combo, 10) * 10;
+        const baseLevel = currentLevel === 1 ? 35 : currentLevel === 2 ? 65 : 110;
+        const comboBonus = Math.min(combo, 8) * 6;
         const timeRatio = maxSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / maxSeconds)) : 0;
-        const timeBonus = Math.round(timeRatio * 25);
+        const timeBonus = Math.round(timeRatio * 15);
         const hintFactor = Math.max(0.55, 1 - (hintsUsedInWord * 0.15));
-        return Math.max(25, Math.round((baseLevel + comboBonus + timeBonus) * hintFactor));
+        return Math.max(15, Math.round((baseLevel + comboBonus + timeBonus) * hintFactor));
     }
 
     function checkAnswer() {
