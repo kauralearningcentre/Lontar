@@ -35,6 +35,14 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+        /* Single highlight saat kata kunci digunakan */
+        .word-used-highlight {
+            border-color: #059669 !important;
+            background-color: #ecfdf5 !important;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.14) !important;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
         /* Custom subtle scrollbar untuk area review hasil */
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
@@ -100,11 +108,6 @@
                 <!-- Sound Toggle -->
                 <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-resort-sand hover:bg-stone-200/80 border border-stone-300/80 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition shadow-2xs" title="Suara Efek">
                     <i class="fa-solid fa-volume-high text-xs"></i>
-                </button>
-
-                <!-- Settings Button -->
-                <button onclick="openSettingsModal()" class="w-9 h-9 rounded-xl bg-resort-sand hover:bg-stone-200/80 border border-stone-300/80 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition shadow-2xs" title="Pengaturan Arena">
-                    <i class="fa-solid fa-gear text-xs"></i>
                 </button>
             </div>
         </div>
@@ -379,9 +382,9 @@
                 <!-- Instruction -->
                 <p id="gameplay-instruction" class="text-xs sm:text-sm text-resort-charcoal font-semibold text-center bg-resort-sand border border-stone-200 rounded-2xl px-3.5 py-3 leading-relaxed"></p>
 
-                <!-- Real-Time Requirement Checklist & Quick-Insert Chips -->
-                <div class="space-y-2">
-                    <div id="live-requirement-pills" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+                <!-- Quick-Insert Chips (Satu Highlight Langsung pada Kartu Kata Kunci) -->
+                <div>
+                    <div id="live-requirement-pills" class="hidden" aria-hidden="true"></div>
                     <div id="quick-insert-chips" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
                 </div>
 
@@ -532,60 +535,6 @@
 
     </main>
 
-    <!-- ==================== SETTINGS MODAL ==================== -->
-    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="max-w-md w-full rounded-3xl bg-white border border-stone-200/90 p-5 sm:p-6 space-y-5 shadow-2xl animate-pop">
-            <!-- Header Modal -->
-            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-resort-sand border border-stone-200/80 flex items-center justify-center text-resort-emerald shadow-2xs">
-                        <i class="fa-solid fa-sliders text-sm"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-serif text-lg font-black text-resort-charcoal leading-tight">Pengaturan Arena</h3>
-                        <p class="text-[11px] font-medium text-stone-500">Status sistem & pengelolaan progres belajar</p>
-                    </div>
-                </div>
-                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-resort-charcoal flex items-center justify-center transition" aria-label="Tutup pengaturan">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <!-- Status AI Evaluator -->
-            <div class="rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/40 border border-emerald-200/90 p-4 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="text-xs font-extrabold text-resort-emerald flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <span>AI Evaluator Terhubung ke Code.gs</span>
-                    </div>
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-extrabold text-emerald-700">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Aktif
-                    </span>
-                </div>
-                <p class="text-[11px] text-stone-700 leading-relaxed font-medium">
-                    API Key tersimpan aman di backend Google Apps Script. Jika koneksi sedang terputus, evaluator cadangan 6 World akan otomatis aktif.
-                </p>
-            </div>
-
-            <!-- Zona Reset Progres -->
-            <div class="rounded-2xl bg-rose-50/60 border border-rose-200/80 p-4 space-y-3">
-                <div class="space-y-0.5">
-                    <div class="text-xs font-extrabold text-rose-900 flex items-center gap-1.5">
-                        <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
-                        <span>Zona Berbahaya</span>
-                    </div>
-                    <p class="text-[11px] text-rose-800/90 leading-relaxed font-medium">
-                        Menghapus seluruh bintang, riwayat stage yang selesai, dan mengulang permainan dari World 1 Stage 1.
-                    </p>
-                </div>
-                <button onclick="resetAllProgress()" class="btn-game w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 border-rose-900 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs">
-                    <i class="fa-solid fa-rotate-left"></i>
-                    <span>Reset Semua Progres</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
     <!-- MODAL GLOBAL KAURA -->
     <div id="app-modals"></div>
 
@@ -596,6 +545,29 @@
     <script src="js/sentence-quest.js"></script>
     <script>
         renderKauraLayout("Sentence Quest", "fa-feather-pointed");
+
+        // Single highlight sinkron saat kata kunci digunakan di input
+        (function syncSingleWordHighlight() {
+            const input = document.getElementById("sentence-input");
+            const promptArea = document.getElementById("prompt-cards-area");
+            const reqPills = document.getElementById("live-requirement-pills");
+            if (!input || !promptArea || !reqPills) return;
+
+            const updateHighlight = () => {
+                const pills = Array.from(reqPills.children);
+                const wordUsed = pills.length > 0 && pills[0].textContent.includes("✓");
+                const targetCard = promptArea.firstElementChild;
+
+                if (targetCard) {
+                    targetCard.classList.toggle("word-used-highlight", wordUsed);
+                }
+                input.classList.toggle("word-used-highlight", wordUsed);
+            };
+
+            const observer = new MutationObserver(updateHighlight);
+            observer.observe(reqPills, { childList: true, subtree: true, attributes: true, characterData: true });
+            input.addEventListener("input", updateHighlight);
+        })();
     </script>
 </body>
 </html>
