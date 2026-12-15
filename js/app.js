@@ -244,47 +244,84 @@ function updateProgressUI() {
 
 function renderLearningPath() {
     const container = document.getElementById('learning-path');
-    if (!container || !Array.isArray(window.modulesData)) return;
-    const query = (document.getElementById('module-search-input')?.value || '').toLowerCase();
+    if (!container) return;
 
-    const filtered = modulesData.filter(m => {
-        const matchTrack = currentTrackFilter === 'hosp'
-            ? m.track === 'hosp'
-            : (currentTrackFilter === 'gen-all' ? m.track !== 'hosp' : m.track === currentTrackFilter);
-        const matchQuery = !query || m.title.toLowerCase().includes(query) || m.goal.toLowerCase().includes(query);
-        return matchTrack && matchQuery;
-    });
+    const escapeText = typeof escapeHtml === 'function'
+        ? escapeHtml
+        : (typeof escapeHTML === 'function'
+            ? escapeHTML
+            : (v => String(v ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')));
 
-    if (!filtered.length) {
-        container.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-stone-200 text-stone-500 text-sm">Tidak ada modul yang cocok dengan pencarianmu.</div>`;
+    const sourceList = Array.isArray(window.modulesData)
+        ? window.modulesData
+        : (typeof modulesData !== 'undefined' && Array.isArray(modulesData) ? modulesData : []);
+
+    if (!sourceList.length) {
+        container.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-stone-200 text-stone-500 text-sm">Data modul belum termuat.</div>`;
         return;
     }
 
-    container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
-        const isDone = completedModules.includes(String(mod.id));
-        return `
-            <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${isDone ? 'bg-emerald-100 text-resort-emerald' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
-                            ${mod.code}
-                        </span>
-                        ${isDone ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>' : ''}
+    try {
+        const query = (document.getElementById('module-search-input')?.value || '').toLowerCase().trim();
+
+        const filtered = sourceList.filter(m => {
+            if (!m) return false;
+            const trackVal = String(m.track || '');
+            const matchTrack = currentTrackFilter === 'hosp'
+                ? trackVal === 'hosp'
+                : (currentTrackFilter === 'gen-all' ? trackVal !== 'hosp' : trackVal === currentTrackFilter);
+
+            const titleStr = String(m.title || '').toLowerCase();
+            const goalStr = String(m.goal || '').toLowerCase();
+            const matchQuery = !query || titleStr.includes(query) || goalStr.includes(query);
+            return matchTrack && matchQuery;
+        });
+
+        if (!filtered.length) {
+            container.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-stone-200 text-stone-500 text-sm">Tidak ada modul yang cocok dengan pencarianmu.</div>`;
+            return;
+        }
+
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
+            const modId = String(mod.id ?? '');
+            const isDone = completedModules.includes(modId);
+            const safeCode = escapeText(mod.code || 'MODUL');
+            const safeTitle = escapeText(mod.title || 'Tanpa Judul');
+            const safeGoal = escapeText(mod.goal || '');
+            const safeAttrId = modId.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+            return `
+                <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${isDone ? 'bg-emerald-100 text-resort-emerald' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                                ${safeCode}
+                            </span>
+                            ${isDone ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>' : ''}
+                        </div>
+                        <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${safeTitle}</h3>
+                        <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${safeGoal}</p>
                     </div>
-                    <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${mod.title}</h3>
-                    <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${mod.goal}</p>
+                    <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
+                        <button type="button" onclick="openModuleDetail('${safeAttrId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
+                        </button>
+                        <button type="button" onclick="startQuiz('${safeAttrId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-play"></i> Mulai Kuis
+                        </button>
+                    </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
-                    <button onclick="openModuleDetail('${mod.id}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
-                    </button>
-                    <button onclick="startQuiz('${mod.id}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-play"></i> Mulai Kuis
-                    </button>
-                </div>
-            </div>
-        `;
-    }).join('') + `</div>`;
+            `;
+        }).join('') + `</div>`;
+    } catch (err) {
+        console.error('Gagal merender daftar modul:', err);
+        container.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-rose-200 text-rose-600 text-sm">Terjadi kesalahan saat menampilkan modul.</div>`;
+    }
 }
 
 function openModuleDetail(modId) {
