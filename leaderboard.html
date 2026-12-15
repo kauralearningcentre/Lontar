@@ -61,6 +61,27 @@
             </div>
         </section>
 
+        <!-- Category Switcher: Gabungan / Modul / Mini-Game -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-2 border border-stone-200/80 shadow-xs" aria-label="Kategori leaderboard">
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist">
+                <button id="tab-overall" type="button" role="tab" aria-selected="true" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-300" aria-hidden="true"></i>
+                    <span>Gabungan Mingguan</span>
+                </button>
+                <button id="tab-modules" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-resort-emerald" aria-hidden="true"></i>
+                    <span>Leaderboard Modul</span>
+                </button>
+                <button id="tab-games" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad text-sky-600" aria-hidden="true"></i>
+                    <span>Leaderboard Mini-Game</span>
+                </button>
+            </div>
+            <p id="leaderboard-mode-desc" class="text-xs text-stone-500 px-2.5">
+                Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan mini-game.
+            </p>
+        </section>
+
         <!-- Status Alert -->
         <div id="leaderboard-status" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold" role="status" aria-live="polite"></div>
 
@@ -96,7 +117,7 @@
             <div class="p-5 sm:px-7 sm:py-5 border-b border-stone-100 flex items-center justify-between gap-3">
                 <div>
                     <h2 id="other-participants-title" class="font-serif text-lg sm:text-xl font-extrabold text-resort-charcoal">Peringkat Selanjutnya</h2>
-                    <p class="text-xs text-stone-500 mt-0.5">Daftar peserta setelah posisi tiga besar pada periode ini.</p>
+                    <p id="other-participants-desc" class="text-xs text-stone-500 mt-0.5">Daftar peserta setelah posisi tiga besar pada periode ini.</p>
                 </div>
                 <button id="leaderboard-refresh" type="button" class="inline-flex items-center gap-2 px-3.5 h-9 rounded-xl border border-stone-200 bg-stone-50/70 text-xs font-bold text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Muat ulang leaderboard" title="Muat ulang data">
                     <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
@@ -105,7 +126,7 @@
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[1060px] text-left border-collapse">
-                    <thead class="bg-stone-50/90 border-b border-stone-200/70 text-[11px] uppercase tracking-wider text-stone-500">
+                    <thead id="leaderboard-thead" class="bg-stone-50/90 border-b border-stone-200/70 text-[11px] uppercase tracking-wider text-stone-500">
                         <tr>
                             <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
                             <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
