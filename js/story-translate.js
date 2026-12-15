@@ -49,6 +49,7 @@
     level: saved?.level || "all",
     selectedId: initialSelected,
     showVocab: Boolean(saved?.showVocab),
+    usedVocabByStoryId: saved?.usedVocabByStoryId && typeof saved.usedVocabByStoryId === "object" ? saved.usedVocabByStoryId : {},
     completedIds: new Set(Array.isArray(saved?.completedIds) ? saved.completedIds : []),
     scoresByStoryId: saved?.scoresByStoryId && typeof saved.scoresByStoryId === "object" ? saved.scoresByStoryId : {},
     streak: Number(saved?.streak) || 0,
@@ -128,6 +129,7 @@
           level: state.level,
           selectedId: state.selectedId,
           showVocab: state.showVocab,
+          usedVocabByStoryId: state.usedVocabByStoryId,
           completedIds: Array.from(state.completedIds),
           scoresByStoryId: state.scoresByStoryId,
           streak: state.streak
@@ -195,6 +197,18 @@
     if (idx >= 0) return { story: stories[idx], idx, id: getStoryId(stories[idx], idx) };
     if (stories[0]) return { story: stories[0], idx: 0, id: getStoryId(stories[0], 0) };
     return null;
+  }
+
+  function calculateStoryPoints(story, storyId, scorePct) {
+    const cleanPct = Math.max(0, Math.min(100, Number(scorePct) || 0));
+    if (cleanPct <= 0) return 0;
+
+    const lvl = Number(story?.level) || 1;
+    const levelMultiplier = lvl === 1 ? 0.6 : lvl === 2 ? 0.85 : 1.1;
+    const usedHint = Boolean(state.usedVocabByStoryId[storyId]);
+    const hintFactor = usedHint ? 0.85 : 1.0;
+
+    return Math.max(1, Math.round(cleanPct * levelMultiplier * hintFactor));
   }
 
   function getTotalStoryTranslateScore() {
@@ -282,6 +296,9 @@
 
   window.toggleVocabHints = function () {
     state.showVocab = !state.showVocab;
+    if (state.showVocab && state.selectedId) {
+      state.usedVocabByStoryId[state.selectedId] = true;
+    }
     saveState();
     els.vocabBox?.classList.toggle("hidden", !state.showVocab);
   };
@@ -346,6 +363,10 @@
 
     const { story, idx, id } = current;
     state.selectedId = id;
+    if (state.showVocab) {
+      state.usedVocabByStoryId[id] = true;
+      saveState();
+    }
 
     const english = getStoryEnglish(story);
     const vocab = getStoryVocab(story);
@@ -712,10 +733,11 @@
 
     evalRes = sanitizeEvaluationResult(evalRes);
 
+    const earnedStoryPoints = calculateStoryPoints(story, id, evalRes.scorePct);
     const prevBest = Number(state.scoresByStoryId[id] || 0);
-    const deltaPoints = evalRes.scorePct > prevBest ? evalRes.scorePct - prevBest : 0;
-    if (evalRes.scorePct > prevBest) {
-      state.scoresByStoryId[id] = evalRes.scorePct;
+    const deltaPoints = earnedStoryPoints > prevBest ? earnedStoryPoints - prevBest : 0;
+    if (earnedStoryPoints > prevBest) {
+      state.scoresByStoryId[id] = earnedStoryPoints;
     }
 
     if (evalRes.passed) {
@@ -725,7 +747,7 @@
       state.streak = 0;
     }
 
-    state.lastEvaluation = { ...evalRes, deltaPoints, id };
+    state.lastEvaluation = { ...evalRes, earnedStoryPoints, deltaPoints, id };
     saveState();
     renderStats();
     renderStorySelector();
@@ -752,7 +774,8 @@
           ...identity,
           game_name: "Story Translate",
           mode: `story_${id}`,
-          score: evalRes.scorePct,
+          score: earnedStoryPoints,
+          scorePct: evalRes.scorePct,
           solved: evalRes.passed ? 1 : 0,
           run_id: runId,
           storyId: id,
@@ -918,6 +941,7 @@
   window.executeResetProgress = function () {
     state.completedIds.clear();
     state.scoresByStoryId = {};
+    state.usedVocabByStoryId = {};
     state.streak = 0;
     clearEvaluationResult();
     saveState();
