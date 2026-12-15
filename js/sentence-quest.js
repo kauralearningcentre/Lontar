@@ -1359,54 +1359,58 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
 }
 
 async function callAppsScriptEvaluator(userSentence, ctx) {
-    const wCfg = getCurrentWorld();
-    try {
-        const payload = {
-            action: "evaluate_sentence",
-            worldId: wCfg.id,
-            worldTitle: wCfg.title,
-            targetGrammarLabel: ctx.targetGrammarLabel,
-            mechanicLabel: ctx.mechanicLabel,
-            mode: ctx.mode,
-            verbBase: ctx.verb.base,
-            verbMeaning: ctx.verb.meaning,
-            anchor: ctx.anchor ? ctx.anchor.text : null,
-            bridgeWord: ctx.bridgeWord || null,
-            forbiddenWord: ctx.forbiddenWord || null,
-            userSentence: userSentence
-        };
+  const wCfg = getCurrentWorld();
+  const session = window.KAURA_AUTH && typeof window.KAURA_AUTH.getSession === "function"
+    ? window.KAURA_AUTH.getSession()
+    : null;
+  const resolvedStageId =
+    (ctx && (ctx.stageId || ctx.stage_id)) ||
+    (typeof gameState !== "undefined" && (gameState.currentStageId || gameState.stageId)) ||
+    "";
 
-        const resp = await fetch(APPS_SCRIPT_EVALUATOR_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "text/plain;charset=utf-8"
-            },
-            body: JSON.stringify(payload),
-            redirect: "follow"
-        });
-
-        if (!resp.ok) return null;
-        const parsed = await resp.json();
-        if (!parsed || parsed.error || typeof parsed.passed !== "boolean") {
-            return null;
-        }
-
-        const g = Math.max(0, Math.min(50, Number(parsed.grammarScore) || 0));
-        const n = Math.max(0, Math.min(30, Number(parsed.naturalScore) || 0));
-        const c = Math.max(0, Math.min(20, Number(parsed.creativeScore) || 0));
-
-        return {
-            passed: Boolean(parsed.passed),
-            totalScore: g + n + c,
-            grammarScore: g,
-            naturalScore: n,
-            creativeScore: c,
-            feedback: parsed.feedback || "Evaluasi AI selesai.",
-            upgrade: parsed.upgrade || userSentence
-        };
-    } catch (e) {
-        return null;
+  try {
+    const payload = {
+      action: "evaluate_sentence",
+      token: session && session.token ? session.token : "",
+      stageId: resolvedStageId ? String(resolvedStageId) : "",
+      worldId: wCfg.id,
+      worldTitle: wCfg.title,
+      targetGrammarLabel: ctx.targetGrammarLabel,
+      mechanicLabel: ctx.mechanicLabel,
+      mode: ctx.mode,
+      verbBase: ctx.verb.base,
+      verbMeaning: ctx.verb.meaning,
+      anchor: ctx.anchor ? ctx.anchor.text : null,
+      bridgeWord: ctx.bridgeWord || null,
+      forbiddenWord: ctx.forbiddenWord || null,
+      userSentence: userSentence
+    };
+    const resp = await fetch(APPS_SCRIPT_EVALUATOR_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    });
+    if (!resp.ok) return null;
+    const parsed = await resp.json();
+    if (!parsed || parsed.error || typeof parsed.passed !== "boolean") {
+      return null;
     }
+    const g = Math.max(0, Math.min(50, Number(parsed.grammarScore) || 0));
+    const n = Math.max(0, Math.min(30, Number(parsed.naturalScore) || 0));
+    const c = Math.max(0, Math.min(20, Number(parsed.creativeScore) || 0));
+    return {
+      passed: Boolean(parsed.passed),
+      totalScore: g + n + c,
+      grammarScore: g,
+      naturalScore: n,
+      creativeScore: c,
+      feedback: parsed.feedback || "Evaluasi AI selesai.",
+      upgrade: parsed.upgrade || userSentence
+    };
+  } catch (e) {
+    return null;
+  }
 }
 
 async function submitSentenceForEvaluation() {
