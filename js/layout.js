@@ -1,7 +1,7 @@
 /**
- * js/layout.js
- * Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
- * Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
+- js/layout.js
+- Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
+- Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
  */
 
 if (typeof tailwind !== 'undefined') {
@@ -33,7 +33,8 @@ const KAURA_MENU = [
     {
         category: "Modul Utama",
         items: [
-            { id: "dnav-hosp", href: "index.html", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
+            { id: "dnav-home", href: "index.html", icon: "fa-house", label: "Beranda Pilihan", style: "default" },
+            { id: "dnav-hosp", href: "index.html?view=hosp", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
             { id: "dnav-gen", href: "general-module.html", icon: "fa-graduation-cap", label: "General Module", style: "default" },
             { id: "dnav-leaderboard", href: "leaderboard.html", icon: "fa-trophy", label: "Leaderboard Mingguan", style: "default" }
         ]
@@ -99,13 +100,16 @@ function getActiveKauraUser() {
 
 function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon = "fa-book-open") {
     const currentFile = window.location.pathname.split("/").pop() || "index.html";
+    const currentSearch = window.location.search || "";
     const activeUser = getActiveKauraUser();
     const safeUserName = activeUser ? escapeHtml(activeUser.name) : "";
     const safeUsername = activeUser && activeUser.username ? `@${escapeHtml(activeUser.username)}` : "";
 
     const menuHtml = KAURA_MENU.map(group => {
         const links = group.items.map(item => {
-            const isActive = currentFile === item.href;
+            const isActive = item.href.includes("?")
+                ? (currentFile + currentSearch) === item.href
+                : (currentFile === item.href && currentSearch === "");
             let btnClass = "";
             let iconClass = "";
 
@@ -128,7 +132,7 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
                 : (item.style === "help" ? `<i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>` : "");
 
             return `
-                <a href="${item.href}" id="${item.id}" class="dnav-btn w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold ${btnClass} transition flex items-center justify-between gap-3">
+                <a href="${item.href}" id="${item.id}" onclick="if(typeof window.closeBurgerMenu==='function')window.closeBurgerMenu();" class="dnav-btn w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold ${btnClass} transition flex items-center justify-between gap-3">
                     <span class="flex items-center gap-3">
                         <i class="fa-solid ${item.icon} w-5 text-center text-base ${iconClass}"></i>
                         <span>${item.label}</span>
