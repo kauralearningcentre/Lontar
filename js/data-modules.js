@@ -2828,3 +2828,9 @@ const trackMeta = {
                 idRef: "Ketika para tamu akhirnya mengemasi tas mereka dan bersiap meninggalkan Manggis, mereka jarang mengingat harga pasti paviliun mereka atau ukuran berandanya. Sebaliknya, yang membekas di hati mereka adalah kehangatan tulus dari masyarakat setempat yang merawat mereka setiap hari. Sapaan pagi yang ikhlas, jalan santai berpemandu melewati sawah organik, atau bantuan cepat saat hujan badai mendadak menciptakan kenangan abadi. Di Kaura Learning Centre, berlatih bahasa Inggris bukanlah soal berbicara dengan aksen yang sempurna atau menghafal aturan tata bahasa yang rumit. Sebaliknya, bahasa Inggris hanyalah jembatan yang memungkinkan kita berbagi budaya, kebaikan hati, dan warisan desa kita dengan para pelancong dari seluruh dunia. Setiap kali kita berbicara dengan sabar, mendengarkan dengan penuh perhatian, dan menawarkan bantuan dari hati, setiap tamu pulang dengan perasaan menjadi bagian dari keluarga besar kita."
             }
         ];
+
+window.trackMeta = trackMeta;
+window.modulesData = modulesData;
+window.roleplayChallenges = roleplayChallenges;
+window.milestoneDefinitions = milestoneDefinitions;
+window.storyTranslateData = storyTranslateData;
