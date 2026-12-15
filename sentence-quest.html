@@ -59,39 +59,12 @@
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-20 sm:top-auto sm:bottom-5 left-0 right-0 sm:left-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 max-w-full sm:max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
 
+    <!-- Elemen tersembunyi untuk kompatibilitas JS -->
+    <span id="hud-world-subtitle" class="hidden"></span>
+    <span id="total-stars" class="hidden">0</span>
+
     <!-- Main Content Container -->
-    <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 space-y-4">
-
-        <!-- Sub-Bar Navigasi Ringkas (Tanpa Redundansi Judul & Bintang) -->
-        <div class="flex items-center justify-between gap-2">
-            <a href="index.html?view=games" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-xs font-extrabold text-resort-charcoal transition shrink-0 shadow-2xs">
-                <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
-                <span>Kembali ke Mini Game</span>
-            </a>
-
-            <!-- Elemen tersembunyi untuk kompatibilitas JS -->
-            <span id="hud-world-subtitle" class="hidden"></span>
-            <span id="total-stars" class="hidden">0</span>
-
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <!-- Streak Badge -->
-                <div id="streak-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-300/90 text-[11px] sm:text-xs font-extrabold text-orange-800 shadow-2xs" title="Win Streak">
-                    <i class="fa-solid fa-fire text-orange-500"></i>
-                    <span id="streak-text">0</span>
-                </div>
-
-                <!-- Cooldown Timer Badge -->
-                <div id="hud-cooldown-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] sm:text-xs font-extrabold text-rose-800 shadow-2xs" title="Penalti Main Stage Aktif">
-                    <i class="fa-solid fa-hourglass-half text-rose-600 animate-pulse"></i>
-                    <span id="hud-cooldown-text" class="font-mono">05:00</span>
-                </div>
-
-                <!-- Sound Toggle -->
-                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition shadow-2xs" title="Suara Efek">
-                    <i class="fa-solid fa-volume-high text-xs"></i>
-                </button>
-            </div>
-        </div>
+    <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 space-y-4">
 
         <!-- ==================== VIEW 1: WORLD MAP ==================== -->
         <section id="view-map" class="space-y-4 sm:space-y-6 animate-pop">
@@ -113,6 +86,40 @@
 
             <!-- Hero Banner & World Selector -->
             <div id="world-banner" class="rounded-3xl bg-white border border-stone-200/90 p-4 sm:p-7 shadow-sm space-y-5">
+                
+                <!-- Top Navigation & Status Bar (Menyatu dalam Kartu Utama) -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-stone-100">
+                    <a href="index.html?view=games" class="group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-resort-sand hover:bg-stone-200/80 border border-stone-300/90 text-xs font-extrabold text-resort-charcoal transition shadow-2xs">
+                        <i class="fa-solid fa-arrow-left text-resort-emerald transition-transform group-hover:-translate-x-0.5"></i>
+                        <span>Daftar Mini Game</span>
+                    </a>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <!-- Streak Badge -->
+                        <div id="streak-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-50 border border-orange-300/90 text-[11px] sm:text-xs font-extrabold text-orange-800" title="Win Streak">
+                            <i class="fa-solid fa-fire text-orange-500"></i>
+                            <span id="streak-text">0</span>
+                        </div>
+
+                        <!-- Cooldown Timer Badge -->
+                        <div id="hud-cooldown-badge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] sm:text-xs font-extrabold text-rose-800" title="Penalti Main Stage Aktif">
+                            <i class="fa-solid fa-hourglass-half text-rose-600 animate-pulse"></i>
+                            <span id="hud-cooldown-text" class="font-mono">05:00</span>
+                        </div>
+
+                        <!-- Total Bintang Global -->
+                        <span id="total-worlds-stars-summary" class="inline-flex items-center gap-1.5 text-amber-950 bg-amber-50 border border-amber-300/90 px-3 py-1.5 rounded-xl text-xs font-extrabold">
+                            <i class="fa-solid fa-star text-amber-500"></i>
+                            <span>Total Bintang: 0 / 198</span>
+                        </span>
+
+                        <!-- Sound Toggle -->
+                        <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-resort-sand hover:bg-stone-200/80 border border-stone-300/90 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition" title="Suara Efek">
+                            <i class="fa-solid fa-volume-high text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- World Selector Strip -->
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between text-[11px] font-extrabold text-stone-500 uppercase tracking-wider">
@@ -120,12 +127,11 @@
                             <i class="fa-solid fa-layer-group text-resort-emerald"></i>
                             <span>Pilih World Grammar</span>
                         </span>
-                        <span id="total-worlds-stars-summary" class="text-amber-900 bg-amber-50 border border-amber-200/90 px-2.5 py-0.5 rounded-lg">Total Bintang: 0 / 198</span>
                     </div>
                     <div id="world-selector-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
                 </div>
 
-                <!-- Detail World Aktif (Tanpa Badge Berulang) -->
+                <!-- Detail World Aktif -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pt-4 border-t border-stone-200/80">
                     <div class="space-y-2 min-w-0">
                         <span id="world-badge-tag" class="hidden"></span>
@@ -141,7 +147,7 @@
                         </p>
                     </div>
 
-                    <!-- Progres Stage Selesai (Informasi Unik, Tidak Mengulang Bintang World) -->
+                    <!-- Progres Stage Selesai -->
                     <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 bg-gradient-to-br from-resort-sand to-stone-100/70 border border-stone-200/90 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shrink-0 sm:min-w-[215px]">
                         <span id="world-stars-progress" class="hidden">0 / 33</span>
                         <div class="sm:text-right">
@@ -195,8 +201,8 @@
 
         <!-- ==================== VIEW 2: PRE-GAME BRIEFING ==================== -->
         <section id="view-briefing" class="hidden max-w-2xl mx-auto space-y-4 sm:space-y-5 animate-pop">
-            <button onclick="navigateTo('map')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-stone-100 border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal transition shadow-2xs">
-                <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+            <button onclick="navigateTo('map')" class="group inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-stone-100 border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal transition shadow-2xs">
+                <i class="fa-solid fa-arrow-left text-resort-emerald transition-transform group-hover:-translate-x-0.5"></i>
                 <span>Kembali ke Peta</span>
             </button>
 
@@ -253,8 +259,8 @@
         <section id="view-gameplay" class="hidden max-w-2xl mx-auto space-y-3.5 sm:space-y-4 animate-pop">
             <!-- Top Arena Bar -->
             <div class="flex items-center justify-between gap-2">
-                <button onclick="navigateTo('map')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-stone-100 border border-stone-300 text-xs font-bold text-resort-charcoal transition shrink-0 shadow-2xs">
-                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                <button onclick="navigateTo('map')" class="group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-stone-100 border border-stone-300 text-xs font-bold text-resort-charcoal transition shrink-0 shadow-2xs">
+                    <i class="fa-solid fa-arrow-left text-resort-emerald transition-transform group-hover:-translate-x-0.5"></i>
                     <span>Peta</span>
                 </button>
 
