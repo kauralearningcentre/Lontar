@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentence Quest — Kaura Learning Centre</title>
+    <script src="js/auth.js"></script>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        .btn-game {
+            border-bottom-width: 4px;
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+            touch-action: manipulation;
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.97) translateY(6px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="antialiased selection:bg-resort-emerald selection:text-white pb-20 sm:pb-16">
+
+    <!-- HEADER & SIDE DRAWER MENU (OTOMATIS DARI js/layout.js) -->
+    <div id="app-layout"></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-20 sm:top-auto sm:bottom-5 left-0 right-0 sm:left-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 max-w-full sm:max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 space-y-4">
+
+        <!-- Sub-Bar Navigasi & Status Game (Terintegrasi dengan Kaura Header) -->
+        <div class="rounded-2xl bg-white border border-stone-200 px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-2xs flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="index.html?view=games" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-resort-sand hover:bg-stone-200/80 border border-stone-300 text-xs font-bold text-resort-charcoal transition shrink-0">
+                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                    <span class="hidden sm:inline">Mini Game</span>
+                </a>
+                <div class="min-w-0">
+                    <div class="font-serif font-extrabold text-sm sm:text-base text-resort-charcoal leading-none truncate">Sentence Quest</div>
+                    <div id="hud-world-subtitle" class="text-[11px] text-resort-emerald font-bold mt-0.5 truncate">World 1 • Simple Present</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Streak Badge -->
+                <div id="streak-badge" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-orange-100 border border-orange-300 text-[11px] sm:text-xs font-extrabold text-orange-800" title="Win Streak">
+                    <i class="fa-solid fa-fire text-orange-600"></i>
+                    <span id="streak-text">0</span>
+                </div>
+
+                <!-- Stars -->
+                <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900" title="Total Bintang">
+                    <i class="fa-solid fa-star text-amber-600"></i>
+                    <span id="total-stars">0</span>
+                </div>
+
+                <!-- Cooldown Timer Badge -->
+                <div id="hud-cooldown-badge" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-100 border border-rose-300 text-[11px] sm:text-xs font-extrabold text-rose-800" title="Penalti Main Stage Aktif">
+                    <i class="fa-solid fa-hourglass-half text-rose-600 animate-pulse"></i>
+                    <span id="hud-cooldown-text" class="font-mono">05:00</span>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-resort-sand hover:bg-stone-200 border border-stone-300 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition" title="Suara Efek">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                </button>
+
+                <!-- Settings Button -->
+                <button onclick="openSettingsModal()" class="w-9 h-9 rounded-xl bg-resort-sand hover:bg-stone-200 border border-stone-300 flex items-center justify-center text-stone-700 hover:text-resort-charcoal transition" title="Pengaturan Arena">
+                    <i class="fa-solid fa-gear text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 1: WORLD MAP ==================== -->
+        <section id="view-map" class="space-y-4 sm:space-y-6 animate-pop">
+            <!-- Cooldown Banner -->
+            <div id="map-cooldown-banner" class="hidden rounded-2xl bg-rose-100 border-2 border-rose-300 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-200 border border-rose-300 flex items-center justify-center text-rose-700 shrink-0">
+                        <i class="fa-solid fa-hourglass-half animate-pulse"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-extrabold text-rose-950">Penalti Main Stage Aktif</div>
+                        <div class="text-[11px] sm:text-xs text-rose-800 font-medium leading-snug">Gunakan waktu ini untuk berlatih di <strong>Latih Rumus</strong> sampai siap!</div>
+                    </div>
+                </div>
+                <div id="banner-cooldown-timer" class="px-3 py-1.5 rounded-xl bg-white border-2 border-rose-300 font-mono font-black text-rose-800 text-xs sm:text-sm shrink-0">
+                    05:00
+                </div>
+            </div>
+
+            <!-- Hero Banner & World Selector -->
+            <div id="world-banner" class="rounded-3xl bg-white border border-stone-200 p-4 sm:p-7 shadow-2xs space-y-4">
+                <!-- World Selector Strip -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-[11px] font-extrabold text-stone-500 uppercase tracking-wider">
+                        <span class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-resort-emerald"></i>
+                            <span>Pilih World Grammar</span>
+                        </span>
+                        <span id="total-worlds-stars-summary" class="text-resort-emerald bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">Total Bintang: 0 / 198</span>
+                    </div>
+                    <div id="world-selector-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pt-3 border-t border-stone-200">
+                    <div class="space-y-1.5 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="world-badge-tag" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-resort-emerald text-[11px] font-extrabold uppercase tracking-wider">
+                                WORLD 1 • KEBIASAAN &amp; FAKTA
+                            </span>
+                            <button onclick="toggleWorldCheatSheet()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-resort-sand hover:bg-amber-50 border border-stone-300 hover:border-amber-300 text-stone-700 hover:text-amber-900 text-[11px] font-extrabold transition">
+                                <i class="fa-solid fa-book-bookmark text-resort-gold"></i>
+                                <span>Ringkasan Rumus</span>
+                            </button>
+                        </div>
+                        <h1 id="world-main-title" class="font-serif text-xl sm:text-3xl font-black text-resort-charcoal tracking-tight">Simple Present Tense</h1>
+                        <p id="world-main-desc" class="text-xs sm:text-sm text-stone-600 max-w-xl leading-relaxed font-medium">
+                            Kuasai kalimat kebiasaan, fakta umum, subjek tunggal (-s/-es), hingga kalimat negatif &amp; tanya.
+                        </p>
+                    </div>
+
+                    <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3 sm:px-5 sm:py-4 shrink-0 sm:min-w-[205px]">
+                        <div>
+                            <div class="text-[11px] text-stone-500 font-extrabold">Progres Bintang World</div>
+                            <div class="flex items-center gap-1.5 text-lg sm:text-2xl font-black text-amber-500 mt-0.5">
+                                <i class="fa-solid fa-star text-sm sm:text-lg"></i>
+                                <span id="world-stars-progress" class="text-resort-charcoal">0 / 33</span>
+                            </div>
+                        </div>
+                        <div class="w-36 sm:w-full space-y-1.5">
+                            <div class="flex justify-between text-[11px] font-bold text-stone-600">
+                                <span>Stage Selesai</span>
+                                <span id="world-stages-completed-text" class="text-resort-emerald font-extrabold">0 / 10</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-stone-200 overflow-hidden">
+                                <div id="world-stages-progress-bar" class="h-full bg-gradient-to-r from-resort-emerald to-amber-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Collapsible World Cheat Sheet -->
+                <div id="world-cheat-sheet" class="hidden rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3.5 sm:p-4 space-y-2.5 animate-pop">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-resort-emerald flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles text-resort-gold"></i>
+                            <span id="cheat-sheet-title">Pola Inti World 1</span>
+                        </span>
+                        <button onclick="toggleWorldCheatSheet()" class="text-xs font-bold text-stone-500 hover:text-resort-charcoal px-2 py-0.5">
+                            Tutup
+                        </button>
+                    </div>
+                    <div id="cheat-sheet-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+                </div>
+
+                <!-- Quick Learning Flow Guide Strip -->
+                <div class="mt-4 pt-3.5 border-t border-stone-200 flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-stone-600 overflow-x-auto no-scrollbar">
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-cyan-800 bg-cyan-50 border border-cyan-200 px-2.5 py-1 rounded-lg">
+                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[10px] flex items-center justify-center font-black">1</span>
+                        Pelajari &amp; Latih Rumus
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-stone-400 text-[10px] shrink-0"></i>
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                        <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-black">2</span>
+                        Tantang 5 Soal Stage
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-stone-400 text-[10px] shrink-0"></i>
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-resort-emerald bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                        <span class="w-4 h-4 rounded-full bg-resort-emerald text-white text-[10px] flex items-center justify-center font-black">3</span>
+                        Buka Stage Berikutnya
+                    </span>
+                </div>
+            </div>
+
+            <!-- Stages Grid -->
+            <div id="stages-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4"></div>
+        </section>
+
+        <!-- ==================== VIEW 2: PRE-GAME BRIEFING ==================== -->
+        <section id="view-briefing" class="hidden max-w-2xl mx-auto space-y-4 sm:space-y-5 animate-pop">
+            <button onclick="navigateTo('map')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-stone-100 border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal transition shadow-2xs">
+                <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                <span>Kembali ke Peta</span>
+            </button>
+
+            <div class="rounded-3xl bg-white border border-stone-200 p-4 sm:p-8 space-y-5 shadow-sm">
+                <div class="space-y-1.5">
+                    <span id="briefing-stage-tag" class="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-resort-emerald text-xs font-extrabold">
+                        Stage 1-1
+                    </span>
+                    <h2 id="briefing-title" class="font-serif text-xl sm:text-3xl font-black text-resort-charcoal">Kebiasaan Harian</h2>
+                    <p id="briefing-subtitle" class="text-xs sm:text-sm text-stone-600 font-semibold">Pola dasar kata kerja bentuk pertama</p>
+                </div>
+
+                <div class="rounded-2xl bg-resort-sand border border-stone-200 p-4 sm:p-5 space-y-3.5">
+                    <div class="space-y-1">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-resort-emerald">Kapan Digunakan?</div>
+                        <p id="briefing-when-text" class="text-xs sm:text-sm text-resort-charcoal font-medium leading-relaxed"></p>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Pola Susunan Kalimat</div>
+                        <div id="briefing-formula-blocks" class="flex flex-wrap items-center gap-1.5 sm:gap-2"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 sm:p-4 space-y-1">
+                        <div class="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-xmark"></i> Hindari Jebakan Ini
+                        </div>
+                        <p id="briefing-bad-ex" class="text-xs sm:text-sm text-rose-950 font-semibold"></p>
+                    </div>
+                    <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 sm:p-4 space-y-1">
+                        <div class="text-xs font-extrabold text-resort-emerald flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check"></i> Contoh Tepat
+                        </div>
+                        <p id="briefing-good-ex" class="text-xs sm:text-sm text-emerald-950 font-semibold"></p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1">
+                    <button id="briefing-practice-btn" onclick="enterCustomFormulaPracticeFromBriefing()" class="btn-game flex-1 py-3.5 px-4 rounded-2xl bg-cyan-100 hover:bg-cyan-200/80 border-cyan-400 text-cyan-950 font-extrabold text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-infinity text-cyan-700"></i>
+                        <span>Latih Rumus Dulu</span>
+                    </button>
+                    <button id="briefing-start-btn" onclick="startStageGameplay()" class="btn-game flex-1 py-3.5 px-5 rounded-2xl bg-resort-emerald hover:bg-emerald-800 border-emerald-950 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Mulai Tantangan (5 Soal)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: GAMEPLAY ARENA ==================== -->
+        <section id="view-gameplay" class="hidden max-w-2xl mx-auto space-y-3.5 sm:space-y-4 animate-pop">
+            <!-- Top Arena Bar -->
+            <div class="flex items-center justify-between gap-2">
+                <button onclick="navigateTo('map')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-stone-100 border border-stone-300 text-xs font-bold text-resort-charcoal transition shrink-0">
+                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                    <span>Peta</span>
+                </button>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                    <span id="practice-mode-badge" class="hidden px-2.5 py-1.5 rounded-xl bg-cyan-100 border border-cyan-300 text-cyan-900 text-[11px] sm:text-xs font-extrabold">
+                        <i class="fa-solid fa-infinity mr-1 text-cyan-700"></i>Latih Rumus
+                    </span>
+                    <span id="practice-counter-badge" class="hidden px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 text-resort-charcoal text-[11px] sm:text-xs font-extrabold">
+                        Terjawab: 0
+                    </span>
+                    <button id="btn-switch-to-challenge" onclick="switchFromPracticeToStageChallenge()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-resort-emerald hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-extrabold transition shadow-xs">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                        <span>Tantang Stage</span>
+                    </button>
+
+                    <!-- Stage Hearts Pill -->
+                    <div id="stage-hearts-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-extrabold">
+                        <span id="stage-hearts-icons" class="flex items-center gap-1"></span>
+                        <span id="stage-hearts-label" class="text-resort-charcoal">3/3</span>
+                    </div>
+
+                    <button onclick="toggleInlineFormulaBar()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] sm:text-xs font-extrabold transition">
+                        <i class="fa-solid fa-book-open text-resort-gold"></i>
+                        <span>Rumus</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inline Status Banner -->
+            <div id="gameplay-status-banner" class="hidden">
+                <div class="flex items-center gap-2">
+                    <i id="gameplay-status-icon" class="fa-solid fa-circle-check text-resort-emerald"></i>
+                    <span id="gameplay-status-text"></span>
+                </div>
+                <button onclick="hideGameplayStatusBanner()" class="p-1 text-xs opacity-70 hover:opacity-100">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Collapsible Formula Strip -->
+            <div id="inline-formula-bar" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-3.5 sm:p-4 space-y-1 animate-pop">
+                <div class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Panduan Rumus Stage</div>
+                <div id="inline-formula-text" class="text-xs sm:text-sm font-mono font-extrabold text-resort-charcoal"></div>
+                <div id="inline-formula-example" class="text-xs text-stone-700 font-medium"></div>
+            </div>
+
+            <!-- Boss HUD -->
+            <div id="boss-hud" class="hidden rounded-3xl bg-gradient-to-r from-rose-100 via-white to-amber-100/70 border-2 border-rose-300 p-4 sm:p-5 space-y-3 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-rose-200 border border-rose-300 flex items-center justify-center text-rose-700 shrink-0">
+                            <i class="fa-solid fa-skull text-base"></i>
+                        </div>
+                        <div>
+                            <div id="boss-world-subtitle" class="text-[10px] font-extrabold text-rose-700 uppercase">World 1 Boss Battle</div>
+                            <div id="boss-name-title" class="font-serif text-sm sm:text-base font-black text-resort-charcoal">The Habit Keeper</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 flex items-center gap-1.5 text-xs font-extrabold">
+                            <span class="text-stone-600 hidden sm:inline">HP:</span>
+                            <span id="boss-player-hearts" class="flex items-center gap-1"></span>
+                        </div>
+                        <div class="px-2.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-mono font-extrabold">
+                            <i class="fa-solid fa-stopwatch mr-1 text-amber-700"></i>
+                            <span id="boss-timer-text">30s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] sm:text-xs font-extrabold">
+                        <span class="text-rose-800">Boss HP (Min. 8 Serangan)</span>
+                        <span id="boss-hp-text" class="text-resort-charcoal font-black">240 / 240 HP</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-stone-200 overflow-hidden border border-stone-300">
+                        <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Challenge Card -->
+            <div class="rounded-3xl bg-white border border-stone-200 p-4 sm:p-7 space-y-4 sm:space-y-5 shadow-sm">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="space-y-1.5 min-w-0">
+                        <div id="gameplay-stage-label" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-resort-emerald">Stage 1-1</div>
+                        <h2 id="gameplay-target-grammar" class="font-serif text-lg sm:text-2xl font-black text-resort-charcoal leading-snug">Simple Present • Kebiasaan &amp; Fakta</h2>
+                        <!-- Question Progress Boxes -->
+                        <div id="question-progress-boxes" class="flex items-center gap-1.5 sm:gap-2 pt-0.5"></div>
+                    </div>
+
+                    <span id="gameplay-mechanic-label" class="shrink-0 px-2.5 py-1 rounded-xl bg-resort-sand border border-stone-300 text-[11px] sm:text-xs font-extrabold text-resort-charcoal">
+                        Classic 1-Word
+                    </span>
+                </div>
+
+                <!-- Dynamic Prompt Cards -->
+                <div id="prompt-cards-area" class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch justify-center gap-2.5 sm:gap-3"></div>
+
+                <!-- Instruction -->
+                <p id="gameplay-instruction" class="text-xs sm:text-sm text-resort-charcoal font-semibold text-center bg-resort-sand border border-stone-200 rounded-2xl px-3.5 py-3 leading-relaxed"></p>
+
+                <!-- Real-Time Requirement Checklist & Quick-Insert Chips -->
+                <div class="space-y-2">
+                    <div id="live-requirement-pills" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+                    <div id="quick-insert-chips" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
+                </div>
+
+                <!-- Sentence Input -->
+                <div class="space-y-1.5">
+                    <textarea
+                        id="sentence-input"
+                        rows="3"
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="sentences"
+                        spellcheck="false"
+                        placeholder="Ketik kalimat bahasa Inggris lengkap di sini..."
+                        class="w-full rounded-2xl bg-resort-sand/60 focus:bg-white border-2 border-stone-300 focus:border-resort-emerald focus:outline-none p-3.5 sm:p-4 text-base font-medium text-resort-charcoal placeholder-stone-400 resize-none transition"
+                    ></textarea>
+                    <div class="flex items-center justify-between text-[11px] sm:text-xs text-stone-600 px-1">
+                        <span>Tekan <kbd class="px-1.5 py-0.5 rounded bg-stone-200 border border-stone-300 text-resort-charcoal font-mono font-extrabold">Enter</kbd> untuk kirim</span>
+                        <span id="word-count-label" class="font-extrabold text-stone-700">0 kata</span>
+                    </div>
+                </div>
+
+                <!-- 3-Tier Hint Controls -->
+                <div class="space-y-2">
+                    <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                        <span class="text-xs font-extrabold text-stone-700 shrink-0"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Hint:</span>
+                        <button id="hint-btn-1" onclick="useHint(1)" class="px-3 py-2 rounded-xl bg-resort-sand hover:bg-stone-200 border border-stone-300 text-xs font-extrabold text-resort-charcoal transition whitespace-nowrap shrink-0">
+                            1. Waktu
+                        </button>
+                        <button id="hint-btn-2" onclick="useHint(2)" class="px-3 py-2 rounded-xl bg-resort-sand hover:bg-stone-200 border border-stone-300 text-xs font-extrabold text-resort-charcoal transition whitespace-nowrap shrink-0">
+                            2. Kata Kerja
+                        </button>
+                        <button id="hint-btn-3" onclick="useHint(3)" class="px-3 py-2 rounded-xl bg-resort-sand hover:bg-stone-200 border border-stone-300 text-xs font-extrabold text-resort-charcoal transition whitespace-nowrap shrink-0">
+                            3. Contoh
+                        </button>
+                    </div>
+
+                    <div id="active-hints-box" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-1">
+                        <div class="font-extrabold text-amber-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lightbulb text-amber-600"></i> Petunjuk Terbuka:
+                        </div>
+                        <ul id="active-hints-list" class="list-disc list-inside space-y-1 font-semibold"></ul>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col-reverse sm:flex-row gap-2.5 pt-1">
+                    <button id="btn-skip-word" onclick="skipPracticeWord()" class="hidden btn-game py-3.5 px-4 rounded-2xl bg-stone-200 hover:bg-stone-300/80 border-stone-400 text-resort-charcoal font-extrabold text-sm items-center justify-center gap-2">
+                        <i class="fa-solid fa-shuffle"></i>
+                        <span>Ganti Kata</span>
+                    </button>
+                    <button id="submit-btn" onclick="submitSentenceForEvaluation()" class="btn-game flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-resort-emerald hover:bg-emerald-800 border-emerald-950 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm">
+                        <span>Kirim Jawaban</span>
+                        <i class="fa-solid fa-paper-plane text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: RESULT & AI FEEDBACK ==================== -->
+        <section id="view-result" class="hidden max-w-2xl mx-auto space-y-4 sm:space-y-6 animate-pop">
+            <div class="rounded-3xl bg-white border border-stone-200 p-4 sm:p-8 space-y-5 shadow-sm">
+                <div class="text-center space-y-2.5">
+                    <div id="result-status-badge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-50 border border-emerald-200 text-resort-emerald">
+                        Stage Selesai!
+                    </div>
+                    <h2 id="result-title" class="font-serif text-xl sm:text-3xl font-black text-resort-charcoal leading-tight">Stage 1-1 Selesai!</h2>
+                    <div id="result-stars-row" class="flex items-center justify-center gap-2 py-0.5"></div>
+                    <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-2xl bg-resort-sand border border-stone-200 text-xs font-extrabold text-stone-700">
+                        <span>Skor: <strong id="result-total-score" class="text-resort-charcoal text-sm">100</strong>/100</span>
+                        <span class="text-stone-400">•</span>
+                        <span id="heart-change-text" class="text-resort-emerald font-extrabold">Nyawa Aman</span>
+                    </div>
+                </div>
+
+                <!-- Score Breakdown -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5 sm:p-3.5">
+                        <div class="text-[10px] sm:text-[11px] text-emerald-900 font-extrabold">Grammar</div>
+                        <div id="score-grammar-val" class="text-sm sm:text-base font-black text-resort-emerald mt-0.5">50/50</div>
+                    </div>
+                    <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-2.5 sm:p-3.5">
+                        <div class="text-[10px] sm:text-[11px] text-indigo-900 font-extrabold">Naturalness</div>
+                        <div id="score-natural-val" class="text-sm sm:text-base font-black text-indigo-800 mt-0.5">30/30</div>
+                    </div>
+                    <div class="rounded-2xl bg-amber-50 border border-amber-200 p-2.5 sm:p-3.5">
+                        <div class="text-[10px] sm:text-[11px] text-amber-900 font-extrabold">Konteks</div>
+                        <div id="score-creative-val" class="text-sm sm:text-base font-black text-amber-800 mt-0.5">20/20</div>
+                    </div>
+                </div>
+
+                <!-- User Sentence & AI Evaluation -->
+                <div class="space-y-3">
+                    <!-- Detailed Question-by-Question Review List -->
+                    <div id="result-questions-review-container" class="hidden space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1 px-1">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-resort-charcoal flex items-center gap-1.5">
+                                <i class="fa-solid fa-list-check text-resort-emerald"></i> Evaluasi &amp; Rekomendasi Tiap Soal
+                            </span>
+                            <span id="result-review-summary-count" class="text-xs font-extrabold text-stone-600"></span>
+                        </div>
+                        <div id="result-questions-review-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Single Question Review -->
+                    <div id="result-single-review-container" class="space-y-3">
+                        <div class="rounded-2xl bg-resort-sand border border-stone-200 p-3.5 sm:p-4 space-y-1">
+                            <div class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">Kalimat Kamu</div>
+                            <p id="result-user-sentence" class="text-sm sm:text-base font-bold text-resort-charcoal italic"></p>
+                        </div>
+
+                        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 sm:p-4 space-y-1">
+                            <div class="text-xs font-extrabold text-indigo-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-robot"></i> Analisis AI
+                            </div>
+                            <p id="result-feedback-text" class="text-xs sm:text-sm text-resort-charcoal leading-relaxed font-semibold"></p>
+                        </div>
+
+                        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 sm:p-4 space-y-1">
+                            <div class="text-xs font-extrabold text-resort-emerald flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Saran Upgrade ("Native Vibe")
+                            </div>
+                            <p id="result-upgrade-text" class="text-xs sm:text-sm text-emerald-950 font-bold"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Action Buttons -->
+                <div class="flex flex-col gap-2.5 pt-1">
+                    <button id="result-ready-challenge-btn" onclick="switchFromPracticeToStageChallenge()" class="hidden btn-game w-full py-3.5 px-5 rounded-2xl bg-resort-emerald hover:bg-emerald-800 border-emerald-950 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                        <span>Sudah PD! Tantang Stage (5 Soal)</span>
+                    </button>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <button onclick="navigateTo('map')" class="btn-game py-3.5 px-5 rounded-2xl bg-stone-200 hover:bg-stone-300/80 border-stone-400 text-resort-charcoal font-extrabold text-sm">
+                            Kembali ke Peta
+                        </button>
+                        <button id="retry-stage-btn" onclick="playAgainWithNewWord()" class="btn-game flex-1 py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 border-amber-600 text-resort-charcoal font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>Main Lagi (Kata Baru)</span>
+                        </button>
+                        <button id="next-stage-btn" onclick="goToNextStage()" class="hidden btn-game flex-1 py-3.5 px-5 rounded-2xl bg-resort-emerald hover:bg-emerald-800 border-emerald-950 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
+                            <span>Stage Berikutnya</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-6 space-y-5 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-black text-resort-charcoal">Pengaturan Arena</h3>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-resort-charcoal flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-stone-500">
+                    Gemini API Key (Opsional)
+                </label>
+                <input
+                    id="gemini-api-key-input"
+                    type="password"
+                    placeholder="AIzaSy... (Kosongkan untuk AI Evaluator bawaan)"
+                    class="w-full rounded-xl bg-resort-sand border border-stone-300 focus:border-resort-emerald focus:bg-white focus:outline-none px-3.5 py-2.5 text-sm text-resort-charcoal"
+                />
+                <p class="text-[11px] text-stone-500 leading-relaxed">
+                    Game sudah dilengkapi mesin penilai 6 World bawaan yang berjalan instan tanpa API key. Isi kunci Gemini hanya jika ingin umpan balik AI generatif tambahan.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="resetAllProgress()" class="btn-game px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700 font-bold text-xs">
+                    Reset
+                </button>
+                <button onclick="unlockAllStages(); closeSettingsModal();" class="btn-game px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-resort-emerald font-bold text-xs">
+                    Buka Semua Stage
+                </button>
+                <button onclick="saveSettings()" class="btn-game flex-1 py-2.5 rounded-xl bg-resort-emerald hover:bg-emerald-800 border-emerald-950 text-white font-bold text-xs sm:text-sm">
+                    Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GLOBAL KAURA -->
+    <div id="app-modals"></div>
+
+    <!-- MODUL JAVASCRIPT KAURA & SENTENCE QUEST -->
+    <script type="module" src="js/analytics.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/sentence-quest-data.js"></script>
+    <script src="js/sentence-quest.js"></script>
+    <script>
+        renderKauraLayout("Sentence Quest", "fa-feather-pointed");
+    </script>
+</body>
+</html>
