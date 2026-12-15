@@ -74,7 +74,7 @@
                         <p id="resume-last-title" class="font-bold text-sm text-resort-charcoal truncate">Modul Terakhir</p>
                     </div>
                 </div>
-                <button id="resume-last-btn" class="btn-pill px-4 py-2.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white text-xs font-bold shrink-0 inline-flex items-center justify-center gap-1.5">
+                <button type="button" id="resume-last-btn" class="btn-pill px-4 py-2.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white text-xs font-bold shrink-0 inline-flex items-center justify-center gap-1.5">
                     <span>Lanjut Baca</span>
                     <i class="fa-solid fa-arrow-right"></i>
                 </button>
@@ -203,7 +203,7 @@
         <!-- ========================================================= -->
         <section id="tab-minigame" class="tab-content hidden">
             <div class="mb-5">
-                <button onclick="backToWelcomeHub()" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
+                <button type="button" onclick="backToWelcomeHub()" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
                     <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
                     <span>Kembali ke Pilihan Awal</span>
                 </button>
@@ -284,7 +284,7 @@
         <!-- ========================================================= -->
         <section id="tab-learn" class="tab-content hidden">
             <div class="mb-4">
-                <button onclick="backToWelcomeHub()" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
+                <button type="button" onclick="backToWelcomeHub()" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
                     <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
                     <span>Kembali ke Pilihan Awal</span>
                 </button>
@@ -317,11 +317,11 @@
 
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
                 <div id="general-subfilter-bar" class="hidden flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                    <button onclick="setTrackFilter('gen-all')" id="track-btn-gen-all" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-resort-emerald text-white whitespace-nowrap shrink-0">Semua Tahap General</button>
-                    <button onclick="setTrackFilter('lvl1')" id="track-btn-lvl1" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 1: Kickstart</button>
-                    <button onclick="setTrackFilter('lvl2')" id="track-btn-lvl2" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 2: Everyday Talk</button>
-                    <button onclick="setTrackFilter('lvl3')" id="track-btn-lvl3" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 3: Story & Plans</button>
-                    <button onclick="setTrackFilter('lvl4')" id="track-btn-lvl4" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 4: Pro Fluency</button>
+                    <button type="button" onclick="setTrackFilter('gen-all')" id="track-btn-gen-all" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-resort-emerald text-white whitespace-nowrap shrink-0">Semua Tahap General</button>
+                    <button type="button" onclick="setTrackFilter('lvl1')" id="track-btn-lvl1" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 1: Kickstart</button>
+                    <button type="button" onclick="setTrackFilter('lvl2')" id="track-btn-lvl2" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 2: Everyday Talk</button>
+                    <button type="button" onclick="setTrackFilter('lvl3')" id="track-btn-lvl3" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 3: Story & Plans</button>
+                    <button type="button" onclick="setTrackFilter('lvl4')" id="track-btn-lvl4" class="track-filter-btn btn-pill px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 whitespace-nowrap shrink-0">Tahap 4: Pro Fluency</button>
                 </div>
 
                 <div id="hosp-sub-label" class="flex items-center gap-2 text-xs sm:text-sm font-bold text-resort-charcoal">
@@ -343,7 +343,7 @@
         <!-- ========================================================= -->
         <section id="tab-module-detail" class="tab-content hidden">
             <div class="flex items-center justify-between gap-2.5 mb-5">
-                <button onclick="openTrackPage(activeMainPage)" class="btn-pill inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
+                <button type="button" onclick="openTrackPage(activeMainPage)" class="btn-pill inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
                     <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
                     <span>Kembali ke Daftar Modul</span>
                 </button>
@@ -352,13 +352,13 @@
                 <span id="detail-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full">Module</span>
                 <h1 id="detail-title" class="font-serif font-bold text-2xl sm:text-3xl mt-2.5 text-white">Judul Modul</h1>
                 <p id="detail-goal" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-2xl">Goal modul...</p>
-                <button id="detail-start-quiz-btn" class="btn-pill mt-4 bg-amber-400 text-resort-charcoal font-bold text-xs sm:text-sm uppercase px-6 py-3 rounded-full shadow-sm hover:bg-amber-300">
+                <button type="button" id="detail-start-quiz-btn" class="btn-pill mt-4 bg-amber-400 text-resort-charcoal font-bold text-xs sm:text-sm uppercase px-6 py-3 rounded-full shadow-sm hover:bg-amber-300">
                     <i class="fa-solid fa-play mr-1"></i> Mulai Kuis
                 </button>
             </div>
             <div id="module-detail-body" class="space-y-6"></div>
             <div class="mt-8 pt-6 border-t border-stone-200 flex justify-end">
-                <button id="detail-bottom-quiz-btn" class="btn-pill px-8 py-3.5 rounded-full bg-resort-emerald text-white font-bold text-xs sm:text-sm uppercase">
+                <button type="button" id="detail-bottom-quiz-btn" class="btn-pill px-8 py-3.5 rounded-full bg-resort-emerald text-white font-bold text-xs sm:text-sm uppercase">
                     Uji Pemahaman (Kuis)
                 </button>
             </div>
@@ -377,7 +377,6 @@
     <script>
         renderKauraLayout("Beranda Belajar", "fa-house");
 
-        // Sapaan personal jika tersedia
         const currentUser = typeof getActiveKauraUser === 'function' ? getActiveKauraUser() : null;
         if (currentUser && currentUser.name) {
             const greetingEl = document.getElementById('welcome-greeting');
@@ -386,9 +385,12 @@
             }
         }
 
-        // Ringkasan progres hospitality & tombol "Lanjutkan Terakhir"
-        if (Array.isArray(window.modulesData)) {
-            const hospMods = window.modulesData.filter(m => m.track === 'hosp');
+        const safeModules = Array.isArray(window.modulesData)
+            ? window.modulesData
+            : (typeof modulesData !== 'undefined' && Array.isArray(modulesData) ? modulesData : []);
+
+        if (safeModules.length) {
+            const hospMods = safeModules.filter(m => m.track === 'hosp');
             const doneList = JSON.parse(localStorage.getItem('kaura_completed_modules') || '[]');
             const doneCount = hospMods.filter(m => doneList.includes(String(m.id))).length;
             const pct = hospMods.length ? Math.round((doneCount / hospMods.length) * 100) : 0;
@@ -403,71 +405,18 @@
                 statusEl.textContent = `${pct}% tuntas — lanjutkan progresmu`;
             }
 
-            // Cek modul terakhir yang dibuka
             const lastModId = localStorage.getItem('kaura_last_opened_module');
-            const lastMod = lastModId ? window.modulesData.find(m => String(m.id) === String(lastModId)) : null;
+            const lastMod = lastModId ? safeModules.find(m => String(m.id) === String(lastModId)) : null;
             if (lastMod) {
                 const resumeBox = document.getElementById('resume-last-box');
                 const resumeTitle = document.getElementById('resume-last-title');
                 const resumeBtn = document.getElementById('resume-last-btn');
                 if (resumeBox && resumeTitle && resumeBtn) {
                     resumeTitle.textContent = `${lastMod.code} — ${lastMod.shortTitle || lastMod.title}`;
-                    resumeBtn.onclick = () => {
-                        hideAllMainTabs();
-                        openModuleDetail(lastMod.id);
-                    };
+                    resumeBtn.onclick = () => openModuleDetail(lastMod.id);
                     resumeBox.classList.remove('hidden');
                 }
             }
-        }
-
-        // Simpan id modul terakhir saat siswa membuka detail modul
-        if (typeof window.openModuleDetail === 'function') {
-            const originalOpenModuleDetail = window.openModuleDetail;
-            window.openModuleDetail = function(modId) {
-                localStorage.setItem('kaura_last_opened_module', String(modId));
-                return originalOpenModuleDetail.apply(this, arguments);
-            };
-        }
-
-        function hideAllMainTabs() {
-            document.getElementById('tab-welcome-hub')?.classList.add('hidden');
-            document.getElementById('tab-minigame')?.classList.add('hidden');
-            document.getElementById('tab-learn')?.classList.add('hidden');
-            document.getElementById('tab-module-detail')?.classList.add('hidden');
-        }
-
-        function openHospitalityModules() {
-            hideAllMainTabs();
-            document.getElementById('tab-learn')?.classList.remove('hidden');
-            const badge = document.getElementById('top-active-badge');
-            if (badge) badge.innerHTML = '<i class="fa-solid fa-bell-concierge text-resort-gold"></i><span>Hospitality Module</span>';
-            initModulesPage('hosp');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function openMiniGameChooser() {
-            hideAllMainTabs();
-            document.getElementById('tab-minigame')?.classList.remove('hidden');
-            const badge = document.getElementById('top-active-badge');
-            if (badge) badge.innerHTML = '<i class="fa-solid fa-gamepad text-resort-gold"></i><span>Mini Game</span>';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function backToWelcomeHub() {
-            hideAllMainTabs();
-            document.getElementById('tab-welcome-hub')?.classList.remove('hidden');
-            const badge = document.getElementById('top-active-badge');
-            if (badge) badge.innerHTML = '<i class="fa-solid fa-house text-resort-gold"></i><span>Beranda Belajar</span>';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const initialView = urlParams.get('view');
-        if (initialView === 'hosp') {
-            openHospitalityModules();
-        } else if (initialView === 'games') {
-            openMiniGameChooser();
         }
     </script>
 </body>
