@@ -15,7 +15,7 @@
 </head>
 <body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
 
-    <!-- HEADER & SIDE DRAWER MENU -->
+    <!-- HEADER & SIDE DRAWER MENU (OTOMATIS DARI js/layout.js) -->
     <div id="app-layout"></div>
 
     <!-- KONTEN HALAMAN -->
@@ -28,27 +28,26 @@
             <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-6 sm:p-10 mb-8 shadow-md border border-emerald-900">
                 <div class="relative z-10 max-w-2xl">
                     <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
-                        <i class="fa-solid fa-sparkles"></i> Selamat Datang di Kaura Learning Centre
+                        <i class="fa-solid fa-sparkles"></i> Kaura Learning Centre
                     </span>
-                    <h1 class="font-serif font-bold text-2xl sm:text-4xl mt-3 leading-snug text-white">
+                    <h1 id="welcome-greeting" class="font-serif font-bold text-2xl sm:text-4xl mt-3 leading-snug text-white">
                         Mau belajar atau main apa hari ini?
                     </h1>
                     <p class="text-emerald-50 text-sm sm:text-base mt-2 leading-relaxed">
-                        Pilih aktivitas yang paling sesuai dengan mood belajarmu hari ini—mulai dari modul perhotelan, percakapan umum, hingga mini game seru.
+                        Pilih fokus kegiatanmu hari ini—mulai dari modul perhotelan, percakapan umum, roleplay, hingga mini game interaktif.
                     </p>
                 </div>
             </div>
 
-            <!-- Grid Pilihan Aktivitas (4 Kartu) -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                
-                <!-- Pilihan 1: Hospitality Module -->
-                <div onclick="startLearningActivity('hosp')" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+            <!-- Grid Pilihan Utama -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- 1. Hospitality Module -->
+                <div onclick="openHospitalityModules()" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-resort-emerald flex items-center justify-center text-xl mb-4 group-hover:bg-resort-emerald group-hover:text-amber-300 transition-colors">
                             <i class="fa-solid fa-bell-concierge"></i>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-resort-emerald bg-emerald-50 px-2.5 py-1 rounded-full">Perhotelan</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-resort-emerald bg-emerald-50 px-2.5 py-1 rounded-full">Modul Utama</span>
                         <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
                             Hospitality Module
                         </h2>
@@ -62,122 +61,177 @@
                     </div>
                 </div>
 
-                <!-- Pilihan 2: General English -->
-                <div onclick="startLearningActivity('general')" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <!-- 2. General Module -->
+                <div onclick="window.location.href='general-module.html'" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4 group-hover:bg-amber-400 group-hover:text-resort-charcoal transition-colors">
-                            <i class="fa-solid fa-comments"></i>
+                            <i class="fa-solid fa-graduation-cap"></i>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Percakapan Umum</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Bahasa Umum</span>
                         <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
-                            General English
+                            General Module
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Latihan bahasa Inggris bertahap dari Kickstart hingga Pro Fluency.
+                            Latihan bahasa Inggris bertahap dari dasar hingga percakapan sehari-hari.
                         </p>
                     </div>
                     <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
-                        <span>Pilih Tahap</span>
+                        <span>Buka General Module</span>
                         <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
                     </div>
                 </div>
 
-                <!-- Pilihan 3: Mini Game -->
-                <div onclick="openMiniGameTab()" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <!-- 3. Mini Game -->
+                <div onclick="openMiniGameChooser()" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100/80 text-resort-gold flex items-center justify-center text-xl mb-4 group-hover:bg-resort-gold group-hover:text-white transition-colors">
                             <i class="fa-solid fa-gamepad"></i>
                         </div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">Seru & Interaktif</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-full">Permainan</span>
                         <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
                             Mini Game
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Asah kosakata, respons cepat tamu, dan refleks bahasa lewat permainan.
+                            Pilih game latihan: Word Jumble, Speed Word, Word Blaster, dan lainnya.
                         </p>
                     </div>
                     <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
-                        <span>Main Sekarang</span>
+                        <span>Pilih Mini Game</span>
                         <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
                     </div>
                 </div>
 
-                <!-- Pilihan 4: Latihan / Simulasi -->
-                <div onclick="window.location.href='practice.html'" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <!-- 4. Roleplay Lapangan -->
+                <div onclick="window.location.href='roleplay.html'" class="group cursor-pointer bg-white rounded-3xl p-6 border border-stone-200 hover:border-resort-emerald shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-2xl bg-stone-100 text-resort-charcoal flex items-center justify-center text-xl mb-4 group-hover:bg-resort-charcoal group-hover:text-white transition-colors">
-                            <i class="fa-solid fa-headset"></i>
+                            <i class="fa-solid fa-comments"></i>
                         </div>
                         <span class="text-[11px] font-bold uppercase tracking-wider text-stone-600 bg-stone-100 px-2.5 py-1 rounded-full">Simulasi</span>
                         <h2 class="font-serif font-bold text-xl text-resort-charcoal mt-3 group-hover:text-resort-emerald transition-colors">
-                            Roleplay & Latihan
+                            Roleplay Lapangan
                         </h2>
                         <p class="text-stone-600 text-sm mt-2 leading-relaxed">
-                            Simulasi percakapan dan latihan pelafalan sebelum praktik langsung.
+                            Latih skenario percakapan langsung dengan tamu sebelum praktik di lapangan.
                         </p>
                     </div>
                     <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-resort-emerald">
-                        <span>Mulai Latihan</span>
+                        <span>Mulai Roleplay</span>
                         <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
                     </div>
                 </div>
+            </div>
 
+            <!-- Akses Cepat Tambahan (Buku Saku, Word Bank, Live Class, Leaderboard) -->
+            <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <a href="buku-saku.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
+                    <i class="fa-solid fa-book-open text-resort-emerald"></i>
+                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Buku Saku</span>
+                </a>
+                <a href="word-bank.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
+                    <i class="fa-solid fa-layer-group text-resort-emerald"></i>
+                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Word Bank</span>
+                </a>
+                <a href="live-class.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
+                    <i class="fa-solid fa-chalkboard-user text-resort-emerald"></i>
+                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Live Class</span>
+                </a>
+                <a href="leaderboard.html" class="bg-white hover:bg-resort-sand border border-stone-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
+                    <i class="fa-solid fa-trophy text-resort-gold"></i>
+                    <span class="text-xs sm:text-sm font-bold text-resort-charcoal">Leaderboard</span>
+                </a>
             </div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- 2. TAB MINI GAME (AWALNYA DISEMBUNYIKAN)                    -->
+        <!-- 2. TAB PILIHAN MINI GAME                                  -->
         <!-- ========================================================= -->
         <section id="tab-minigame" class="tab-content hidden">
-            <div class="mb-4 flex items-center justify-between gap-2">
+            <div class="mb-5">
                 <button onclick="backToWelcomeHub()" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
-                    <i class="fa-solid fa-house text-resort-emerald"></i>
-                    <span>Kembali ke Beranda</span>
+                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                    <span>Kembali ke Pilihan Awal</span>
                 </button>
             </div>
 
             <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-6 sm:p-9 mb-6 shadow-md border border-emerald-900">
                 <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
-                    <i class="fa-solid fa-gamepad"></i> Kaura Learning Centre • Mini Game
+                    <i class="fa-solid fa-gamepad"></i> Mini-Game Latihan
                 </span>
                 <h1 class="font-serif font-bold text-2xl sm:text-4xl mt-3 leading-snug text-white">
-                    Zona Mini Game Bahasa Inggris
+                    Pilih Mini Game Hari Ini
                 </h1>
                 <p class="text-emerald-50 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
-                    Belajar sambil bermain agar kosakata dan respons pelayanan tamu menempel lebih cepat.
+                    Asah kosakata, kecepatan merespons, dan susunan kalimat lewat permainan yang tersedia.
                 </p>
             </div>
 
-            <!-- Wadah Game (bisa diisi langsung atau dihubungkan ke JS mini game Anda) -->
-            <div id="minigame-container" class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-xs">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div class="p-5 rounded-2xl border border-stone-200 hover:border-resort-emerald transition-all">
-                        <h3 class="font-serif font-bold text-lg text-resort-charcoal">Tebak Ungkapan Tamu</h3>
-                        <p class="text-sm text-stone-600 mt-1">Pilih respons paling sopan dan tepat untuk situasi resepsionis atau restoran.</p>
-                        <button onclick="launchGame('guest-response')" class="mt-4 btn-pill px-5 py-2.5 rounded-full bg-resort-emerald text-white text-xs font-bold uppercase">
-                            Mainkan Game
-                        </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <a href="word-jumble.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Word Jumble</h2>
+                        <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Susun huruf atau kata acak menjadi bentuk yang benar.</p>
                     </div>
-                    <div class="p-5 rounded-2xl border border-stone-200 hover:border-resort-emerald transition-all">
-                        <h3 class="font-serif font-bold text-lg text-resort-charcoal">Susun Kalimat Cepat</h3>
-                        <p class="text-sm text-stone-600 mt-1">Susun potongan kata menjadi kalimat pelayanan yang natural sebelum waktu habis.</p>
-                        <button onclick="launchGame('sentence-builder')" class="mt-4 btn-pill px-5 py-2.5 rounded-full bg-amber-400 text-resort-charcoal text-xs font-bold uppercase">
-                            Mainkan Game
-                        </button>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                </a>
+
+                <a href="speed-word.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-stopwatch"></i>
+                        </div>
+                        <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Speed Word</h2>
+                        <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Uji kecepatan mengenali kosakata dalam batas waktu.</p>
                     </div>
-                </div>
-                <div id="minigame-stage" class="mt-6"></div>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                </a>
+
+                <a href="story-translate.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-language"></i>
+                        </div>
+                        <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Story Translate</h2>
+                        <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Terjemahkan potongan cerita pendek dengan makna yang tepat.</p>
+                    </div>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                </a>
+
+                <a href="word-blaster.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-jet-fighter-up"></i>
+                        </div>
+                        <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Word Blaster (Arcade)</h2>
+                        <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Latihan cepat mencocokkan dan menembak kosakata yang tepat.</p>
+                    </div>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                </a>
+
+                <a href="adjective-match.html" class="group resort-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-resort-gold flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-palette"></i>
+                        </div>
+                        <h2 class="font-serif font-bold text-lg text-resort-charcoal group-hover:text-resort-emerald">Adjective Match</h2>
+                        <p class="text-xs sm:text-sm text-stone-600 mt-1.5">Pasangkan kata sifat dengan konteks dan makna yang sesuai.</p>
+                    </div>
+                    <span class="text-xs font-bold text-resort-emerald flex items-center gap-1.5">Main Sekarang <i class="fa-solid fa-arrow-right"></i></span>
+                </a>
             </div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- 3. HALAMAN DAFTAR MODUL (AWALNYA DISEMBUNYIKAN)           -->
+        <!-- 3. HALAMAN MODUL HOSPITALITY (AWALNYA DISEMBUNYIKAN)      -->
         <!-- ========================================================= -->
         <section id="tab-learn" class="tab-content hidden">
             <div class="mb-4">
                 <button onclick="backToWelcomeHub()" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs">
-                    <i class="fa-solid fa-house text-resort-emerald"></i>
-                    <span>Ganti Pilihan Belajar</span>
+                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                    <span>Kembali ke Pilihan Awal</span>
                 </button>
             </div>
 
@@ -268,69 +322,54 @@
     <script>
         renderKauraLayout("Beranda Belajar", "fa-house");
 
-        function hideAllMainTabs() {
-            document.getElementById('tab-welcome-hub').classList.add('hidden');
-            document.getElementById('tab-minigame').classList.add('hidden');
-            document.getElementById('tab-learn').classList.add('hidden');
-            document.getElementById('tab-module-detail').classList.add('hidden');
+        // Personalisasi sapaan nama siswa jika sudah login
+        const currentUser = typeof getActiveKauraUser === 'function' ? getActiveKauraUser() : null;
+        if (currentUser && currentUser.name) {
+            const greetingEl = document.getElementById('welcome-greeting');
+            if (greetingEl) {
+                greetingEl.textContent = `Halo ${currentUser.name}, mau belajar atau main apa hari ini?`;
+            }
         }
 
-        function startLearningActivity(trackType) {
+        function hideAllMainTabs() {
+            document.getElementById('tab-welcome-hub')?.classList.add('hidden');
+            document.getElementById('tab-minigame')?.classList.add('hidden');
+            document.getElementById('tab-learn')?.classList.add('hidden');
+            document.getElementById('tab-module-detail')?.classList.add('hidden');
+        }
+
+        function openHospitalityModules() {
             hideAllMainTabs();
-            document.getElementById('tab-learn').classList.remove('hidden');
-
-            if (trackType === 'hosp') {
-                renderKauraLayout("Hospitality Module", "fa-bell-concierge");
-            } else {
-                renderKauraLayout("General English", "fa-comments");
-            }
-
-            initModulesPage(trackType);
+            document.getElementById('tab-learn')?.classList.remove('hidden');
+            const badge = document.getElementById('top-active-badge');
+            if (badge) badge.innerHTML = '<i class="fa-solid fa-bell-concierge text-resort-gold"></i><span>Hospitality Module</span>';
+            initModulesPage('hosp');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function openMiniGameTab() {
+        function openMiniGameChooser() {
             hideAllMainTabs();
-            document.getElementById('tab-minigame').classList.remove('hidden');
-            renderKauraLayout("Mini Game", "fa-gamepad");
+            document.getElementById('tab-minigame')?.classList.remove('hidden');
+            const badge = document.getElementById('top-active-badge');
+            if (badge) badge.innerHTML = '<i class="fa-solid fa-gamepad text-resort-gold"></i><span>Mini Game</span>';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function backToWelcomeHub() {
             hideAllMainTabs();
-            document.getElementById('tab-welcome-hub').classList.remove('hidden');
-            renderKauraLayout("Beranda Belajar", "fa-house");
+            document.getElementById('tab-welcome-hub')?.classList.remove('hidden');
+            const badge = document.getElementById('top-active-badge');
+            if (badge) badge.innerHTML = '<i class="fa-solid fa-house text-resort-gold"></i><span>Beranda Belajar</span>';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function launchGame(gameId) {
-            const stage = document.getElementById('minigame-stage');
-            if (!stage) return;
-
-            if (gameId === 'guest-response') {
-                stage.innerHTML = `
-                    <div class="p-5 rounded-2xl bg-stone-50 border border-stone-200">
-                        <p class="text-xs font-bold uppercase text-resort-emerald">Tebak Ungkapan Tamu</p>
-                        <p class="font-semibold text-resort-charcoal mt-2">Tamu datang membawa koper besar di lobi. Apa tawaran paling tepat?</p>
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <button onclick="alert('Tepat! Kalimat sopan & membantu.')" class="px-4 py-2 rounded-full bg-white border border-stone-300 text-xs font-bold hover:border-resort-emerald">
-                                "Good afternoon! May I help you with your luggage?"
-                            </button>
-                            <button onclick="alert('Kurang tepat untuk pelayanan tamu.')" class="px-4 py-2 rounded-full bg-white border border-stone-300 text-xs font-bold hover:border-resort-emerald">
-                                "Put your bag over there."
-                            </button>
-                        </div>
-                    </div>
-                `;
-            } else {
-                stage.innerHTML = `
-                    <div class="p-5 rounded-2xl bg-stone-50 border border-stone-200">
-                        <p class="text-xs font-bold uppercase text-amber-700">Susun Kalimat Cepat</p>
-                        <p class="font-semibold text-resort-charcoal mt-2">Susun kata ini: <span class="underline">you / help / how / can / I / today?</span></p>
-                        <p class="text-sm text-emerald-700 font-bold mt-2">Jawaban: "How can I help you today?"</p>
-                    </div>
-                `;
-            }
+        // Cek parameter URL jika diakses via ?view=hosp atau ?view=games
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialView = urlParams.get('view');
+        if (initialView === 'hosp') {
+            openHospitalityModules();
+        } else if (initialView === 'games') {
+            openMiniGameChooser();
         }
     </script>
 </body>
