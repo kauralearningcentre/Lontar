@@ -61,23 +61,23 @@
             </div>
         </section>
 
-        <!-- Category Switcher: Gabungan / Modul / Mini-Game -->
-        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-2 border border-stone-200/80 shadow-xs" aria-label="Kategori leaderboard">
-            <div class="flex flex-wrap items-center gap-1.5" role="tablist">
-                <button id="tab-overall" type="button" role="tab" aria-selected="true" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition flex items-center gap-2">
+       <!-- Category Switcher: Gabungan / Modul / Mini-Game -->
+        <section class="bg-white rounded-2xl p-2.5 sm:p-3 border border-stone-200/80 shadow-xs space-y-2" aria-label="Kategori leaderboard">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0" role="tablist">
+                <button id="tab-overall" type="button" role="tab" aria-selected="true" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition inline-flex items-center gap-2">
                     <i class="fa-solid fa-trophy text-amber-300" aria-hidden="true"></i>
                     <span>Gabungan Mingguan</span>
                 </button>
-                <button id="tab-modules" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition flex items-center gap-2">
+                <button id="tab-modules" type="button" role="tab" aria-selected="false" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition inline-flex items-center gap-2">
                     <i class="fa-solid fa-layer-group text-resort-emerald" aria-hidden="true"></i>
                     <span>Leaderboard Modul</span>
                 </button>
-                <button id="tab-games" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition flex items-center gap-2">
+                <button id="tab-games" type="button" role="tab" aria-selected="false" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition inline-flex items-center gap-2">
                     <i class="fa-solid fa-gamepad text-sky-600" aria-hidden="true"></i>
                     <span>Leaderboard Mini-Game</span>
                 </button>
             </div>
-            <p id="leaderboard-mode-desc" class="text-xs text-stone-500 px-2.5">
+            <p id="leaderboard-mode-desc" class="text-xs text-stone-500 px-1 pt-1.5 border-t border-stone-100">
                 Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan mini-game.
             </p>
         </section>
