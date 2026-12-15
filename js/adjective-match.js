@@ -55,6 +55,7 @@
     // Fair Decision Speed Timer & Assist Modifiers per Question
     let activeDecisionMs = 0;
     let decisionTimerLastStart = null;
+    let speechPausedDecision = false;
     let usedIdHintOnCard = false;
 
     // Auto-Advance Countdown State
@@ -155,14 +156,23 @@
         } catch (e) {}
     }
 
-    function clearSpeakingIndicators() {
-        document.querySelectorAll('.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+    function resumeDecisionAfterSpeech() {
+        if (speechPausedDecision) {
+            speechPausedDecision = false;
+            if (!hasAnswered && !isRunOver && !usedIdHintOnCard) {
+                resumeDecisionTimer();
+            }
+        }
     }
 
-    function speakEnglish(text, rate = 0.95, btnId = null) {
+    function clearSpeakingIndicators() {
+        document.querySelectorAll('.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+        resumeDecisionAfterSpeech();
+    }
+
+    function speakEnglish(text, rate = 0.95, btnId = null, pauseDecisionDuringSpeech = false) {
         if (isMuted || !('speechSynthesis' in window) || !text) return;
         const trimmed = String(text).trim();
-        // Do not voice Bahasa Indonesia clues, translations, or Indonesian UI strings
         if (
             currentCard &&
             (trimmed === currentCard.item.clueId || trimmed === currentCard.item.exId)
@@ -175,6 +185,11 @@
             window.speechSynthesis.cancel();
             clearSpeakingIndicators();
             if (!preferredVoice) loadPreferredEnglishVoice();
+
+            if (pauseDecisionDuringSpeech && !hasAnswered && !isRunOver) {
+                pauseDecisionTimer();
+                speechPausedDecision = true;
+            }
 
             const utterance = new SpeechSynthesisUtterance(trimmed);
             utterance.lang = preferredVoice?.lang || 'en-US';
@@ -195,9 +210,8 @@
     }
 
     function speakCurrentPrompt(rate = 0.95, btnId = null) {
-        pauseDecisionTimer();
         if (currentCard) {
-            speakEnglish(currentCard.speechText, rate, btnId);
+            speakEnglish(currentCard.speechText, rate, btnId, true);
         }
     }
 
@@ -206,7 +220,7 @@
             pauseAutoAdvance();
         }
         if (currentCard) {
-            speakEnglish(currentCard.item.ex, 0.95);
+            speakEnglish(currentCard.item.ex, 0.95, null, false);
         }
     }
 
@@ -233,6 +247,7 @@
         stopAutoAdvance();
         stopQuestionTimer();
         isRunOver = true;
+        speechPausedDecision = false;
         const summaryModal = byId('sprint-summary-modal');
         const feedbackDrawer = byId('feedback-drawer');
         const modeModal = byId('mode-select-modal');
@@ -248,14 +263,23 @@
         startNewRun();
     }
 
-    function selectTrack(track) {
-        selectedTrack = track;
+    function syncTrackChipsUI(track) {
         document.querySelectorAll('.track-chip').forEach(chip => {
             const active = chip.dataset.track === track;
             chip.className = active
                 ? 'track-chip btn-touch shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-resort-emerald text-white shadow-2xs'
                 : 'track-chip btn-touch shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-white border border-stone-200 hover:border-resort-emerald text-stone-700';
         });
+    }
+
+    function selectTrack(track) {
+        selectedTrack = track;
+        syncTrackChipsUI(track);
+
+        const modeModal = byId('mode-select-modal');
+        if (modeModal && !modeModal.classList.contains('hidden')) {
+            return;
+        }
         startNewRun();
     }
 
@@ -332,6 +356,7 @@
     function startNewRun(customItems = null) {
         stopAutoAdvance();
         stopQuestionTimer();
+        speechPausedDecision = false;
         const summaryModal = byId('sprint-summary-modal');
         const feedbackDrawer = byId('feedback-drawer');
         if (summaryModal) summaryModal.classList.add('hidden');
@@ -439,6 +464,7 @@
     function handleSurvivalTimeout() {
         if (hasAnswered || !currentCard || isRunOver) return;
         hasAnswered = true;
+        speechPausedDecision = false;
         streak = 0;
         lives = Math.max(0, lives - 1);
         renderLives();
@@ -477,12 +503,19 @@
     function resetDecisionTimer() {
         activeDecisionMs = 0;
         decisionTimerLastStart = Date.now();
+        speechPausedDecision = false;
     }
 
     function pauseDecisionTimer() {
         if (decisionTimerLastStart !== null) {
             activeDecisionMs += Date.now() - decisionTimerLastStart;
             decisionTimerLastStart = null;
+        }
+    }
+
+    function resumeDecisionTimer() {
+        if (decisionTimerLastStart === null && !hasAnswered && !isRunOver) {
+            decisionTimerLastStart = Date.now();
         }
     }
 
@@ -743,6 +776,7 @@
         if (hasAnswered || !currentCard || !currentCard.options[idx] || isRunOver) return;
         stopQuestionTimer();
         pauseDecisionTimer();
+        speechPausedDecision = false;
         const elapsedMs = getElapsedDecisionMs();
         hasAnswered = true;
 
@@ -775,6 +809,9 @@
         });
 
         if (isCorrect) {
+            if (currentCard.isReview) {
+                missedInSprint.delete(item.id);
+            }
             streak += 1;
             sprintCorrectCount += 1;
             if (streak > sprintBestStreak) sprintBestStreak = streak;
@@ -805,7 +842,7 @@
             showFloatingPoints(pts);
             playChime(true, isMilestone);
             triggerHaptic(15);
-            speakEnglish(item.ex, 0.95);
+            speakEnglish(item.ex, 0.95, null, false);
 
             showFeedbackPopup({
                 isCorrect: true,
@@ -981,6 +1018,7 @@
         isRunOver = true;
         stopQuestionTimer();
         stopAutoAdvance();
+        speechPausedDecision = false;
 
         const heroWrap = byId('sum-hero-icon-wrap');
         const heroIcon = byId('sum-hero-icon');
@@ -1163,7 +1201,7 @@
     window.toggleAdjectiveMute = toggleMute;
     window.speakAdjectivePrompt = speakCurrentPrompt;
     window.hearAdjectiveExample = handleHearExampleClick;
-    window.speakAdjectivePhrase = (phrase) => speakEnglish(phrase, 0.92);
+    window.speakAdjectivePhrase = (phrase) => speakEnglish(phrase, 0.92, null, false);
     window.selectAdjectiveOption = handleOptionSelect;
     window.advanceAdjectiveSprint = advanceSprint;
     window.toggleAdjectiveAutoPause = toggleAutoAdvancePause;
