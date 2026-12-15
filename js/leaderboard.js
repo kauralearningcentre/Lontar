@@ -23,6 +23,11 @@
 
     const weekCache = new Map();
 
+    // Expose cache invalidation hook so games/modules can force fresh data
+    window.invalidateLeaderboardCache = function () {
+        weekCache.clear();
+    };
+
     let activeTab = "overall"; // "overall" | "modules" | "games"
     let selectedWeekStart = getWeekStart(new Date());
     let requestId = 0;
@@ -57,9 +62,9 @@
             if (activeTab === "modules") {
                 modeDesc.textContent = "Peringkat khusus penyelesaian modul (diurutkan dari jumlah modul selesai, poin modul, dan waktu belajar).";
             } else if (activeTab === "games") {
-                modeDesc.textContent = "Peringkat khusus skor mini-game (diurutkan dari akumulasi skor 5 mini-game pada minggu terpilih).";
+                modeDesc.textContent = "Peringkat khusus skor mini-game (diurutkan dari akumulasi skor 6 mini-game termasuk Sentence Quest pada minggu terpilih).";
             } else {
-                modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan mini-game.";
+                modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan 6 mini-game.";
             }
         }
 
@@ -272,7 +277,7 @@
     }
 
     function getColumnCountForTab() {
-        return activeTab === "overall" ? 11 : activeTab === "modules" ? 7 : 8;
+        return activeTab === "overall" ? 12 : activeTab === "modules" ? 7 : 9;
     }
 
     function renderTableMessage(message, colspan = getColumnCountForTab()) {
@@ -298,13 +303,15 @@
         speedWordScore,
         storyTranslateScore,
         wordBlasterScore,
-        adjectiveMatchScore
+        adjectiveMatchScore,
+        sentenceQuestScore
     }) {
         const totalGameScore = wordJumbleScore
             + speedWordScore
             + storyTranslateScore
             + wordBlasterScore
-            + adjectiveMatchScore;
+            + adjectiveMatchScore
+            + sentenceQuestScore;
 
         return Math.round((
             (moduleCount * 25)
@@ -359,6 +366,10 @@
             entry.adjectiveMatchScore ?? entry.adjective_match_score,
             0
         );
+        const sentenceQuestScore = parseNonNegativeNumber(
+            entry.sentenceQuestScore ?? entry.sentence_quest_score ?? entry.sentenceQuest,
+            0
+        );
 
         if (
             !Number.isFinite(moduleCount) ||
@@ -368,7 +379,8 @@
             !Number.isFinite(speedWordScore) ||
             !Number.isFinite(storyTranslateScore) ||
             !Number.isFinite(wordBlasterScore) ||
-            !Number.isFinite(adjectiveMatchScore)
+            !Number.isFinite(adjectiveMatchScore) ||
+            !Number.isFinite(sentenceQuestScore)
         ) {
             return null;
         }
@@ -382,7 +394,8 @@
             + speedWordScore
             + storyTranslateScore
             + wordBlasterScore
-            + adjectiveMatchScore;
+            + adjectiveMatchScore
+            + sentenceQuestScore;
 
         const normalized = {
             username: displayUsername,
@@ -398,6 +411,7 @@
             storyTranslateScore,
             wordBlasterScore,
             adjectiveMatchScore,
+            sentenceQuestScore,
             totalGameScore,
             points: 0
         };
@@ -424,6 +438,7 @@
         if (activeTab === "games") {
             return list.sort((a, b) =>
                 b.totalGameScore - a.totalGameScore
+                || b.sentenceQuestScore - a.sentenceQuestScore
                 || b.wordBlasterScore - a.wordBlasterScore
                 || b.wordJumbleScore - a.wordJumbleScore
                 || b.speedWordScore - a.speedWordScore
@@ -563,16 +578,20 @@
             card.appendChild(primaryStats);
 
             const gamesStrip = document.createElement("div");
-            gamesStrip.className = "mt-2.5 rounded-xl bg-stone-50 border border-stone-200/60 px-2.5 py-2 text-[11px] text-stone-500 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 tabular-nums";
+            gamesStrip.className = "mt-2.5 rounded-xl bg-stone-50 border border-stone-200/60 px-2.5 py-2 text-[11px] text-stone-500 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 tabular-nums";
             const gameItems = [
                 ["WJ", entry.wordJumbleScore],
                 ["SW", entry.speedWordScore],
                 ["ST", entry.storyTranslateScore],
                 ["WB", entry.wordBlasterScore],
-                ["AM", entry.adjectiveMatchScore]
+                ["AM", entry.adjectiveMatchScore],
+                ["SQ", entry.sentenceQuestScore]
             ];
             gameItems.forEach(([code, score], idx) => {
                 const span = document.createElement("span");
+                if (code === "SQ" && score > 0) {
+                    span.className = "font-bold text-resort-emerald";
+                }
                 span.textContent = `${code} ${score}`;
                 gamesStrip.appendChild(span);
                 if (idx < gameItems.length - 1) {
@@ -618,6 +637,7 @@
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Story Translate</th>
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Word Blaster</th>
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Adj. Match</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Sentence Quest</th>
                     <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Skor Game</th>
                 </tr>
             `;
@@ -636,6 +656,7 @@
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Story Translate</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-500">Sentence Quest</th>
                 <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
             </tr>
         `;
@@ -695,6 +716,7 @@
                     createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-bold text-resort-emerald tabular-nums");
                 } else {
                     createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
                     createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
@@ -704,6 +726,7 @@
                     createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                    createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-semibold text-stone-700 tabular-nums");
                 }
 
                 const pointsCell = document.createElement("td");
