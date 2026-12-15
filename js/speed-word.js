@@ -25,6 +25,7 @@
     let swLives = MAX_SURVIVAL_LIVES;
 
     let swTimerInterval = null;
+    let swTransitionTimeout = null;
     let swLocked = false;
     let swRevealedIndices = [];
     let sfxSynth = null;
@@ -131,6 +132,7 @@
     function handleSurvivalPenalty(reasonTitle, userWrongGuess = '') {
         if (!currentSwItem) return;
         swLocked = true;
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         playSound(false);
 
@@ -248,6 +250,21 @@
         }
     }
 
+    function clearTransitionTimeout() {
+        if (swTransitionTimeout) {
+            clearTimeout(swTransitionTimeout);
+            swTransitionTimeout = null;
+        }
+    }
+
+    function scheduleRoundTransition(delayMs, callback) {
+        clearTransitionTimeout();
+        swTransitionTimeout = setTimeout(() => {
+            swTransitionTimeout = null;
+            callback();
+        }, delayMs);
+    }
+
     function updateSpeedWordModeBadge() {
         if (swMode === 'survival') setText('sw-time-badge', `Survival • ${swTimeLimit}s/kata`);
         else if (swMode === 'timed60') setText('sw-time-badge', `Timed Rush • ${swTimeLimit}s`);
@@ -255,6 +272,7 @@
     }
 
     function resetSpeedWordSession() {
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         recentWords = [];
         swPool = buildSpeedWordPool();
@@ -294,6 +312,8 @@
     }
 
     function endSpeedWordGame() {
+        clearTransitionTimeout();
+        stopSpeedWordTimer();
         if (!currentSwItem && swScore === 0 && swSolved === 0) {
             resetSpeedWordSession();
             return;
@@ -354,6 +374,7 @@
     }
 
     function startSpeedWordRound(isNewSession = false) {
+        clearTransitionTimeout();
         if (isNewSession) {
             recentWords = [];
             swStreak = 0;
@@ -532,6 +553,7 @@
     }
 
     function showSpeedWordSummary(badgeText, titleText, lastWordHtml) {
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         if (swScore > swBestScore) {
             swBestScore = swScore;
@@ -561,6 +583,7 @@
         }
 
         swLocked = true;
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         playSound(false);
 
@@ -580,7 +603,7 @@
             fb.innerHTML = `<i class="fa-solid fa-clock mr-1"></i> Waktu habis! Jawabannya adalah <b>${targetWord}</b> (${meaning}).`;
             fb.classList.remove('hidden');
         }
-        setTimeout(() => startSpeedWordRound(false), 1700);
+        scheduleRoundTransition(1700, () => startSpeedWordRound(false));
     }
 
     function getModePointMultiplier() {
@@ -621,6 +644,7 @@
 
     function completeWordSuccess(targetWord, fromFullHint = false) {
         swLocked = true;
+        clearTransitionTimeout();
         if (swMode !== 'timed60') stopSpeedWordTimer();
         playSound(true);
         speakText(targetWord, 0.95);
@@ -651,10 +675,10 @@
             fb.classList.remove('hidden');
         }
 
-        setTimeout(() => {
+        scheduleRoundTransition(fromFullHint ? 1100 : 700, () => {
             if (swMode === 'timed60' && swTimeRemaining <= 0) return;
             startSpeedWordRound(false);
-        }, fromFullHint ? 1100 : 700);
+        });
     }
 
     function submitSpeedWordAnswer() {
@@ -716,6 +740,7 @@
 
     function skipSpeedWordRound() {
         if (!currentSwItem || swLocked) return;
+        clearTransitionTimeout();
         if (swMode === 'survival') {
             handleSurvivalPenalty('Kata Dilewati!');
             return;
