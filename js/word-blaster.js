@@ -865,7 +865,7 @@
         wbLockedEnemy = null;
         wbWordsSolved += 1;
         wbCombo += 1;
-        const pointsEarned = destroyed.activeAnswer.length * 10 + Math.min(50, wbCombo * 2);
+        const pointsEarned = destroyed.activeAnswer.length * 10 + Math.min(30, wbCombo * 2);
         wbScore += pointsEarned;
         maybeUpdateBestScore();
 
