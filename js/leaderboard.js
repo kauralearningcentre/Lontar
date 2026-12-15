@@ -44,6 +44,113 @@
         loadLeaderboard({ forceRefresh: true });
     });
 
+    function normalizeIdentity(value) {
+        return String(value || "").trim().toLowerCase();
+    }
+
+    function getCurrentUserIdentifiers() {
+        const identifiers = new Set();
+        const addCandidate = (candidate) => {
+            if (!candidate) return;
+            if (typeof candidate === "string") {
+                const trimmed = candidate.trim();
+                if (trimmed && !trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+                    identifiers.add(normalizeIdentity(trimmed));
+                } else if (trimmed.startsWith("{")) {
+                    try {
+                        addCandidate(JSON.parse(trimmed));
+                    } catch (_) {
+                        // Ignore malformed JSON string
+                    }
+                }
+                return;
+            }
+            if (typeof candidate === "object") {
+                const userObj = candidate.user || candidate.currentUser || candidate.profile || candidate;
+                [
+                    userObj.username,
+                    userObj.userName,
+                    userObj.user_name,
+                    userObj.name,
+                    userObj.fullName,
+                    userObj.full_name,
+                    userObj.displayName,
+                    userObj.accountName
+                ].forEach((val) => {
+                    if (typeof val === "string" && val.trim()) {
+                        identifiers.add(normalizeIdentity(val));
+                    }
+                });
+            }
+        };
+
+        // Check common auth globals
+        [
+            window.KAURA_AUTH,
+            window.kauraAuth,
+            window.CURRENT_USER,
+            window.currentUser
+        ].forEach((globalAuth) => {
+            if (!globalAuth) return;
+            addCandidate(globalAuth);
+            if (typeof globalAuth.getUser === "function") {
+                try {
+                    addCandidate(globalAuth.getUser());
+                } catch (_) {
+                    // Ignore helper errors
+                }
+            }
+            if (typeof globalAuth.getCurrentUser === "function") {
+                try {
+                    addCandidate(globalAuth.getCurrentUser());
+                } catch (_) {
+                    // Ignore helper errors
+                }
+            }
+        });
+
+        // Fallback to localStorage / sessionStorage keys if present
+        const storageKeys = [
+            "kaura_user",
+            "kauraUser",
+            "kaura_auth_user",
+            "kaura_session",
+            "user",
+            "currentUser",
+            "username"
+        ];
+        [window.localStorage, window.sessionStorage].forEach((storage) => {
+            if (!storage) return;
+            storageKeys.forEach((key) => {
+                try {
+                    const raw = storage.getItem(key);
+                    if (raw) addCandidate(raw);
+                } catch (_) {
+                    // Ignore storage access errors
+                }
+            });
+        });
+
+        return identifiers;
+    }
+
+    const currentUserIdentifiers = getCurrentUserIdentifiers();
+
+    function isCurrentUser(entry) {
+        if (!entry || !currentUserIdentifiers.size) return false;
+        const candidates = [entry.username, entry.name, entry.rawUsername, entry.rawName];
+        return candidates.some((val) => currentUserIdentifiers.has(normalizeIdentity(val)));
+    }
+
+    function createYouBadge(variant = "table") {
+        const badge = document.createElement("span");
+        badge.className = variant === "podium"
+            ? "ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-600 text-white align-middle"
+            : "ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200/80";
+        badge.textContent = "Kamu";
+        return badge;
+    }
+
     function getWeekStart(date) {
         const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
         const daysSinceMonday = (start.getDay() + 6) % 7;
@@ -75,8 +182,8 @@
         if (!currentButton) return;
         const isCurrentWeek = selectedWeekStart.getTime() === currentWeekStart.getTime();
         currentButton.className = isCurrentWeek
-            ? "btn-pill px-4 h-10 sm:h-11 rounded-xl border border-resort-emerald bg-resort-emerald text-xs sm:text-sm font-bold text-white shadow-sm transition"
-            : "btn-pill px-4 h-10 sm:h-11 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm font-bold text-resort-emerald hover:bg-emerald-50 hover:border-emerald-200 transition";
+            ? "px-3.5 h-9 rounded-xl bg-amber-300 text-emerald-950 text-xs font-extrabold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
+            : "px-3.5 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed";
     }
 
     function applyStatusBox(element, message, type, extraClasses = "") {
@@ -192,6 +299,8 @@
         const normalized = {
             username: displayUsername,
             name: displayUsername,
+            rawUsername: entry.username || "",
+            rawName: entry.name || "",
             learningSeconds,
             achievements,
             wordJumbleScore,
@@ -230,11 +339,21 @@
         return "fa-medal text-stone-400";
     }
 
-    function createStatPill(labelText) {
-        const pill = document.createElement("span");
-        pill.className = "inline-flex items-center px-2 py-0.5 rounded-md bg-white/80 border border-stone-200/80 text-[11px] font-medium text-stone-600";
-        pill.textContent = labelText;
-        return pill;
+    function createHighlightStat(label, value) {
+        const box = document.createElement("div");
+        box.className = "rounded-xl bg-stone-50/90 border border-stone-200/70 px-2.5 py-2 text-center";
+
+        const valueEl = document.createElement("div");
+        valueEl.className = "text-xs font-extrabold text-resort-charcoal tabular-nums";
+        valueEl.textContent = value;
+
+        const labelEl = document.createElement("div");
+        labelEl.className = "text-[10px] font-medium text-stone-500 mt-0.5";
+        labelEl.textContent = label;
+
+        box.appendChild(valueEl);
+        box.appendChild(labelEl);
+        return box;
     }
 
     function renderPodium(entries, container = podiumContainer, section = podiumSection) {
@@ -248,40 +367,34 @@
 
         section.classList.remove("hidden");
 
-        let orderedItems;
-        if (entries.length >= 3) {
-            orderedItems = [
-                { entry: entries[1], rank: "2" },
-                { entry: entries[0], rank: "1" },
-                { entry: entries[2], rank: "3" }
-            ];
-        } else {
-            orderedItems = entries.map((entry, idx) => ({
-                entry,
-                rank: String(idx + 1)
-            }));
-        }
+        // Keep natural rank order in DOM so mobile stacks 1 -> 2 -> 3, while md:order-* arranges 2 | 1 | 3
+        const orderedItems = entries.map((entry, idx) => ({
+            entry,
+            rank: String(idx + 1)
+        }));
 
         const cardStyles = {
-            "1": "border-amber-300 bg-gradient-to-b from-amber-50/90 to-white shadow-md sm:-translate-y-3 ring-1 ring-amber-200/60",
-            "2": "border-stone-200 bg-white shadow-sm",
-            "3": "border-orange-200/90 bg-gradient-to-b from-orange-50/70 to-white shadow-sm"
+            "1": "order-1 md:order-2 md:-translate-y-2 border-amber-300 bg-gradient-to-b from-amber-50/90 via-white to-white shadow-lg ring-2 ring-amber-300/60",
+            "2": "order-2 md:order-1 border-stone-200 bg-white shadow-sm",
+            "3": "order-3 md:order-3 border-orange-200/90 bg-gradient-to-b from-orange-50/60 via-white to-white shadow-sm"
         };
 
         const badgeStyles = {
-            "1": "bg-amber-100 text-amber-800",
-            "2": "bg-stone-100 text-stone-700",
-            "3": "bg-orange-100 text-orange-800"
+            "1": "bg-amber-100 text-amber-900 border border-amber-200/80",
+            "2": "bg-stone-100 text-stone-700 border border-stone-200/70",
+            "3": "bg-orange-100 text-orange-800 border border-orange-200/70"
         };
 
         const fragment = document.createDocumentFragment();
 
         orderedItems.forEach(({ entry, rank }) => {
+            const isSelf = isCurrentUser(entry);
             const card = document.createElement("article");
-            card.className = `resort-card rounded-3xl border p-5 sm:p-6 text-center transition ${cardStyles[rank] || "border-stone-200 bg-white"}`;
+            const selfRingClass = isSelf ? "ring-2 ring-emerald-500/80 bg-emerald-50/30" : "";
+            card.className = `resort-card rounded-3xl border p-5 sm:p-6 text-center transition ${cardStyles[rank] || "border-stone-200 bg-white"} ${selfRingClass}`.trim();
 
             const iconWrap = document.createElement("div");
-            iconWrap.className = "w-12 h-12 rounded-2xl bg-white border border-stone-100 shadow-xs mx-auto flex items-center justify-center";
+            iconWrap.className = "w-12 h-12 rounded-2xl bg-white border border-stone-200/70 shadow-xs mx-auto flex items-center justify-center";
 
             const icon = document.createElement("i");
             icon.className = `fa-solid ${getMedalIconClass(rank)} text-xl`;
@@ -297,23 +410,44 @@
             const nameEl = document.createElement("h3");
             nameEl.className = "font-serif font-extrabold text-lg sm:text-xl text-resort-charcoal mt-1.5 break-words";
             nameEl.textContent = entry.username;
+            if (isSelf) {
+                nameEl.appendChild(createYouBadge("podium"));
+            }
             card.appendChild(nameEl);
 
             const pointsEl = document.createElement("p");
-            pointsEl.className = "font-extrabold text-resort-emerald text-2xl mt-3 tabular-nums";
+            pointsEl.className = "font-extrabold text-resort-emerald text-2xl sm:text-3xl mt-2.5 tabular-nums";
             pointsEl.textContent = `${entry.points.toFixed(1)} poin`;
             card.appendChild(pointsEl);
 
-            const statsWrap = document.createElement("div");
-            statsWrap.className = "flex flex-wrap items-center justify-center gap-1.5 mt-3.5 pt-3 border-t border-stone-100";
-            statsWrap.appendChild(createStatPill(`${formatDuration(entry.learningSeconds)} belajar`));
-            statsWrap.appendChild(createStatPill(`${entry.achievements} achievement`));
-            statsWrap.appendChild(createStatPill(`WJ ${entry.wordJumbleScore}`));
-            statsWrap.appendChild(createStatPill(`SW ${entry.speedWordScore}`));
-            statsWrap.appendChild(createStatPill(`ST ${entry.storyTranslateScore}`));
-            statsWrap.appendChild(createStatPill(`WB ${entry.wordBlasterScore}`));
-            statsWrap.appendChild(createStatPill(`AM ${entry.adjectiveMatchScore}`));
-            card.appendChild(statsWrap);
+            const primaryStats = document.createElement("div");
+            primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
+            primaryStats.appendChild(createHighlightStat("Waktu Belajar", formatDuration(entry.learningSeconds)));
+            primaryStats.appendChild(createHighlightStat("Achievement", `${entry.achievements} badge`));
+            card.appendChild(primaryStats);
+
+            const gamesStrip = document.createElement("div");
+            gamesStrip.className = "mt-2.5 rounded-xl bg-stone-50 border border-stone-200/60 px-2.5 py-2 text-[11px] text-stone-500 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 tabular-nums";
+            const gameItems = [
+                ["WJ", entry.wordJumbleScore],
+                ["SW", entry.speedWordScore],
+                ["ST", entry.storyTranslateScore],
+                ["WB", entry.wordBlasterScore],
+                ["AM", entry.adjectiveMatchScore]
+            ];
+            gameItems.forEach(([code, score], idx) => {
+                const span = document.createElement("span");
+                span.textContent = `${code} ${score}`;
+                gamesStrip.appendChild(span);
+                if (idx < gameItems.length - 1) {
+                    const dot = document.createElement("span");
+                    dot.className = "text-stone-300";
+                    dot.textContent = "·";
+                    dot.setAttribute("aria-hidden", "true");
+                    gamesStrip.appendChild(dot);
+                }
+            });
+            card.appendChild(gamesStrip);
 
             fragment.appendChild(card);
         });
@@ -337,30 +471,46 @@
         } else {
             const fragment = document.createDocumentFragment();
             remainingEntries.forEach((entry, index) => {
+                const isSelf = isCurrentUser(entry);
                 const row = document.createElement("tr");
-                row.className = "bg-white hover:bg-emerald-50/40 transition-colors";
+                row.className = isSelf
+                    ? "bg-emerald-50/75 hover:bg-emerald-100/70 transition-colors"
+                    : "bg-white hover:bg-emerald-50/40 transition-colors";
 
                 const rankCell = document.createElement("td");
-                rankCell.className = "px-5 py-4";
+                rankCell.className = "px-5 py-3.5 text-center";
                 const rankBadge = document.createElement("span");
-                rankBadge.className = "inline-flex items-center justify-center min-w-[2.25rem] px-2 py-1 rounded-lg bg-stone-100 text-xs font-extrabold text-resort-charcoal tabular-nums";
+                rankBadge.className = isSelf
+                    ? "inline-flex items-center justify-center min-w-[2.25rem] px-2 py-1 rounded-lg bg-emerald-600 text-xs font-extrabold text-white tabular-nums"
+                    : "inline-flex items-center justify-center min-w-[2.25rem] px-2 py-1 rounded-lg bg-stone-100 text-xs font-extrabold text-resort-charcoal tabular-nums";
                 rankBadge.textContent = `#${index + 4}`;
                 rankCell.appendChild(rankBadge);
                 row.appendChild(rankCell);
 
-                createCell(row, entry.username, "px-5 py-4 text-sm font-bold text-resort-charcoal");
-                createCell(row, formatDuration(entry.learningSeconds), "px-5 py-4 text-sm text-stone-700 tabular-nums");
-                createCell(row, String(entry.achievements), "px-5 py-4 text-sm text-stone-700 tabular-nums");
-                createCell(row, `${entry.wordJumbleScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
-                createCell(row, `${entry.speedWordScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
-                createCell(row, `${entry.storyTranslateScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
-                createCell(row, `${entry.wordBlasterScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
-                createCell(row, `${entry.adjectiveMatchScore} skor`, "px-5 py-4 text-sm text-stone-700 tabular-nums");
+                const nameCell = document.createElement("td");
+                nameCell.className = isSelf
+                    ? "px-5 py-3.5 text-sm font-extrabold text-emerald-950 sticky left-0 bg-emerald-50/95 z-10 border-l-4 border-emerald-600"
+                    : "px-5 py-3.5 text-sm font-bold text-resort-charcoal sticky left-0 bg-white z-10";
+                nameCell.appendChild(document.createTextNode(entry.username));
+                if (isSelf) {
+                    nameCell.appendChild(createYouBadge("table"));
+                }
+                row.appendChild(nameCell);
+
+                createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
+                createCell(row, String(entry.achievements), "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
+                createCell(row, `${entry.wordJumbleScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                createCell(row, `${entry.speedWordScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
+                createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
 
                 const pointsCell = document.createElement("td");
-                pointsCell.className = "px-5 py-4 text-right";
+                pointsCell.className = "px-6 py-3.5 text-right";
                 const pointsBadge = document.createElement("span");
-                pointsBadge.className = "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
+                pointsBadge.className = isSelf
+                    ? "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-600 text-sm font-extrabold text-white tabular-nums"
+                    : "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
                 pointsBadge.textContent = `${entry.points.toFixed(1)} poin`;
                 pointsCell.appendChild(pointsBadge);
                 row.appendChild(pointsCell);
