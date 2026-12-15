@@ -85,6 +85,18 @@
       .trim();
   }
 
+  function getSpeedMode() {
+    return byId('wb-speed-filter')?.value || 'normal';
+  }
+
+  function maybeUpdateBestScore() {
+    if (getSpeedMode() === 'chill') return;
+    if (wbScore > wbBestScore) {
+      wbBestScore = wbScore;
+      localStorage.setItem(BEST_KEY, String(wbBestScore));
+    }
+  }
+
   function drawRoundedRect(ctx, x, y, width, height, radius) {
     const r = Math.min(radius, width / 2, height / 2);
     ctx.beginPath();
@@ -108,7 +120,7 @@
     const status = byId('wb-score-submit-status');
     if (!status || wbScoreSubmitted || wbScoreSubmitting) return;
 
-    const speedMode = byId('wb-speed-filter')?.value || 'normal';
+    const speedMode = getSpeedMode();
 
     if (speedMode === 'chill') {
       status.textContent = 'Mode Santai adalah mode latihan (skor tidak dikirim ke leaderboard).';
@@ -255,6 +267,7 @@
 
     clearTimeout(wbWaveBannerTimeout);
     wbWaveBannerTimeout = setTimeout(() => {
+      wbWaveBannerTimeout = null;
       banner.classList.add('hidden');
       banner.classList.remove('wb-wave-animate');
     }, 1800);
@@ -469,12 +482,22 @@
   }
 
   function getWbSpeedMultiplier() {
-    const mode = byId('wb-speed-filter')?.value || 'normal';
+    const mode = getSpeedMode();
     return mode === 'chill' ? 0.65 : mode === 'turbo' ? 1.25 : 0.88;
   }
 
+  function isValidWbItem(item) {
+    return (
+      item &&
+      typeof item.word === 'string' &&
+      item.word.trim().length > 0 &&
+      Array.isArray(item.answers) &&
+      item.answers.some(ans => normalizeAnswerText(ans).length > 0)
+    );
+  }
+
   function buildWbWordDeck() {
-    const bank = Array.isArray(window.wordBlasterData) ? window.wordBlasterData : [];
+    const bank = Array.isArray(window.wordBlasterData) ? window.wordBlasterData.filter(isValidWbItem) : [];
     const track = byId('wb-track-filter')?.value || 'all';
     const filtered = bank.filter(item => track === 'all' || item.track === track);
     return shuffleArray(filtered.length ? filtered : bank);
@@ -527,7 +550,10 @@
       clueText.textContent = `${target.word} = ${hintLabel}`;
       clueBanner.classList.remove('hidden');
       clearTimeout(wbClueTimeout);
-      wbClueTimeout = setTimeout(() => clueBanner.classList.add('hidden'), 2600);
+      wbClueTimeout = setTimeout(() => {
+        wbClueTimeout = null;
+        clueBanner.classList.add('hidden');
+      }, 2600);
     }
 
     updateWordBlasterHUD();
@@ -578,6 +604,14 @@
     wbRunning = false;
     cancelAnimationFrame(wbAnimId);
     stopWordBlasterMusic();
+    if (wbClueTimeout) {
+      clearTimeout(wbClueTimeout);
+      wbClueTimeout = null;
+    }
+    if (wbWaveBannerTimeout) {
+      clearTimeout(wbWaveBannerTimeout);
+      wbWaveBannerTimeout = null;
+    }
     wbPaused = false;
     wbWave = 1;
     wbWaveSpawned = 0;
@@ -699,10 +733,7 @@
       if (wbLockedEnemy === target) wbLockedEnemy = null;
       wbWordsSolved += 1;
       wbScore += 25;
-      if (wbScore > wbBestScore) {
-        wbBestScore = wbScore;
-        localStorage.setItem(BEST_KEY, String(wbBestScore));
-      }
+      maybeUpdateBestScore();
       showScoreNotification(25, wbScore, 'EMP BLAST');
       spawnWbExplosionParticles(target.x, target.y, '#38BDF8', 26);
       wbShockwaves.push({ x: target.x, y: target.y, radius: 10, maxRadius: 110, life: 1.0, color: '#38BDF8' });
@@ -718,11 +749,22 @@
   function spawnWordBlasterEnemy() {
     const width = byId('wb-canvas-wrapper')?.clientWidth || 360;
     if (wbWordDeck.length === 0) wbWordDeck = buildWbWordDeck();
-    if (wbWordDeck.length === 0) return;
 
-    const item = wbWordDeck.pop();
-    const rawAnswers = item.answers.map(a => String(a).toUpperCase().trim());
-    const normalizedAnswers = rawAnswers.map(normalizeAnswerText);
+    let item = null;
+    let normalizedAnswers = [];
+    while (wbWordDeck.length > 0) {
+      const candidate = wbWordDeck.pop();
+      if (!isValidWbItem(candidate)) continue;
+      const validNorms = candidate.answers.map(normalizeAnswerText).filter(Boolean);
+      if (validNorms.length > 0) {
+        item = candidate;
+        normalizedAnswers = validNorms;
+        break;
+      }
+    }
+    if (!item) return;
+
+    const rawAnswers = item.answers.map(a => String(a).toUpperCase().trim()).filter(Boolean);
     const margin = Math.min(72, Math.max(54, width * 0.18));
     const x = margin + Math.random() * Math.max(40, width - margin * 2);
     const baseSpeed = (18 + wbWave * 2.8) * getWbSpeedMultiplier();
@@ -730,7 +772,7 @@
     wbEnemies.push({
       word: String(item.word).toUpperCase(),
       clue: item.clue || '',
-      rawAnswers,
+      rawAnswers: rawAnswers.length ? rawAnswers : normalizedAnswers,
       answers: normalizedAnswers,
       activeAnswer: normalizedAnswers[0],
       typedCount: 0,
@@ -794,11 +836,15 @@
       if (matchingVariant) {
         wbLockedEnemy.activeAnswer = matchingVariant;
         matched = true;
-      } else if (char !== ' ' && wbLockedEnemy.activeAnswer[wbLockedEnemy.typedCount] === ' ') {
-        const skipSpacePrefix = wbLockedEnemy.activeAnswer.slice(0, wbLockedEnemy.typedCount) + ' ' + char;
-        const skipVariant = wbLockedEnemy.answers.find(ans => ans.startsWith(skipSpacePrefix));
-        if (skipVariant) {
-          wbLockedEnemy.activeAnswer = skipVariant;
+      } else if (char !== ' ') {
+        const currentTypedPrefix = wbLockedEnemy.activeAnswer.slice(0, wbLockedEnemy.typedCount);
+        const skipSpaceVariant = wbLockedEnemy.answers.find(ans => {
+          if (!ans.startsWith(currentTypedPrefix)) return false;
+          const nextChar = ans[wbLockedEnemy.typedCount];
+          return nextChar === ' ' && ans.startsWith(currentTypedPrefix + ' ' + char);
+        });
+        if (skipSpaceVariant) {
+          wbLockedEnemy.activeAnswer = skipSpaceVariant;
           wbLockedEnemy.typedCount += 1;
           matched = true;
         }
@@ -821,10 +867,7 @@
         wbCombo += 1;
         const pointsEarned = destroyed.activeAnswer.length * 15 + Math.min(50, wbCombo * 2);
         wbScore += pointsEarned;
-        if (wbScore > wbBestScore) {
-          wbBestScore = wbScore;
-          localStorage.setItem(BEST_KEY, String(wbBestScore));
-        }
+        maybeUpdateBestScore();
 
         showScoreNotification(pointsEarned, wbScore, wbCombo > 1 ? `${wbCombo}x COMBO` : '');
         spawnWbExplosionParticles(destroyed.x, destroyed.y, '#34D399', 18);
