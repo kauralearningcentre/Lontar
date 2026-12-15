@@ -290,7 +290,7 @@
                     <i id="gameplay-status-icon" class="fa-solid fa-circle-check text-resort-emerald"></i>
                     <span id="gameplay-status-text"></span>
                 </div>
-                <button onclick="hideGameplayStatusBanner()" class="p-1 text-xs opacity-70 hover:opacity-100">
+                <button onclick="hideGameplayStatusBanner()" class="p-1 text-xs opacity-70 hover:opacity-100" aria-label="Tutup notifikasi">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -344,7 +344,6 @@
                     <div class="space-y-1.5 min-w-0">
                         <div id="gameplay-stage-label" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-resort-emerald">Stage 1-1</div>
                         <h2 id="gameplay-target-grammar" class="font-serif text-lg sm:text-2xl font-black text-resort-charcoal leading-snug">Simple Present • Kebiasaan &amp; Fakta</h2>
-                        <!-- Question Progress Boxes -->
                         <div id="question-progress-boxes" class="flex items-center gap-1.5 sm:gap-2 pt-0.5"></div>
                     </div>
 
@@ -454,7 +453,6 @@
 
                 <!-- User Sentence & AI Evaluation -->
                 <div class="space-y-3">
-                    <!-- Detailed Question-by-Question Review List -->
                     <div id="result-questions-review-container" class="hidden space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-1 px-1">
                             <span class="text-xs font-extrabold uppercase tracking-wider text-resort-charcoal flex items-center gap-1.5">
@@ -465,7 +463,6 @@
                         <div id="result-questions-review-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
                     </div>
 
-                    <!-- Single Question Review -->
                     <div id="result-single-review-container" class="space-y-3">
                         <div class="rounded-2xl bg-resort-sand border border-stone-200 p-3.5 sm:p-4 space-y-1">
                             <div class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">Kalimat Kamu</div>
@@ -524,30 +521,21 @@
                 </button>
             </div>
 
-            <div class="space-y-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-stone-500">
-                    Gemini API Key (Opsional)
-                </label>
-                <input
-                    id="gemini-api-key-input"
-                    type="password"
-                    placeholder="AIzaSy... (Kosongkan untuk AI Evaluator bawaan)"
-                    class="w-full rounded-xl bg-resort-sand border border-stone-300 focus:border-resort-emerald focus:bg-white focus:outline-none px-3.5 py-2.5 text-sm text-resort-charcoal"
-                />
-                <p class="text-[11px] text-stone-500 leading-relaxed">
-                    Game sudah dilengkapi mesin penilai 6 World bawaan yang berjalan instan tanpa API key. Isi kunci Gemini hanya jika ingin umpan balik AI generatif tambahan.
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+                <div class="text-xs font-extrabold text-resort-emerald flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved text-resort-emerald"></i> AI Evaluator Terhubung ke Code.gs
+                </div>
+                <p class="text-[11px] text-stone-700 leading-relaxed font-medium">
+                    API Key tersimpan aman di backend Google Apps Script. Jika koneksi sedang terputus, evaluator cadangan 6 World akan otomatis aktif.
                 </p>
             </div>
 
             <div class="flex flex-wrap gap-2 pt-2">
-                <button onclick="resetAllProgress()" class="btn-game px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700 font-bold text-xs">
-                    Reset
+                <button onclick="resetAllProgress()" class="btn-game flex-1 py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700 font-bold text-xs">
+                    Reset Progres
                 </button>
-                <button onclick="unlockAllStages(); closeSettingsModal();" class="btn-game px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-resort-emerald font-bold text-xs">
+                <button onclick="unlockAllStages(); closeSettingsModal();" class="btn-game flex-1 py-2.5 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-resort-emerald font-bold text-xs">
                     Buka Semua Stage
-                </button>
-                <button onclick="saveSettings()" class="btn-game flex-1 py-2.5 rounded-xl bg-resort-emerald hover:bg-emerald-800 border-emerald-950 text-white font-bold text-xs sm:text-sm">
-                    Simpan
                 </button>
             </div>
         </div>
