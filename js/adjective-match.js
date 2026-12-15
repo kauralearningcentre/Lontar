@@ -527,21 +527,21 @@
     }
 
     function calculateQuestionPoints({ mode, isReview, usedHint, elapsedMs, newStreak }) {
-        let basePts = playMode === 'survival' ? 20 : 15;
-        let baseLabel = mode === 'synonym' ? `+${basePts} Synonym` : `+${basePts} Opposite`;
+        let basePts = 15;
+        let baseLabel = mode === 'synonym' ? '+15 Synonym' : '+15 Opposite';
         if (isReview) {
-            basePts = 10;
-            baseLabel = '+10 Review Recovery';
+            basePts = 8;
+            baseLabel = '+8 Review Recovery';
         } else if (mode === 'context') {
-            basePts = playMode === 'survival' ? 30 : 25;
-            baseLabel = `+${basePts} Context`;
+            basePts = 22;
+            baseLabel = '+22 Context';
         }
 
         const pills = [
             { label: baseLabel, style: 'bg-emerald-100/90 border-emerald-300 text-resort-emerald' }
         ];
 
-        const streakBonus = Math.min(20, newStreak * 4);
+        const streakBonus = Math.min(15, newStreak * 3);
         if (streakBonus > 0) {
             pills.push({
                 label: `+${streakBonus} Streak (${newStreak}x)`,
@@ -551,9 +551,9 @@
 
         let quickBonus = 0;
         if (!usedHint && !isReview && elapsedMs <= QUICK_RECALL_LIMIT_MS) {
-            quickBonus = 5;
+            quickBonus = 4;
             pills.push({
-                label: `+5 Quick (${(elapsedMs / 1000).toFixed(1)}s)`,
+                label: `+4 Quick (${(elapsedMs / 1000).toFixed(1)}s)`,
                 style: 'bg-sky-100/90 border-sky-300 text-sky-900'
             });
         } else if (usedHint) {
