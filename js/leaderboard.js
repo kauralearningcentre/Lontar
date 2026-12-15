@@ -15,7 +15,7 @@
     const nextButton = document.getElementById("week-next");
     const refreshButton = document.getElementById("leaderboard-refresh");
 
-    const TABLE_COLUMNS = 10;
+    const TABLE_COLUMNS = 11;
     const weekCache = new Map();
 
     let selectedWeekStart = getWeekStart(new Date());
@@ -84,7 +84,6 @@
             }
         };
 
-        // Check common auth globals
         [
             window.KAURA_AUTH,
             window.kauraAuth,
@@ -109,7 +108,6 @@
             }
         });
 
-        // Fallback to localStorage / sessionStorage keys if present
         const storageKeys = [
             "kaura_user",
             "kauraUser",
@@ -225,6 +223,7 @@
     }
 
     function calculatePoints({
+        moduleCount,
         learningSeconds,
         achievements,
         wordJumbleScore,
@@ -239,13 +238,23 @@
             + wordBlasterScore
             + adjectiveMatchScore;
 
-        return (learningSeconds / 3600) * 15
-            + achievements * 4
-            + totalGameScore / 120;
+        return Math.round((
+            (moduleCount * 25)
+            + ((learningSeconds / 3600) * 15)
+            + (achievements * 4)
+            + (totalGameScore / 120)
+        ) * 100) / 100;
     }
 
     function normalizeEntry(entry) {
         if (!entry || typeof entry !== "object") return null;
+
+        const moduleCount = Array.isArray(entry.completedModules)
+            ? entry.completedModules.length
+            : parseNonNegativeNumber(
+                entry.moduleCount ?? entry.module_count ?? entry.completedModulesCount ?? entry.modulesCompleted,
+                0
+            );
 
         const achievements = Array.isArray(entry.achievements)
             ? entry.achievements.length
@@ -284,6 +293,7 @@
         );
 
         if (
+            !Number.isFinite(moduleCount) ||
             !Number.isFinite(learningSeconds) ||
             !Number.isFinite(achievements) ||
             !Number.isFinite(wordJumbleScore) ||
@@ -304,6 +314,7 @@
             name: displayUsername,
             rawUsername: entry.username || "",
             rawName: entry.name || "",
+            moduleCount: Math.round(moduleCount),
             learningSeconds,
             achievements,
             wordJumbleScore,
@@ -313,7 +324,12 @@
             adjectiveMatchScore,
             points: 0
         };
-        normalized.points = calculatePoints(normalized);
+
+        const serverPoints = Number(entry.totalPoints ?? entry.points);
+        normalized.points = Number.isFinite(serverPoints) && serverPoints >= 0
+            ? Math.round(serverPoints * 100) / 100
+            : calculatePoints(normalized);
+
         return normalized;
     }
 
@@ -330,6 +346,7 @@
             + b.adjectiveMatchScore;
 
         return b.points - a.points
+            || b.moduleCount - a.moduleCount
             || b.learningSeconds - a.learningSeconds
             || b.achievements - a.achievements
             || gameB - gameA
@@ -377,7 +394,6 @@
 
         section.classList.remove("hidden");
 
-        // Keep natural rank order in DOM so mobile stacks 1 -> 2 -> 3, while md:order-* arranges 2 | 1 | 3
         const orderedItems = entries.map((entry, idx) => ({
             entry,
             rank: String(idx + 1)
@@ -431,9 +447,10 @@
             card.appendChild(pointsEl);
 
             const primaryStats = document.createElement("div");
-            primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
-            primaryStats.appendChild(createHighlightStat("Waktu Belajar", formatDuration(entry.learningSeconds)));
-            primaryStats.appendChild(createHighlightStat("Achievement", `${entry.achievements} badge`));
+            primaryStats.className = "grid grid-cols-3 gap-2 mt-4";
+            primaryStats.appendChild(createHighlightStat("Modul", `${entry.moduleCount} modul`));
+            primaryStats.appendChild(createHighlightStat("Belajar", formatDuration(entry.learningSeconds)));
+            primaryStats.appendChild(createHighlightStat("Badge", `${entry.achievements} badge`));
             card.appendChild(primaryStats);
 
             const gamesStrip = document.createElement("div");
@@ -507,6 +524,7 @@
                 }
                 row.appendChild(nameCell);
 
+                createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
                 createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
                 createCell(row, String(entry.achievements), "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
                 createCell(row, `${entry.wordJumbleScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
@@ -533,11 +551,14 @@
         renderPodium(entries.slice(0, 3));
     }
 
-    function buildEndpointUrl(weekStart, weekEnd) {
+    function buildEndpointUrl(weekStart, weekEnd, { forceRefresh = false } = {}) {
         const url = new URL(apiUrl);
         url.searchParams.set("action", "get_weekly_leaderboard");
         url.searchParams.set("weekStart", dateString(weekStart));
         url.searchParams.set("weekEnd", dateString(weekEnd));
+        if (forceRefresh) {
+            url.searchParams.set("nocache", "1");
+        }
         return url.href;
     }
 
@@ -548,7 +569,7 @@
         }
 
         const weekEnd = addDays(weekStart, 6);
-        const endpoint = buildEndpointUrl(weekStart, weekEnd);
+        const endpoint = buildEndpointUrl(weekStart, weekEnd, { forceRefresh });
 
         const response = await fetch(endpoint, { signal });
         if (!response.ok) {
