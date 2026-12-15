@@ -20,6 +20,7 @@
     const tabOverall = document.getElementById("tab-overall");
     const tabModules = document.getElementById("tab-modules");
     const tabGames = document.getElementById("tab-games");
+    const tabSq = document.getElementById("tab-sq");
 
     const weekCache = new Map();
 
@@ -28,7 +29,7 @@
         weekCache.clear();
     };
 
-    let activeTab = "overall"; // "overall" | "modules" | "games"
+    let activeTab = "overall"; // "overall" | "modules" | "games" | "sq"
     let selectedWeekStart = getWeekStart(new Date());
     let requestId = 0;
     let activeController = null;
@@ -46,7 +47,8 @@
         const tabs = [
             { id: "overall", el: tabOverall },
             { id: "modules", el: tabModules },
-            { id: "games", el: tabGames }
+            { id: "games", el: tabGames },
+            { id: "sq", el: tabSq }
         ];
 
         tabs.forEach(({ id, el }) => {
@@ -63,6 +65,8 @@
                 modeDesc.textContent = "Peringkat khusus penyelesaian modul (diurutkan dari jumlah modul selesai, poin modul, dan waktu belajar).";
             } else if (activeTab === "games") {
                 modeDesc.textContent = "Peringkat khusus skor mini-game (diurutkan dari akumulasi skor 6 mini-game termasuk Sentence Quest pada minggu terpilih).";
+            } else if (activeTab === "sq") {
+                modeDesc.textContent = "Peringkat khusus Sentence Quest (diurutkan dari perolehan skor & bintang Grammar Arena pada minggu terpilih).";
             } else {
                 modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan 6 mini-game.";
             }
@@ -73,6 +77,8 @@
                 otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan penyelesaian modul minggu ini.";
             } else if (activeTab === "games") {
                 otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan skor mini-game minggu ini.";
+            } else if (activeTab === "sq") {
+                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas khusus Sentence Quest minggu ini.";
             } else {
                 otherDesc.textContent = "Daftar peserta setelah posisi tiga besar pada periode ini.";
             }
@@ -89,6 +95,10 @@
 
     tabGames?.addEventListener("click", function () {
         setActiveTab("games");
+    });
+
+    tabSq?.addEventListener("click", function () {
+        setActiveTab("sq");
     });
 
     previousButton?.addEventListener("click", function () {
@@ -277,7 +287,10 @@
     }
 
     function getColumnCountForTab() {
-        return activeTab === "overall" ? 12 : activeTab === "modules" ? 7 : 9;
+        if (activeTab === "modules") return 7;
+        if (activeTab === "games") return 9;
+        if (activeTab === "sq") return 5;
+        return 12;
     }
 
     function renderTableMessage(message, colspan = getColumnCountForTab()) {
@@ -447,6 +460,14 @@
                 || a.username.localeCompare(b.username, "id")
             );
         }
+        if (activeTab === "sq") {
+            return list.sort((a, b) =>
+                b.sentenceQuestScore - a.sentenceQuestScore
+                || b.totalGameScore - a.totalGameScore
+                || b.points - a.points
+                || a.username.localeCompare(b.username, "id")
+            );
+        }
         return list.sort((a, b) =>
             b.points - a.points
             || b.moduleCount - a.moduleCount
@@ -463,6 +484,9 @@
         }
         if (activeTab === "games") {
             return `${entry.totalGameScore} skor`;
+        }
+        if (activeTab === "sq") {
+            return `${entry.sentenceQuestScore} SQ`;
         }
         return `${entry.points.toFixed(1)} poin`;
     }
@@ -569,6 +593,10 @@
                 primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
                 primaryStats.appendChild(createHighlightStat("Skor Game", `${entry.totalGameScore} pts`));
                 primaryStats.appendChild(createHighlightStat("Poin Mingguan", `${entry.points.toFixed(1)} poin`));
+            } else if (activeTab === "sq") {
+                primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
+                primaryStats.appendChild(createHighlightStat("Skor SQ", `${entry.sentenceQuestScore} pts`));
+                primaryStats.appendChild(createHighlightStat("Total Game", `${entry.totalGameScore} pts`));
             } else {
                 primaryStats.className = "grid grid-cols-3 gap-2 mt-4";
                 primaryStats.appendChild(createHighlightStat("Modul", `${entry.moduleCount} modul`));
@@ -637,8 +665,21 @@
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Story Translate</th>
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Word Blaster</th>
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Adj. Match</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Sentence Quest</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
                     <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Skor Game</th>
+                </tr>
+            `;
+            return;
+        }
+
+        if (activeTab === "sq") {
+            theadEl.innerHTML = `
+                <tr>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Sentence Quest</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
+                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
                 </tr>
             `;
             return;
@@ -656,7 +697,7 @@
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Story Translate</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-500">Sentence Quest</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
                 <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
             </tr>
         `;
@@ -716,7 +757,10 @@
                     createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
-                    createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-bold text-resort-emerald tabular-nums");
+                    createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
+                } else if (activeTab === "sq") {
+                    createCell(row, `${entry.sentenceQuestScore} pts`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
+                    createCell(row, `${entry.totalGameScore} pts`, "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
                 } else {
                     createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
                     createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
@@ -726,7 +770,7 @@
                     createCell(row, `${entry.storyTranslateScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
-                    createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-semibold text-stone-700 tabular-nums");
+                    createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
                 }
 
                 const pointsCell = document.createElement("td");
