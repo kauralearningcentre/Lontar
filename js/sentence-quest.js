@@ -1,7 +1,9 @@
 // =========================================================================
 // js/sentence-quest.js
-// ENGINE GAMEPLAY, EVALUATOR, UI & INTEGRASI KAURA LEARNING CENTRE
+// ENGINE GAMEPLAY, APPS SCRIPT AI EVALUATOR, UI & INTEGRASI KAURA
 // =========================================================================
+
+const APPS_SCRIPT_EVALUATOR_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
 
 function pickRandomItem(arr, excludeVal = null) {
     if (!arr || arr.length === 0) return null;
@@ -43,7 +45,7 @@ function trackSentenceQuestActivity(label) {
 
 async function syncSentenceQuestProgressToKaura(stageId, score, starsEarned, isBoss = false) {
     const apiUrl = (window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl)
-        || "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
+        || APPS_SCRIPT_EVALUATOR_URL;
     const session = window.KAURA_AUTH && typeof window.KAURA_AUTH.getSession === "function"
         ? window.KAURA_AUTH.getSession()
         : null;
@@ -74,7 +76,7 @@ async function syncSentenceQuestProgressToKaura(stageId, score, starsEarned, isB
 }
 
 // =========================================================================
-// 2. RUNTIME STATE & SOUND EFFECTS
+// 2. RUNTIME STATE & SOUND EFFECTS (SINGLETON AUDIO CONTEXT)
 // =========================================================================
 const STAGE_TOTAL_QUESTIONS = 5;
 let currentStage = null;
@@ -102,20 +104,26 @@ let bossState = {
 };
 
 const AudioFX = {
+    ctx: null,
     playTone(freq, type = "sine", duration = 0.12, gainVal = 0.08) {
         if (!gameState || !gameState.soundEnabled) return;
         try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+            if (!this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (this.ctx.state === "suspended") {
+                this.ctx.resume();
+            }
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
             osc.type = type;
-            osc.frequency.setValueAtTime(freq, ctx.currentTime);
-            gain.gain.setValueAtTime(gainVal, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
             osc.connect(gain);
-            gain.connect(ctx.destination);
+            gain.connect(this.ctx.destination);
             osc.start();
-            osc.stop(ctx.currentTime + duration);
+            osc.stop(this.ctx.currentTime + duration);
         } catch (e) {}
     },
     click() { this.playTone(520, "triangle", 0.07, 0.05); },
@@ -426,8 +434,7 @@ const DEFAULT_STATE = {
     unlockAll: false,
     activeWorldId: 1,
     stageProgress: buildDefaultStageProgress(),
-    soundEnabled: true,
-    customApiKey: ""
+    soundEnabled: true
 };
 
 let gameState = loadGameState();
@@ -592,6 +599,15 @@ function updateTopBarUI() {
 
 function navigateTo(viewName) {
     stopBossTimer();
+    if (viewName === "map") {
+        stageQuestionStep = 0;
+        stageQuestionScores = [];
+        stageQuestionHistory = [];
+        transformerStep = 0;
+        transformerScores = [];
+        transformerHistory = [];
+        bossState.active = false;
+    }
     ["map", "briefing", "gameplay", "result"].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) {
@@ -632,6 +648,12 @@ function selectStage(stageId, practiceOnly = false) {
 
     AudioFX.click();
     currentStage = found;
+    stageQuestionStep = 0;
+    stageQuestionScores = [];
+    stageQuestionHistory = [];
+    transformerStep = 0;
+    transformerScores = [];
+    transformerHistory = [];
     hideGameplayStatusBanner();
     trackSentenceQuestActivity(`Stage ${found.id} — ${found.title}`);
 
@@ -643,7 +665,6 @@ function selectStage(stageId, practiceOnly = false) {
     if (practiceOnly) {
         isCustomFormulaPracticeMode = true;
         practiceSolvedCount = 0;
-        transformerStep = 0;
         showPreGameBriefing(found, "practice");
         return;
     }
@@ -1088,7 +1109,7 @@ function useHint(tier) {
 }
 
 // =========================================================================
-// 6. MULTI-WORLD GRAMMAR AI EVALUATOR (WORLDS 1 TO 6)
+// 6. APPS SCRIPT AI EVALUATOR + MULTI-WORLD LOCAL FALLBACK
 // =========================================================================
 function generateContextualUpgrade(cleanInput, ctx, isGrammarCorrect) {
     let polished = cleanInput.trim();
@@ -1337,54 +1358,50 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
     };
 }
 
-async function callGeminiLiveAPI(userSentence, ctx) {
-    if (!gameState.customApiKey) return null;
+async function callAppsScriptEvaluator(userSentence, ctx) {
     const wCfg = getCurrentWorld();
     try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gameState.customApiKey)}`;
-        const prompt = `Kamu adalah juri game edukasi bahasa Inggris untuk materi ${wCfg.title}.
-Tugas pemain:
-- Target: ${ctx.targetGrammarLabel}
-- Kata kunci wajib: ${ctx.verb.base}
-- Subjek wajib: ${ctx.anchor ? ctx.anchor.text : "Bebas"}
-- Penanda wajib: ${ctx.bridgeWord || "Tidak ada"}
-- Kata terlarang: ${ctx.forbiddenWord || "Tidak ada"}
-- Kalimat pemain: "${userSentence}"
+        const payload = {
+            action: "evaluate_sentence",
+            worldId: wCfg.id,
+            worldTitle: wCfg.title,
+            targetGrammarLabel: ctx.targetGrammarLabel,
+            mechanicLabel: ctx.mechanicLabel,
+            mode: ctx.mode,
+            verbBase: ctx.verb.base,
+            verbMeaning: ctx.verb.meaning,
+            anchor: ctx.anchor ? ctx.anchor.text : null,
+            bridgeWord: ctx.bridgeWord || null,
+            forbiddenWord: ctx.forbiddenWord || null,
+            userSentence: userSentence
+        };
 
-Nilai kalimat tersebut dan balas HANYA dalam format JSON valid:
-{
-  "passed": boolean,
-  "grammarScore": number (0-50),
-  "naturalScore": number (0-30),
-  "creativeScore": number (0-20),
-  "feedback": "penjelasan singkat dalam bahasa Indonesia",
-  "upgrade": "versi perbaikan kalimat pemain agar lebih alami seperti penutur asli"
-}`;
-
-        const resp = await fetch(endpoint, {
+        const resp = await fetch(APPS_SCRIPT_EVALUATOR_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.3 }
-            })
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify(payload),
+            redirect: "follow"
         });
+
         if (!resp.ok) return null;
-        const data = await resp.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) return null;
-        const parsed = JSON.parse(jsonMatch[0]);
+        const parsed = await resp.json();
+        if (!parsed || parsed.error || typeof parsed.passed !== "boolean") {
+            return null;
+        }
+
         const g = Math.max(0, Math.min(50, Number(parsed.grammarScore) || 0));
         const n = Math.max(0, Math.min(30, Number(parsed.naturalScore) || 0));
         const c = Math.max(0, Math.min(20, Number(parsed.creativeScore) || 0));
+
         return {
             passed: Boolean(parsed.passed),
             totalScore: g + n + c,
             grammarScore: g,
             naturalScore: n,
             creativeScore: c,
-            feedback: parsed.feedback || "Evaluasi selesai.",
+            feedback: parsed.feedback || "Evaluasi AI selesai.",
             upgrade: parsed.upgrade || userSentence
         };
     } catch (e) {
@@ -1407,13 +1424,10 @@ async function submitSentenceForEvaluation() {
 
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Menilai...</span>`;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Menilai dengan AI...</span>`;
     }
 
-    let evalResult = null;
-    if (gameState.customApiKey) {
-        evalResult = await callGeminiLiveAPI(userSentence, activeRoll);
-    }
+    let evalResult = await callAppsScriptEvaluator(userSentence, activeRoll);
     if (!evalResult) {
         evalResult = smartMultiWorldEvaluator(userSentence, activeRoll);
     }
@@ -2158,24 +2172,12 @@ function goToNextStage() {
 function openSettingsModal() {
     AudioFX.click();
     const modal = document.getElementById("modal-settings");
-    const keyInput = document.getElementById("gemini-api-key-input");
-    if (keyInput) keyInput.value = gameState.customApiKey || "";
     if (modal) modal.classList.remove("hidden");
 }
 
 function closeSettingsModal() {
     const modal = document.getElementById("modal-settings");
     if (modal) modal.classList.add("hidden");
-}
-
-function saveSettings() {
-    const keyInput = document.getElementById("gemini-api-key-input");
-    if (keyInput) {
-        gameState.customApiKey = keyInput.value.trim();
-        saveGameState();
-    }
-    closeSettingsModal();
-    showToast("Pengaturan berhasil disimpan.", "success");
 }
 
 function toggleSound() {
