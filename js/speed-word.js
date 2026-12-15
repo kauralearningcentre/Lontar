@@ -10,6 +10,7 @@
     let currentCleanWord = '';
     let wordElapsedSeconds = 0;
     let usedFullHintReveal = false;
+    let swHintCount = 0;
 
     let swStreak = 0;
     let swMaxStreak = 0;
@@ -261,6 +262,7 @@
         currentCleanWord = '';
         wordElapsedSeconds = 0;
         usedFullHintReveal = false;
+        swHintCount = 0;
 
         swStreak = 0;
         swMaxStreak = 0;
@@ -395,6 +397,7 @@
         currentCleanWord = cleanWord(currentSwItem.word);
         wordElapsedSeconds = 0;
         usedFullHintReveal = false;
+        swHintCount = 0;
 
         recentWords.push(currentCleanWord);
         if (recentWords.length > RECENT_HISTORY_LIMIT) {
@@ -580,16 +583,40 @@
         setTimeout(() => startSpeedWordRound(false), 1700);
     }
 
-    function calculatePointsForWord(wordLength) {
-        if (usedFullHintReveal) {
-            return wordLength * 4;
+    function getModePointMultiplier() {
+        if (swMode === 'survival') return 1.25;
+        if (swMode === 'perword') return 1.05;
+        return 1.0;
+    }
+
+    function getNormalizedSpeedBonus(maxSpeedBonus = 30) {
+        if (swMode === 'timed60') {
+            const fastWindow = 15;
+            const clampedElapsed = Math.min(fastWindow, Math.max(0, wordElapsedSeconds));
+            const ratio = Math.max(0, (fastWindow - clampedElapsed) / fastWindow);
+            return Math.round(ratio * maxSpeedBonus);
         }
-        const base = wordLength * 12;
-        const streakBonus = swStreak * 8;
-        const speedBonus = swMode === 'timed60'
-            ? Math.max(0, Math.round((15 - Math.min(15, wordElapsedSeconds)) * 3))
-            : Math.round(swTimeRemaining * 2);
-        return base + streakBonus + speedBonus;
+
+        const limit = Math.max(1, Number(swTimeLimit) || 1);
+        const ratio = Math.max(0, Math.min(1, swTimeRemaining / limit));
+        return Math.round(ratio * maxSpeedBonus);
+    }
+
+    function calculatePointsForWord(wordLength) {
+        const safeLen = Math.max(1, Number(wordLength) || 0);
+
+        if (usedFullHintReveal) {
+            return safeLen * 4;
+        }
+
+        const base = safeLen * 12;
+        const streakBonus = Math.min(swStreak, 10) * 8;
+        const speedBonus = getNormalizedSpeedBonus(30);
+        const modeMultiplier = getModePointMultiplier();
+        const hintPenaltyFactor = Math.max(0.4, 1 - (swHintCount * 0.15));
+
+        const rawPoints = (base + streakBonus + speedBonus) * modeMultiplier * hintPenaltyFactor;
+        return Math.max(safeLen * 4, Math.round(rawPoints));
     }
 
     function completeWordSuccess(targetWord, fromFullHint = false) {
@@ -670,6 +697,7 @@
         if (hiddenIndices.length === 0) return;
 
         swRevealedIndices.push(hiddenIndices[0]);
+        swHintCount += 1;
         swTimeRemaining = Math.max(0.1, swTimeRemaining - 2);
         renderSpeedWordMask();
 
