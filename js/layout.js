@@ -56,7 +56,6 @@ const KAURA_MENU = [
             { id: "dnav-storytranslate", href: "story-translate.html", icon: "fa-language", label: "Story Translate", style: "game" },
             { id: "dnav-wordblaster", href: "word-blaster.html", icon: "fa-jet-fighter-up", label: "Word Blaster (Arcade)", style: "game" },
             { id: "dnav-adjectivegame", href: "adjective-match.html", icon: "fa-palette", label: "Adjective Match (Kata Sifat)", style: "game" }
-            { id: "dnav-sentencequest", href: "sentence-quest.html", icon: "fa-feather-pointed", label: "Sentence Quest (Grammar)", style: "game" }
         ]
     },
     {
