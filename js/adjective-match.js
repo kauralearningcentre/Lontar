@@ -498,7 +498,7 @@
     }
 
     // =========================================================================
-    // 4. FAIR DECISION TIMER & TRANSPARENT SCORING ENGINE
+    // 4. FAIR DECISION TIMER & BALANCED SCORING ENGINE
     // =========================================================================
     function resetDecisionTimer() {
         activeDecisionMs = 0;
@@ -1054,10 +1054,10 @@
             let completionBonus = 0;
             let bonusTierLabel = 'Keep Practicing';
             if (accuracy === 100) {
-                completionBonus = 50;
+                completionBonus = 35;
                 bonusTierLabel = 'Flawless 100%';
             } else if (accuracy >= 80) {
-                completionBonus = 25;
+                completionBonus = 20;
                 bonusTierLabel = `${accuracy}% High Accuracy`;
             }
 
