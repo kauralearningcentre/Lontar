@@ -92,22 +92,26 @@
     }
 
     function playSound(isCorrect) {
-        try {
-            if (typeof Tone === 'undefined') return;
-            if (Tone.context.state !== 'running') Tone.start();
-            if (!sfxSynth) {
-                sfxSynth = new Tone.PolySynth(Tone.Synth).toDestination();
-                sfxSynth.volume.value = -14;
-            }
-            const now = Tone.now() + 0.01;
-            if (isCorrect) {
-                sfxSynth.triggerAttackRelease('C5', '16n', now);
-                sfxSynth.triggerAttackRelease('E5', '16n', now + 0.08);
-                sfxSynth.triggerAttackRelease('G5', '16n', now + 0.16);
-            } else {
-                sfxSynth.triggerAttackRelease('C3', '8n', now);
-            }
-        } catch (e) {}
+        (async () => {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                if (!sfxSynth) {
+                    sfxSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    sfxSynth.volume.value = -14;
+                }
+                const now = Tone.now() + 0.01;
+                if (isCorrect) {
+                    sfxSynth.triggerAttackRelease('C5', '16n', now);
+                    sfxSynth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    sfxSynth.triggerAttackRelease('G5', '16n', now + 0.16);
+                } else {
+                    sfxSynth.triggerAttackRelease('C3', '8n', now);
+                }
+            } catch (e) {}
+        })();
     }
 
     function renderSurvivalLives(animateLost = false) {
@@ -463,6 +467,11 @@
     function startSpeedWordTimer(keepCurrentRemaining = false) {
         stopSpeedWordTimer();
         if (!keepCurrentRemaining && swMode !== 'timed60') swTimeRemaining = swTimeLimit;
+        if (keepCurrentRemaining && swTimeRemaining <= 0) {
+            handleSpeedWordTimeout();
+            return;
+        }
+
         const timerText = byId('sw-timer-text');
         const timerBar = byId('sw-timer-bar');
 
@@ -577,6 +586,7 @@
         setText('sw-sum-streak', swMaxStreak);
         setText('sw-sum-best', swBestScore);
 
+        toggleClass('sw-life-modal', ['hidden']);
         toggleClass('sw-start-overlay', ['hidden']);
         toggleClass('sw-play-area', ['hidden']);
         toggleClass('sw-mobile-menu-btn', ['hidden']);
