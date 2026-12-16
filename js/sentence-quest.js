@@ -5,6 +5,10 @@
 
 const APPS_SCRIPT_EVALUATOR_URL = "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec";
 
+function escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function pickRandomItem(arr, excludeVal = null) {
     if (!arr || arr.length === 0) return null;
     if (arr.length === 1) return arr[0];
@@ -15,6 +19,36 @@ function pickRandomItem(arr, excludeVal = null) {
         guard++;
     }
     return candidate;
+}
+
+// Menyaring FORBIDDEN_WORDS agar tidak bentrok dengan grammar wajib per World / Verb
+function getSafeForbiddenWordsForContext(worldId, mode, verbObj) {
+    const blocked = new Set();
+
+    // Jangan larang kata yang sama dengan verb yang sedang diuji
+    if (verbObj) {
+        [verbObj.base, verbObj.third, verbObj.ing, verbObj.past, verbObj.pp].forEach(form => {
+            if (form) blocked.add(String(form).toUpperCase());
+        });
+    }
+
+    // World 5 (Present Perfect) wajib menggunakan HAVE / HAS
+    if (worldId === 5) {
+        blocked.add("HAVE");
+        blocked.add("HAS");
+        blocked.add("HAD");
+    }
+
+    // World 1 & 3 (atau mode negatif/tanya) sering membutuhkan DO / DOES / DID
+    if (worldId === 1 || worldId === 3 || mode === "negative" || mode === "question") {
+        blocked.add("DO");
+        blocked.add("DOES");
+        blocked.add("DID");
+        blocked.add("DONE");
+    }
+
+    const filtered = FORBIDDEN_WORDS.filter(w => !blocked.has(String(w).toUpperCase()));
+    return filtered.length > 0 ? filtered : ["VERY", "GOOD", "THING"];
 }
 
 let activeWorldId = 1;
@@ -171,8 +205,9 @@ function generateDynamicStageRoll(stage, prevRoll = null) {
         targetGrammarLabel = `${wCfg.shortTitle} • The Bridge`;
         instruction = `Gabungkan kata kerja "${verb.base}" dan penanda "${bridgeWord}" dalam pola ${wCfg.title}.`;
     } else if (stage.mechanicType === "forbidden") {
-        forbiddenWord = pickRandomItem(FORBIDDEN_WORDS, prevRoll ? prevRoll.forbiddenWord : null);
         mode = "positive";
+        const safeForbiddenPool = getSafeForbiddenWordsForContext(wCfg.id, mode, verb);
+        forbiddenWord = pickRandomItem(safeForbiddenPool, prevRoll ? prevRoll.forbiddenWord : null);
         targetGrammarLabel = `${wCfg.shortTitle} • Forbidden Word`;
         instruction = `Buat kalimat ${wCfg.shortTitle} memakai "${verb.base}" TANPA menggunakan kata "${forbiddenWord}".`;
     } else if (stage.mechanicType === "transformer") {
@@ -202,6 +237,7 @@ function generateDynamicStageRoll(stage, prevRoll = null) {
 
     return {
         worldId: wCfg.id,
+        stageId: stage.id,
         verb,
         anchor,
         bridgeWord,
@@ -291,7 +327,8 @@ function updateLiveRequirementChecklist() {
         v.pp.toLowerCase()
     ]));
 
-    const hasVerb = validForms.some(f => new RegExp(`\\b${f}\\b`, "i").test(lower));
+    // Mendukung kata tunggal maupun phrasal verb 2 kata (misal: "turn on", "checked in")
+    const hasVerb = validForms.some(f => new RegExp(`\\b${escapeRegExp(f)}\\b`, "i").test(lower));
     const checks = [
         { label: `Kata: ${v.base}`, met: hasVerb }
     ];
@@ -309,7 +346,7 @@ function updateLiveRequirementChecklist() {
         });
     }
     if (activeRoll.forbiddenWord) {
-        const usedForbidden = new RegExp(`\\b${activeRoll.forbiddenWord.toLowerCase()}\\b`, "i").test(lower);
+        const usedForbidden = new RegExp(`\\b${escapeRegExp(activeRoll.forbiddenWord.toLowerCase())}\\b`, "i").test(lower);
         checks.push({
             label: `Tanpa: ${activeRoll.forbiddenWord}`,
             met: text.length > 0 && !usedForbidden
@@ -1139,6 +1176,12 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
     const vPP = ctx.verb.pp.toLowerCase();
     const wId = ctx.worldId || activeWorldId || 1;
 
+    const rxBase = escapeRegExp(vBase);
+    const rxThird = escapeRegExp(vThird);
+    const rxIng = escapeRegExp(vIng);
+    const rxPast = escapeRegExp(vPast);
+    const rxPP = escapeRegExp(vPP);
+
     let grammarScore = 50;
     let naturalScore = 30;
     let creativeScore = 20;
@@ -1157,7 +1200,7 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
     }
 
     const allForms = Array.from(new Set([vBase, vThird, vIng, vPast, vPP]));
-    const hasAnyVerbForm = allForms.some(f => new RegExp(`\\b${f}\\b`, "i").test(lower));
+    const hasAnyVerbForm = allForms.some(f => new RegExp(`\\b${escapeRegExp(f)}\\b`, "i").test(lower));
     if (!hasAnyVerbForm) {
         return {
             passed: false,
@@ -1184,7 +1227,7 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
                 grammarScore -= 28;
                 issues.push("Kalimat negatif Simple Present wajib memakai 'don't' atau 'doesn't'.");
             }
-            if (new RegExp(`\\b(doesn't|does not)\\s+${vThird}\\b`, "i").test(lower) && vThird !== vBase) {
+            if (new RegExp(`\\b(doesn't|does not)\\s+${rxThird}\\b`, "i").test(lower) && vThird !== vBase) {
                 grammarScore -= 25;
                 issues.push(`Setelah 'doesn't', kata kerja kembali ke Verb 1 ("${vBase}").`);
             }
@@ -1193,18 +1236,18 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
                 grammarScore -= 28;
                 issues.push("Kalimat tanya Simple Present harus diawali 'Do' atau 'Does'.");
             }
-            if (new RegExp(`^\\s*does\\s+[\\w\\s]+?\\b${vThird}\\b`, "i").test(lower) && vThird !== vBase) {
+            if (new RegExp(`^\\s*does\\s+[\\w\\s]+?\\b${rxThird}\\b`, "i").test(lower) && vThird !== vBase) {
                 grammarScore -= 25;
                 issues.push(`Setelah 'Does', kata kerja wajib kembali ke Verb 1 ("${vBase}").`);
             }
         } else if (ctx.anchor) {
-            if (!new RegExp(`\\b${vThird}\\b`, "i").test(lower)) {
+            if (!new RegExp(`\\b${rxThird}\\b`, "i").test(lower)) {
                 grammarScore -= 25;
                 issues.push(`Subjek tunggal (${ctx.anchor.text}) mewajibkan kata kerja "${vThird}".`);
             }
         }
     } else if (wId === 2) {
-        if (!new RegExp(`\\b${vIng}\\b`, "i").test(lower)) {
+        if (!new RegExp(`\\b${rxIng}\\b`, "i").test(lower)) {
             grammarScore -= 26;
             issues.push(`Present Continuous wajib memakai bentuk -ing ("${vIng}").`);
         }
@@ -1230,7 +1273,7 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
                 grammarScore -= 28;
                 issues.push("Kalimat negatif Simple Past wajib menggunakan 'didn't' atau 'did not'.");
             }
-            if (new RegExp(`\\b(didn't|did not)\\s+${vPast}\\b`, "i").test(lower) && vPast !== vBase) {
+            if (new RegExp(`\\b(didn't|did not)\\s+${rxPast}\\b`, "i").test(lower) && vPast !== vBase) {
                 grammarScore -= 25;
                 issues.push(`Setelah 'didn't', kata kerja wajib kembali ke Verb 1 ("${vBase}"), bukan "${vPast}".`);
             }
@@ -1239,11 +1282,11 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
                 grammarScore -= 28;
                 issues.push("Kalimat tanya Simple Past harus diawali kata 'Did'.");
             }
-            if (new RegExp(`^\\s*did\\s+[\\w\\s]+?\\b${vPast}\\b`, "i").test(lower) && vPast !== vBase) {
+            if (new RegExp(`^\\s*did\\s+[\\w\\s]+?\\b${rxPast}\\b`, "i").test(lower) && vPast !== vBase) {
                 grammarScore -= 25;
                 issues.push(`Setelah 'Did', kata kerja wajib kembali ke Verb 1 ("${vBase}").`);
             }
-        } else if (!new RegExp(`\\b${vPast}\\b`, "i").test(lower)) {
+        } else if (!new RegExp(`\\b${rxPast}\\b`, "i").test(lower)) {
             grammarScore -= 26;
             issues.push(`Kalimat positif Simple Past wajib memakai bentuk Verb 2 ("${vPast}").`);
         }
@@ -1262,12 +1305,12 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
             grammarScore -= 28;
             issues.push("Kalimat Simple Future wajib menggunakan 'will' + Verb 1.");
         }
-        if (!new RegExp(`\\b${vBase}\\b`, "i").test(lower)) {
+        if (!new RegExp(`\\b${rxBase}\\b`, "i").test(lower)) {
             grammarScore -= 24;
             issues.push(`Setelah 'will / won't', kata kerja wajib bentuk dasar Verb 1 ("${vBase}").`);
         }
     } else if (wId === 5) {
-        if (!new RegExp(`\\b${vPP}\\b`, "i").test(lower)) {
+        if (!new RegExp(`\\b${rxPP}\\b`, "i").test(lower)) {
             grammarScore -= 26;
             issues.push(`Present Perfect wajib menggunakan kata kerja Verb 3 ("${vPP}").`);
         }
@@ -1305,7 +1348,7 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
             grammarScore -= 26;
             issues.push("Klausa hasil pengandaian Second Conditional wajib menggunakan 'would' + Verb 1.");
         }
-        if (!new RegExp(`\\b${vBase}\\b`, "i").test(lower)) {
+        if (!new RegExp(`\\b${rxBase}\\b`, "i").test(lower)) {
             grammarScore -= 22;
             issues.push(`Setelah 'would / wouldn't', gunakan kata kerja dasar Verb 1 ("${vBase}").`);
         }
@@ -1319,7 +1362,7 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
         grammarScore -= 22;
         issues.push(`Penanda wajib "${ctx.bridgeWord}" belum dimasukkan ke dalam kalimat.`);
     }
-    if (ctx.forbiddenWord && new RegExp(`\\b${ctx.forbiddenWord.toLowerCase()}\\b`, "i").test(lower)) {
+    if (ctx.forbiddenWord && new RegExp(`\\b${escapeRegExp(ctx.forbiddenWord.toLowerCase())}\\b`, "i").test(lower)) {
         grammarScore -= 25;
         issues.push(`Kata terlarang "${ctx.forbiddenWord}" terdeteksi di dalam kalimatmu.`);
     }
@@ -1359,58 +1402,58 @@ function smartMultiWorldEvaluator(rawSentence, ctx) {
 }
 
 async function callAppsScriptEvaluator(userSentence, ctx) {
-  const wCfg = getCurrentWorld();
-  const session = window.KAURA_AUTH && typeof window.KAURA_AUTH.getSession === "function"
-    ? window.KAURA_AUTH.getSession()
-    : null;
-  const resolvedStageId =
-    (ctx && (ctx.stageId || ctx.stage_id)) ||
-    (typeof gameState !== "undefined" && (gameState.currentStageId || gameState.stageId)) ||
-    "";
+    const wCfg = getCurrentWorld();
+    const session = window.KAURA_AUTH && typeof window.KAURA_AUTH.getSession === "function"
+        ? window.KAURA_AUTH.getSession()
+        : null;
+    const resolvedStageId =
+        (ctx && (ctx.stageId || ctx.stage_id)) ||
+        (currentStage && currentStage.id) ||
+        "";
 
-  try {
-    const payload = {
-      action: "evaluate_sentence",
-      token: session && session.token ? session.token : "",
-      stageId: resolvedStageId ? String(resolvedStageId) : "",
-      worldId: wCfg.id,
-      worldTitle: wCfg.title,
-      targetGrammarLabel: ctx.targetGrammarLabel,
-      mechanicLabel: ctx.mechanicLabel,
-      mode: ctx.mode,
-      verbBase: ctx.verb.base,
-      verbMeaning: ctx.verb.meaning,
-      anchor: ctx.anchor ? ctx.anchor.text : null,
-      bridgeWord: ctx.bridgeWord || null,
-      forbiddenWord: ctx.forbiddenWord || null,
-      userSentence: userSentence
-    };
-    const resp = await fetch(APPS_SCRIPT_EVALUATOR_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      redirect: "follow"
-    });
-    if (!resp.ok) return null;
-    const parsed = await resp.json();
-    if (!parsed || parsed.error || typeof parsed.passed !== "boolean") {
-      return null;
+    try {
+        const payload = {
+            action: "evaluate_sentence",
+            token: session && session.token ? session.token : "",
+            stageId: resolvedStageId ? String(resolvedStageId) : "",
+            worldId: wCfg.id,
+            worldTitle: wCfg.title,
+            targetGrammarLabel: ctx.targetGrammarLabel,
+            mechanicLabel: ctx.mechanicLabel,
+            mode: ctx.mode,
+            verbBase: ctx.verb.base,
+            verbMeaning: ctx.verb.meaning,
+            anchor: ctx.anchor ? ctx.anchor.text : null,
+            bridgeWord: ctx.bridgeWord || null,
+            forbiddenWord: ctx.forbiddenWord || null,
+            userSentence: userSentence
+        };
+        const resp = await fetch(APPS_SCRIPT_EVALUATOR_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload),
+            redirect: "follow"
+        });
+        if (!resp.ok) return null;
+        const parsed = await resp.json();
+        if (!parsed || parsed.error || typeof parsed.passed !== "boolean") {
+            return null;
+        }
+        const g = Math.max(0, Math.min(50, Number(parsed.grammarScore) || 0));
+        const n = Math.max(0, Math.min(30, Number(parsed.naturalScore) || 0));
+        const c = Math.max(0, Math.min(20, Number(parsed.creativeScore) || 0));
+        return {
+            passed: Boolean(parsed.passed),
+            totalScore: g + n + c,
+            grammarScore: g,
+            naturalScore: n,
+            creativeScore: c,
+            feedback: parsed.feedback || "Evaluasi AI selesai.",
+            upgrade: parsed.upgrade || userSentence
+        };
+    } catch (e) {
+        return null;
     }
-    const g = Math.max(0, Math.min(50, Number(parsed.grammarScore) || 0));
-    const n = Math.max(0, Math.min(30, Number(parsed.naturalScore) || 0));
-    const c = Math.max(0, Math.min(20, Number(parsed.creativeScore) || 0));
-    return {
-      passed: Boolean(parsed.passed),
-      totalScore: g + n + c,
-      grammarScore: g,
-      naturalScore: n,
-      creativeScore: c,
-      feedback: parsed.feedback || "Evaluasi AI selesai.",
-      upgrade: parsed.upgrade || userSentence
-    };
-  } catch (e) {
-    return null;
-  }
 }
 
 async function submitSentenceForEvaluation() {
