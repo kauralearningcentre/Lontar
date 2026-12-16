@@ -1,7 +1,88 @@
 // =========================================================================
 // js/sentence-quest-data.js
-// DATA KURIKULUM & KOSAKATA (6 WORLDS) — KAURA LEARNING CENTRE
+// DATA KURIKULUM, KAMUS DASAR & KOSAKATA (6 WORLDS) — KAURA LEARNING CENTRE
 // =========================================================================
+
+const GRAMMAR_BASICS = {
+    subjectIntro: {
+        id: "subject",
+        title: "Apa itu Subjek?",
+        badge: "SI PELAKU",
+        shortDesc: "Subjek adalah orang atau benda yang ngelakuin aksi di dalam kalimat. Di bahasa Inggris, subjek dibagi jadi dua geng utama:",
+        groups: [
+            {
+                code: "I / You / We / They",
+                tag: "Geng Jamak & Aku/Kamu",
+                desc: "I (aku), You (kamu), We (kita/kami), They (mereka). Geng ini paling santai karena biasanya pakai kata kerja polos.",
+                example: "I drink coffee. / They play guitar."
+            },
+            {
+                code: "He / She / It / Nama",
+                tag: "Geng Tunggal (Cuma Satu)",
+                desc: "He (dia laki-laki), She (dia perempuan), It (benda/hewan), atau nama 1 orang (Sarah, My brother). Geng ini punya aturan khusus di beberapa tenses.",
+                example: "She drinks coffee. / Sarah plays guitar."
+            }
+        ]
+    },
+    verbIntro: {
+        id: "verb",
+        title: "Apa itu Verb (Kata Kerja)?",
+        badge: "AKSI / KEGIATAN",
+        shortDesc: "Verb adalah kata yang nunjukin aktivitas (contoh: drink, read, cook). Di bahasa Inggris, Verb ganti 'kostum' sesuai waktu kejadiannya:",
+        groups: [
+            {
+                code: "Verb 1",
+                tag: "Bentuk Polos",
+                desc: "Dipakai buat rutinitas harian atau rencana masa depan. (Khusus geng tunggal di rutinitas, tambah ekor -s/-es).",
+                example: "drink / drinks"
+            },
+            {
+                code: "Verb-ing",
+                tag: "Lagi Kejadian",
+                desc: "Tinggal tambah -ing. Dipakai buat hal yang lagi beneran dilakuin persis detik ini.",
+                example: "drinking"
+            },
+            {
+                code: "Verb 2",
+                tag: "Masa Lalu",
+                desc: "Bentuk lampau. Dipakai khusus buat cerita kejadian yang udah kelar kemarin atau sebelumnya.",
+                example: "drank"
+            },
+            {
+                code: "Verb 3",
+                tag: "Sudah / Pernah",
+                desc: "Selalu gandengan sama 'have/has' buat nunjukin pengalaman atau aksi yang udah beres.",
+                example: "drunk"
+            }
+        ]
+    },
+    toBeIntro: {
+        id: "tobe",
+        title: "Apa itu To Be (am, is, are)?",
+        badge: "KATA BANTU PENGHUBUNG",
+        shortDesc: "To Be itu kayak 'lem' penghubung antara Subjek dengan kata kerja -ing (kegiatan yang lagi jalan) atau kata sifat/keterangan. Pasangannya nggak boleh ketukar:",
+        groups: [
+            {
+                code: "am",
+                tag: "Khusus buat 'I'",
+                desc: "Cuma boleh dipakai kalau subjeknya 'I' (Aku). Nggak bisa dipakai subjek lain.",
+                example: "I am reading a book."
+            },
+            {
+                code: "is",
+                tag: "Buat Geng Tunggal",
+                desc: "Pasangan setia untuk He, She, It, atau nama 1 orang.",
+                example: "She is cooking dinner."
+            },
+            {
+                code: "are",
+                tag: "Buat Geng Jamak & You",
+                desc: "Dipakai kalau subjeknya You (kamu), We (kita), atau They (mereka).",
+                example: "They are watching a movie."
+            }
+        ]
+    }
+};
 
 const VERB_BANK = [
     { base: "DRINK", third: "drinks", ing: "drinking", past: "drank", pp: "drunk", meaning: "minum", sampleObj: "warm coffee" },
@@ -41,25 +122,25 @@ const WORLD_CONFIGS = [
         shortTitle: "Simple Present",
         badge: "WORLD 1 • KEBIASAAN & FAKTA",
         title: "Simple Present Tense",
-        desc: "Kuasai kalimat kebiasaan harian, fakta umum, subjek tunggal (-s/-es), kalimat negatif (don't/doesn't), dan tanya (Do/Does).",
+        desc: "Tenses paling dasar buat ngobrolin rutinitas sehari-hari atau fakta umum. Kuncinya cuma mainin akhiran -s/-es dan pasangan do/does.",
         bossName: "The Habit Keeper",
-        bossDesc: "Penjaga rutinitas waktu! Kalahkan 240 HP-nya dengan menguasai pola (+), (-), dan (?) Simple Present Tense.",
+        bossDesc: "Penjaga rutinitas waktu! Tumbangkan 240 HP-nya dengan ngerakit kalimat (+), (-), dan (?) yang pas.",
         sampleTime: "every morning",
         forms: {
             posSubj: "I / You / We / They",
             posVerb: "Verb 1 (Asli)",
             posTime: "Every day",
-            singSubj: "He / She / Tunggal",
+            singSubj: "He / She / Nama Orang",
             singVerb: "Verb (-s / -es)",
             negAux: "don't / doesn't",
-            negVerb: "Verb 1 Murni",
+            negVerb: "Verb 1 Polos",
             qAux: "Do / Does",
             qVerb: "Verb 1 + ?",
             formulaSummary: "S + V1 (-s/-es) | S + don't/doesn't + V1 | Do/Does + S + V1?",
-            whenPos: "Gunakan Simple Present untuk rutinitas berulang atau fakta umum.",
-            whenSing: "Subjek tunggal (He/She/It) mewajibkan akhiran -s/-es pada kata kerja positif.",
-            whenNeg: "Saat memakai don't/doesn't, kata kerja kembali ke bentuk dasar (Verb 1).",
-            whenQ: "Awali pertanyaan dengan Do atau Does, diikuti Subjek dan Verb 1."
+            whenPos: "Dipakai buat cerita kebiasaan yang diulang-ulang atau fakta yang memang begitu adanya. Kalau subjeknya I/You/We/They, kata kerjanya biarin polos (Verb 1).",
+            whenSing: "Kalau subjeknya cuma satu orang (He, She, atau nama), kata kerjanya manja—minta ditambahin akhiran -s atau -es di kalimat positif.",
+            whenNeg: "Mau bilang 'nggak'? Tinggal selipin don't atau doesn't. Ingat, begitu ada doesn't, akhiran -s di kata kerja langsung hilang (balik ke Verb 1 polos).",
+            whenQ: "Bikin kalimat tanya gampang: lempar aja Do atau Does ke paling depan, baru lanjut subjek dan kata kerja polos (Verb 1)."
         },
         buildExample(verb, mode, anchor, bridge) {
             const b = verb.base.toLowerCase();
@@ -92,25 +173,25 @@ const WORLD_CONFIGS = [
         shortTitle: "Present Continuous",
         badge: "WORLD 2 • SEDANG BERLANGSUNG",
         title: "Present Continuous Tense",
-        desc: "Nyatakan aktivitas yang sedang terjadi saat ini menggunakan to be (am / is / are) + Verb-ing.",
+        desc: "Buat nyeritain hal yang lagi kejadian persis detik ini. Rumus wajibnya: pasangin to be (am/is/are) sama kata kerja -ing.",
         bossName: "The Moment Weaver",
-        bossDesc: "Pengendali detik saat ini! Tunjukkan ketepatan penggunaan am/is/are + Verb-ing untuk menumbangkan 240 HP-nya.",
+        bossDesc: "Pengendali detik saat ini! Jangan sampai lupa pasangin am/is/are + Verb-ing buat ngalahin 240 HP-nya.",
         sampleTime: "right now",
         forms: {
             posSubj: "I / You / We / They",
             posVerb: "am / are + Verb-ing",
             posTime: "Right now",
-            singSubj: "He / She / Tunggal",
+            singSubj: "He / She / Nama Orang",
             singVerb: "is + Verb-ing",
             negAux: "am not / isn't / aren't",
             negVerb: "Verb-ing",
             qAux: "Am / Is / Are",
             qVerb: "Subjek + Verb-ing?",
             formulaSummary: "S + am/is/are + V-ing | S + am/is/are not + V-ing | Am/Is/Are + S + V-ing?",
-            whenPos: "Gunakan Present Continuous untuk aksi yang sedang berlangsung tepat saat berbicara.",
-            whenSing: "Untuk subjek tunggal (He/She/It), gunakan 'is' + Verb-ing.",
-            whenNeg: "Tambahkan 'not' setelah am/is/are (isn't / aren't) sebelum Verb-ing.",
-            whenQ: "Pindahkan Am, Is, atau Are ke awal kalimat sebelum subjek."
+            whenPos: "Pakai pola ini kalau aksinya lagi beneran jalan saat kamu ngomong. Jangan lupa gandengkan am (buat I) atau are (buat You/We/They) sebelum Verb-ing.",
+            whenSing: "Kalau pelakunya satu orang (He/She/nama), temannya selalu 'is' ditambah Verb-ing. Jangan sampai ketukar sama 'are' ya!",
+            whenNeg: "Tinggal selipin 'not' persis setelah am/is/are (bisa disingkat jadi isn't atau aren't), lalu lanjut Verb-ing seperti biasa.",
+            whenQ: "Mau nanya 'lagi ngapain?' Cukup tukar posisi: taruh Am, Is, atau Are di paling depan sebelum subjeknya."
         },
         buildExample(verb, mode, anchor, bridge) {
             const ing = verb.ing.toLowerCase();
@@ -137,25 +218,25 @@ const WORLD_CONFIGS = [
         shortTitle: "Simple Past",
         badge: "WORLD 3 • MASA LAMPAU",
         title: "Simple Past Tense",
-        desc: "Ceritakan peristiwa yang sudah selesai di masa lalu dengan Verb 2, lalu kembalikan ke Verb 1 saat memakai didn't atau Did.",
+        desc: "Buat flashback nyeritain kejadian yang udah kelar di masa lalu. Pakai Verb 2 di kalimat positif, tapi balik ke Verb 1 pas ada didn't atau Did.",
         bossName: "The Chronos Relic",
-        bossDesc: "Relik penjelajah masa lalu! Jangan terjebak memakai Verb 2 setelah didn't/Did saat menghadapi 240 HP-nya.",
+        bossDesc: "Relik penjelajah masa lalu! Awas kejebak pakai Verb 2 setelah didn't/Did pas ngadepin 240 HP-nya.",
         sampleTime: "yesterday",
         forms: {
             posSubj: "Semua Subjek",
             posVerb: "Verb 2 (Lampau)",
             posTime: "Yesterday / Last night",
-            singSubj: "He / She / Tunggal",
+            singSubj: "He / She / Nama Orang",
             singVerb: "Verb 2 (Tetap Sama)",
             negAux: "didn't (did not)",
-            negVerb: "Verb 1 (Kembali Dasar)",
+            negVerb: "Verb 1 (Balik Polos)",
             qAux: "Did",
             qVerb: "Subjek + Verb 1?",
             formulaSummary: "S + Verb 2 | S + didn't + Verb 1 | Did + S + Verb 1?",
-            whenPos: "Gunakan Simple Past untuk kejadian yang sudah terjadi dan selesai di waktu lampau.",
-            whenSing: "Pada Simple Past, semua subjek memakai bentuk Verb 2 yang sama.",
-            whenNeg: "Begitu 'didn't' muncul, kata kerja wajib kembali ke bentuk dasar (Verb 1)!",
-            whenQ: "Awali kalimat tanya lampau dengan 'Did' + Subjek + Verb 1."
+            whenPos: "Dipakai buat cerita kejadian yang udah lewat dan selesai (kemarin, tadi malam, minggu lalu). Kata kerjanya langsung berubah jadi bentuk lampau (Verb 2).",
+            whenSing: "Enaknya Simple Past, mau subjeknya I, They, atau He/She, bentuk Verb 2-nya sama semua—nggak perlu pusing mikirin akhiran -s.",
+            whenNeg: "Ini jebakan paling sering: begitu muncul 'didn't', kata kerjanya otomatis balik ke Verb 1 polos. Jangan pakai Verb 2 lagi ya!",
+            whenQ: "Bikin pertanyaan masa lalu cukup taruh 'Did' di depan, lalu subjek, dan kata kerjanya juga balik ke Verb 1 polos."
         },
         buildExample(verb, mode, anchor, bridge) {
             const b = verb.base.toLowerCase();
@@ -182,25 +263,25 @@ const WORLD_CONFIGS = [
         shortTitle: "Simple Future",
         badge: "WORLD 4 • RENCANA MASA DEPAN",
         title: "Simple Future Tense",
-        desc: "Nyatakan rencana, prediksi, atau keputusan spontan di masa depan dengan will / won't + Verb 1 murni.",
+        desc: "Buat ngomongin rencana, tebakan, atau hal yang bakal dilakuin nanti. Tinggal tempelin will atau won't sebelum kata kerja polos.",
         bossName: "The Oracle of Tomorrow",
-        bossDesc: "Peramal hari esok! Susun kalimat prediksi & rencana dengan will/won't + Verb 1 untuk mengalahkan 240 HP-nya.",
+        bossDesc: "Peramal hari esok! Rangkai kalimat prediksi & rencana pakai will/won't + Verb 1 buat ngalahin 240 HP-nya.",
         sampleTime: "tomorrow",
         forms: {
             posSubj: "Semua Subjek",
             posVerb: "will + Verb 1",
             posTime: "Tomorrow / Next week",
-            singSubj: "He / She / Tunggal",
-            singVerb: "will + Verb 1 (Tanpa -s)",
+            singSubj: "He / She / Nama Orang",
+            singVerb: "will + Verb 1 (Polos)",
             negAux: "won't (will not)",
-            negVerb: "Verb 1 Murni",
+            negVerb: "Verb 1 Polos",
             qAux: "Will",
             qVerb: "Subjek + Verb 1?",
             formulaSummary: "S + will + Verb 1 | S + won't + Verb 1 | Will + S + Verb 1?",
-            whenPos: "Gunakan Simple Future (will + Verb 1) untuk rencana atau prediksi masa depan.",
-            whenSing: "Setelah 'will', kata kerja selalu Verb 1 murni tanpa tambahan -s meskipun subjeknya He/She.",
-            whenNeg: "Gunakan 'won't' (will not) + Verb 1 untuk menyatakan hal yang tidak akan dilakukan.",
-            whenQ: "Awali pertanyaan masa depan dengan 'Will' + Subjek + Verb 1 + ?."
+            whenPos: "Pakai pola ini buat rencana atau hal yang bakal kejadian nanti. Rumusnya santai banget: semua subjek tinggal ditambah 'will' + Verb 1.",
+            whenSing: "Walaupun subjeknya He atau She, setelah kata 'will' kata kerjanya tetap harus polos (Verb 1) tanpa akhiran -s.",
+            whenNeg: "Mau bilang 'nggak akan'? Pakai aja 'won't' (singkatan dari will not) lalu diikuti Verb 1 polos.",
+            whenQ: "Tanya rencana masa depan tinggal lempar 'Will' ke awal kalimat, lanjut subjek dan Verb 1 polos."
         },
         buildExample(verb, mode, anchor, bridge) {
             const b = verb.base.toLowerCase();
@@ -226,25 +307,25 @@ const WORLD_CONFIGS = [
         shortTitle: "Present Perfect",
         badge: "WORLD 5 • PENGALAMAN & HASIL",
         title: "Present Perfect Tense",
-        desc: "Hubungkan pengalaman masa lalu dengan kondisi sekarang menggunakan have / has + Verb 3 (Past Participle).",
+        desc: "Buat pamer pengalaman atau aksi yang udah beres tapi efeknya masih kerasa sekarang. Kuncinya: have / has + Verb 3.",
         bossName: "The Eternal Echo",
-        bossDesc: "Gema pengalaman lintas waktu! Padukan have/has + Verb 3 dengan akurat untuk meruntuhkan 240 HP-nya.",
+        bossDesc: "Gema pengalaman lintas waktu! Padukan have/has + Verb 3 dengan pas buat ngeruntuhin 240 HP-nya.",
         sampleTime: "already / since",
         forms: {
             posSubj: "I / You / We / They",
             posVerb: "have + Verb 3",
             posTime: "Already / Since / For",
-            singSubj: "He / She / Tunggal",
+            singSubj: "He / She / Nama Orang",
             singVerb: "has + Verb 3",
             negAux: "haven't / hasn't",
             negVerb: "Verb 3",
             qAux: "Have / Has",
             qVerb: "Subjek + Verb 3?",
             formulaSummary: "S + have/has + Verb 3 | S + haven't/hasn't + Verb 3 | Have/Has + S + Verb 3?",
-            whenPos: "Gunakan Present Perfect untuk pengalaman hidup atau aksi yang hasilnya terasa hingga kini.",
-            whenSing: "Subjek tunggal (He/She/It) menggunakan 'has' + Verb 3, bukan 'have'.",
-            whenNeg: "Gunakan 'haven't' atau 'hasn't' diikuti Verb 3.",
-            whenQ: "Awali pertanyaan pengalaman dengan 'Have' atau 'Has' + Subjek + Verb 3."
+            whenPos: "Dipakai buat cerita pengalaman ('pernah/sudah') atau hal yang efeknya masih nyambung sampai sekarang. Pakai 'have' + Verb 3.",
+            whenSing: "Kalau subjeknya satu orang (He, She, atau nama), ganti 'have' jadi 'has', lalu tetap lanjut pakai Verb 3.",
+            whenNeg: "Mau bilang 'belum'? Tinggal pakai 'haven't' atau 'hasn't', dan kata kerjanya tetap setia di Verb 3.",
+            whenQ: "Nanya pengalaman ('pernahkah / sudahkah?') tinggal taruh 'Have' atau 'Has' di depan, lanjut subjek + Verb 3."
         },
         buildExample(verb, mode, anchor, bridge) {
             const pp = verb.pp.toLowerCase();
@@ -275,25 +356,25 @@ const WORLD_CONFIGS = [
         shortTitle: "Second Conditional",
         badge: "WORLD 6 • PENGANDAIAN IMAJINER",
         title: "Second Conditional (If-Clauses)",
-        desc: "Ungkapkan situasi pengandaian yang tidak nyata saat ini: If + Simple Past (Verb 2 / were), Subjek + would + Verb 1.",
+        desc: "Buat berandai-andai hal yang nggak kejadian di dunia nyata sekarang ('Seandainya...'). Pasangannya: If + Verb 2, lalu would + Verb 1.",
         bossName: "The Paradox Architect",
-        bossDesc: "Arsitek dunia pengandaian! Rangkai klausa If + Verb 2 dan would + Verb 1 untuk menaklukkan 240 HP-nya.",
+        bossDesc: "Arsitek dunia pengandaian! Rangkai klausa If + Verb 2 dan would + Verb 1 buat naklukin 240 HP-nya.",
         sampleTime: "if I had more time",
         forms: {
             posSubj: "If + Subjek + Verb 2",
             posVerb: "Subjek + would + Verb 1",
-            posTime: "Pengandaian Kini",
+            posTime: "Khayalan Saat Ini",
             singSubj: "If + He/She + Verb 2",
             singVerb: "would + Verb 1",
             negAux: "wouldn't (would not)",
-            negVerb: "Verb 1 Murni",
+            negVerb: "Verb 1 Polos",
             qAux: "Would + Subjek + Verb 1",
             qVerb: "if + Verb 2?",
             formulaSummary: "If + S + Verb 2, S + would + Verb 1 | Would + S + Verb 1 if + S + Verb 2?",
-            whenPos: "Gunakan Second Conditional untuk berandai-andai tentang hal yang tidak terjadi sekarang.",
-            whenSing: "Pada klausa If gunakan Verb 2 (atau 'were'), lalu klausa utama memakai 'would' + Verb 1.",
-            whenNeg: "Gunakan 'wouldn't' + Verb 1 pada hasil pengandaian (atau 'didn't' pada klausa If).",
-            whenQ: "Tanyakan pengandaian dengan pola: 'What would you [Verb 1] if...?' atau 'Would you [Verb 1] if...?'."
+            whenPos: "Dipakai buat berkhayal situasi yang bertolak belakang sama kenyataan sekarang. Bagian 'If' pakai Verb 2, bagian hasilnya pakai 'would' + Verb 1.",
+            whenSing: "Mau subjeknya tunggal atau jamak, pola pengandaiannya tetap sama: 'If + S + Verb 2' (atau 'were'), disambung 'would + Verb 1'.",
+            whenNeg: "Kalau hasil khayalannya negatif ('nggak bakal'), tinggal ganti 'would' jadi 'wouldn't' + Verb 1 polos.",
+            whenQ: "Nanya pengandaian ke orang lain gampang: mulai pakai 'Would you [Verb 1] if [Subjek + Verb 2]?'."
         },
         buildExample(verb, mode, anchor, bridge) {
             const b = verb.base.toLowerCase();
@@ -322,7 +403,7 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-1`,
             title: `Pola Dasar (${wCfg.shortTitle})`,
-            subtitle: `Struktur kalimat positif utama ${wCfg.title}`,
+            subtitle: `Ngebangun fondasi kalimat positif ${wCfg.title}`,
             mechanicType: "classic",
             mechanicLabel: "Classic 1-Word",
             formulaText: f.formulaSummary,
@@ -336,7 +417,7 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-2`,
             title: `Konteks & Kelancaran`,
-            subtitle: `Memperkuat refleks penyusunan kalimat ${wCfg.shortTitle}`,
+            subtitle: `Biar makin luwes ngerangkai kalimat ${wCfg.shortTitle}`,
             mechanicType: "classic",
             mechanicLabel: "Classic 1-Word",
             formulaText: f.formulaSummary,
@@ -350,7 +431,7 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-3`,
             title: `Subjek Tunggal (He / She / Nama)`,
-            subtitle: `Penyesuaian kata kerja untuk orang ketiga tunggal`,
+            subtitle: `Nyesuaiin kata kerja kalau pelakunya cuma satu orang`,
             mechanicType: "anchored",
             mechanicLabel: "Anchored Subject",
             formulaText: `${f.singSubj} + ${f.singVerb}`,
@@ -364,7 +445,7 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-4`,
             title: `Tantangan Subjek Jangkar`,
-            subtitle: `Latihan lanjutan konsistensi subjek tunggal`,
+            subtitle: `Ngetes refleks kamu pas ketemu subjek tunggal`,
             mechanicType: "anchored",
             mechanicLabel: "Anchored Subject",
             formulaText: `${f.singSubj} + ${f.singVerb} + Konteks`,
@@ -378,7 +459,7 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-5`,
             title: `Kalimat Negatif (-)`,
-            subtitle: `Menyatakan penyangkalan pada ${wCfg.shortTitle}`,
+            subtitle: `Cara bilang 'tidak' atau 'bukan' di ${wCfg.shortTitle}`,
             mechanicType: "negative",
             mechanicLabel: "Polarity Flip (-)",
             formulaText: `Subjek + ${f.negAux} + ${f.negVerb}`,
@@ -392,7 +473,7 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-6`,
             title: `Kalimat Tanya (?)`,
-            subtitle: `Menyusun pertanyaan dengan pola ${wCfg.shortTitle}`,
+            subtitle: `Cara bikin pertanyaan yang natural pakai ${wCfg.shortTitle}`,
             mechanicType: "question",
             mechanicLabel: "Polarity Flip (?)",
             formulaText: `${f.qAux} + Subjek + ${f.qVerb}`,
@@ -406,11 +487,11 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-7`,
             title: `Jembatan Penanda (The Bridge)`,
-            subtitle: `Menggabungkan kata kerja dengan penanda khas ${wCfg.shortTitle}`,
+            subtitle: `Nyambungin kata kerja sama penanda waktu khas ${wCfg.shortTitle}`,
             mechanicType: "bridge",
             mechanicLabel: "The Bridge (2 Kata)",
             formulaText: `${f.posSubj} + ${f.posVerb} + Penanda Wajib`,
-            whenText: `Gabungkan kata kerja kunci dengan kata penanda khas ${wCfg.title} secara alami.`,
+            whenText: `Gabungin kata kerja utama dengan kata penanda khas ${wCfg.title} biar kalimatnya terasa alami.`,
             formulaBlocks: [
                 { label: "Subjek", color: "bg-indigo-100 border-indigo-300 text-indigo-900" },
                 { label: f.posVerb, color: "bg-emerald-100 border-emerald-300 text-emerald-900" },
@@ -420,11 +501,11 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-8`,
             title: `Jembatan Konteks Lanjutan`,
-            subtitle: `Merangkai kalimat utuh dengan keterangan spesifik`,
+            subtitle: `Ngerangkai kalimat lengkap pakai keterangan spesifik`,
             mechanicType: "bridge",
             mechanicLabel: "The Bridge (2 Kata)",
             formulaText: `${f.posSubj} + ${f.posVerb} + Konteks Spesifik`,
-            whenText: `Pastikan kedua kata kunci terhubung logis dalam struktur ${wCfg.title}.`,
+            whenText: `Pastikan kedua kata kunci nyambung secara logis di dalam pola ${wCfg.title}.`,
             formulaBlocks: [
                 { label: "Subjek + Verb", color: "bg-indigo-100 border-indigo-300 text-indigo-900" },
                 { label: "Objek", color: "bg-stone-200 border-stone-300 text-stone-800" },
@@ -434,11 +515,11 @@ function buildStagesForWorld(wCfg) {
         {
             id: `${wCfg.id}-9`,
             title: `Kosakata Ekspresif (Forbidden Word)`,
-            subtitle: `Menyusun kalimat tanpa memakai kata terlarang`,
+            subtitle: `Bikin kalimat tanpa makai kata yang dikunci`,
             mechanicType: "forbidden",
             mechanicLabel: "Forbidden Word",
             formulaText: `${f.posSubj} + ${f.posVerb} (Tanpa Kata Terlarang)`,
-            whenText: `Uji fleksibilitas kosakatamu dengan menyusun kalimat ${wCfg.title} tanpa kata yang dikunci.`,
+            whenText: `Putar otak dikit! Susun kalimat ${wCfg.title} tanpa nyebut kata yang lagi dilarang.`,
             formulaBlocks: [
                 { label: f.posVerb, color: "bg-indigo-100 border-indigo-300 text-indigo-900" },
                 { label: "Hindari Kata Terlarang", color: "bg-rose-100 border-rose-300 text-rose-900" }
@@ -452,7 +533,7 @@ function buildStagesForWorld(wCfg) {
             mechanicLabel: "Rapid Trio (3 Bentuk)",
             isTransformer: true,
             formulaText: f.formulaSummary,
-            whenText: `Ujian akhir sebelum melawan ${wCfg.bossName}! Susun 3 kalimat beruntun: Positif, Negatif, lalu Tanya.`,
+            whenText: `Pemanasan terakhir sebelum ketemu ${wCfg.bossName}! Rakit 3 kalimat berurutan: Positif, Negatif, lalu Tanya.`,
             formulaBlocks: [
                 { label: "1. Positif (+)", color: "bg-emerald-100 border-emerald-300 text-emerald-900" },
                 { label: "2. Negatif (-)", color: "bg-rose-100 border-rose-300 text-rose-900" },
