@@ -40,12 +40,9 @@
     }
 
     function getMaxRevealedLetters(wordLength) {
-        if (swMode !== 'perword') {
-            return Math.max(1, wordLength - 1);
-        }
-        if (wordLength <= 3) return 1;
-        if (wordLength <= 5) return 2;
-        return 3;
+        if (wordLength > 5) return 3;
+        if (wordLength === 5) return 2;
+        return 1;
     }
 
     function setText(id, value) {
