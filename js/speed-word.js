@@ -40,6 +40,15 @@
         return String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
     }
 
+    function getMaxRevealedLetters(wordLength) {
+        if (swMode !== 'perword') {
+            return Math.max(1, wordLength - 1);
+        }
+        if (wordLength <= 3) return 1;
+        if (wordLength <= 5) return 2;
+        return 3;
+    }
+
     function setText(id, value) {
         const el = byId(id);
         if (el) el.textContent = String(value);
@@ -426,7 +435,8 @@
         }
 
         swLocked = false;
-        swRevealedIndices = [0];
+        const maxInitialReveals = getMaxRevealedLetters(currentCleanWord.length);
+        swRevealedIndices = maxInitialReveals >= 1 ? [0] : [];
 
         toggleClass('sw-start-overlay', ['hidden']);
         toggleClass('sw-summary-overlay', ['hidden']);
@@ -711,22 +721,24 @@
 
     function revealSpeedWordExtraHint() {
         if (swLocked || !currentSwItem || !currentCleanWord) return;
-        const hiddenIndices = [];
-        for (let i = 0; i < currentCleanWord.length; i++) {
-            if (!swRevealedIndices.includes(i)) hiddenIndices.push(i);
-        }
+        const maxRevealed = getMaxRevealedLetters(currentCleanWord.length);
 
-        // Sisakan minimal 1 huruf tersembunyi agar bantuan tidak pernah membuka seluruh jawaban
-        if (hiddenIndices.length <= 1) {
+        if (swRevealedIndices.length >= maxRevealed) {
             const fb = byId('sw-feedback');
             if (fb) {
                 fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200 animate-pop-in';
-                fb.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i> Bantuan huruf sudah mencapai batas maksimal. Ketik sisa hurufnya sendiri!`;
+                fb.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i> Batas bantuan huruf (${maxRevealed} huruf) sudah tercapai pada mode ini.`;
                 fb.classList.remove('hidden');
             }
             byId('sw-input')?.focus();
             return;
         }
+
+        const hiddenIndices = [];
+        for (let i = 0; i < currentCleanWord.length; i++) {
+            if (!swRevealedIndices.includes(i)) hiddenIndices.push(i);
+        }
+        if (hiddenIndices.length === 0) return;
 
         swRevealedIndices.push(hiddenIndices[0]);
         swHintCount += 1;
