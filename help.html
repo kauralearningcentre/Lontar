@@ -20,25 +20,303 @@
 
     <!-- KONTEN HALAMAN -->
     <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
-        <section id="tab-help" class="tab-content max-w-4xl mx-auto space-y-6">
-            <div class="rounded-3xl bg-resort-emerald text-white p-6 sm:p-9 shadow-md">
-                <h1 class="font-serif font-bold text-2xl sm:text-4xl">Panduan Santai Menggunakan Kaura Learning Centre</h1>
-                <p class="text-emerald-50 text-sm sm:text-base mt-3">Pilih modul di menu kanan atas, baca kosakata dan kalimat praktis, putar suara Normal atau Pelan, lalu uji kemampuanmu lewat kuis dan mini-game.</p>
+        <!-- TAB 5: HALAMAN HELP / PANDUAN PENGGUNAAN (TERPISAH) -->
+        <section id="tab-help" class="tab-content">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Top Back Bar Halaman Bantuan -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <a href="index.html" class="btn-pill inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal hover:bg-stone-100 shadow-2xs transition">
+                        <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                        <span>Kembali ke Beranda</span>
+                    </a>
+                </div>
+
+                <!-- Hero Banner Panduan -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 shadow-md border border-emerald-900">
+                    <div class="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-emerald-800/50 blur-2xl pointer-events-none"></div>
+                    <div class="relative z-10">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                            <i class="fa-solid fa-circle-question"></i> Halaman Bantuan & Panduan Pengguna
+                        </span>
+                        <h1 class="font-serif font-extrabold text-2xl sm:text-4xl mt-3 leading-tight text-white">
+                            Panduan Santai Menggunakan Kaura Learning Centre 🌺
+                        </h1>
+                        <p class="text-emerald-50 text-sm sm:text-base mt-3 leading-relaxed">
+                            Halo! Selamat datang di <b>Kaura Learning Centre</b>. Aplikasi web ini dirancang khusus supaya kamu bisa belajar bahasa Inggris dengan santai, praktis, dan tanpa stres—baik untuk kebutuhan melayani tamu maupun obrolan sehari-hari.
+                        </p>
+                        <p class="text-amber-200 text-xs sm:text-sm font-semibold mt-2">
+                            Biar nggak bingung pas baru pertama kali buka, yuk simak panduan singkat cara pakainya di bawah ini!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Langkah 1 -->
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-3.5 bg-white border border-stone-200 shadow-2xs relative overflow-hidden">
+                    <div class="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-stone-100 blur-xl"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="w-9 h-9 rounded-2xl bg-resort-emerald text-amber-300 font-bold text-base flex items-center justify-center shrink-0">1</span>
+                            <h2 class="font-serif font-bold text-xl sm:text-2xl text-resort-charcoal">Pilih Mau Belajar Apa Dulu</h2>
+                        </div>
+                        <p class="text-sm sm:text-base text-stone-700 leading-relaxed">
+                            Di halaman utama, kamu akan melihat beberapa kartu pilihan aktivitas utama. Kamu bisa memilih modul belajar atau mencoba aktivitas lain:
+                        </p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-4">
+                            <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2 flex flex-col justify-between">
+                                <div>
+                                    <span class="font-bold text-sm sm:text-base text-amber-950"><i class="fa-solid fa-bell-concierge text-resort-gold mr-1.5"></i> Hospitality Module</span>
+                                    <p class="text-xs sm:text-sm text-stone-700 leading-relaxed mt-1.5">
+                                        Cocok buat kamu yang ingin fokus melatih bahasa Inggris untuk melayani tamu (menyambut kedatangan, menawarkan bantuan, menjelaskan fasilitas & arah, menangani keluhan).
+                                    </p>
+                                </div>
+                                <a href="index.html" class="text-xs font-bold text-resort-emerald underline mt-2.5">Ke Halaman Utama</a>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2 flex flex-col justify-between">
+                                <div>
+                                    <span class="font-bold text-sm sm:text-base text-resort-emerald"><i class="fa-solid fa-graduation-cap mr-1.5"></i> General Module</span>
+                                    <p class="text-xs sm:text-sm text-stone-700 leading-relaxed mt-1.5">
+                                        Latihan percakapan umum bertahap dari dasar sampai lancar (perkenalan, obrolan harian, bercerita, dan lainnya).
+                                    </p>
+                                </div>
+                                <a href="general-module.html" class="text-xs font-bold text-resort-emerald underline mt-2.5">Buka General Module</a>
+                            </div>
+                        </div>
+                        <div class="p-3.5 mt-4 rounded-2xl bg-resort-sand border border-stone-200 text-xs sm:text-sm text-stone-700 leading-relaxed flex items-start gap-2.5">
+                            <i class="fa-solid fa-circle-info text-resort-emerald mt-0.5"></i>
+                            <span>Tenang aja, kalau di tengah jalan kamu mau pindah aktivitas, tinggal ketuk tombol <b>Menu (☰)</b> di pojok kanan atas layar untuk melihat semua menu yang tersedia.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Langkah 2 -->
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-3.5 bg-white border border-stone-200 shadow-2xs relative overflow-hidden">
+                    <div class="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-stone-100 blur-xl"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="w-9 h-9 rounded-2xl bg-resort-emerald text-amber-300 font-bold text-base flex items-center justify-center shrink-0">2</span>
+                            <h2 class="font-serif font-bold text-xl sm:text-2xl text-resort-charcoal">Cara Belajar di Setiap Modul</h2>
+                        </div>
+                        <p class="text-sm sm:text-base text-stone-700 leading-relaxed mb-4">
+                            Di dalam daftar modul (misalnya Hospitality), setiap kartu modul memiliki akses ke materi dan kuis:
+                        </p>
+                        <div class="space-y-3.5">
+                            <div class="p-4 rounded-2xl bg-resort-sand/80 border border-stone-200 space-y-2">
+                                <h3 class="font-bold text-sm sm:text-base text-resort-charcoal flex items-center gap-2">
+                                    <i class="fa-solid fa-book-open-reader text-resort-emerald text-xs"></i>
+                                    <span>1. Baca Materi</span>
+                                </h3>
+                                <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                                    Klik judul atau kartu modul untuk membuka halaman materi lengkap. Di dalamnya ada:
+                                </p>
+                                <ul class="space-y-1.5 text-xs sm:text-sm text-stone-700 pl-5 list-disc marker:text-amber-500">
+                                    <li><b>Word Bank:</b> Kumpulan kosakata penting beserta artinya.</li>
+                                    <li><b>Key Phrases:</b> Contoh kalimat siap pakai dalam pelayanan.</li>
+                                    <li><b>Cara Menyusun & Membalas:</b> Rumus simpel biar kamu tahu cara merangkai kalimat sendiri.</li>
+                                    <li><b>Tombol Suara:</b> Klik tombol <b>Normal</b> untuk dengar cara baca penutur asli, atau klik <b>🐢 Pelan</b> kalau pengen dengar pelafalannya secara perlahan.</li>
+                                </ul>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-resort-sand/80 border border-stone-200 space-y-1.5">
+                                <h3 class="font-bold text-sm sm:text-base text-resort-charcoal flex items-center gap-2">
+                                    <i class="fa-solid fa-play-circle text-amber-600 text-xs"></i>
+                                    <span>2. Mulai Kuis</span>
+                                </h3>
+                                <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                                    Kalau sudah baca materinya, klik tombol "Mulai Kuis" (atau icon main) untuk uji ingatanmu lewat kuis interaktif! Nggak perlu takut salah karena kamu bebas berlatih sampai paham.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Langkah 3 -->
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-3.5 bg-white border border-stone-200 shadow-2xs relative overflow-hidden">
+                    <div class="pointer-events-none absolute -bottom-10 -right-10 w-32 h-32 rounded-full bg-stone-100 blur-xl"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="w-9 h-9 rounded-2xl bg-resort-emerald text-amber-300 font-bold text-base flex items-center justify-center shrink-0">3</span>
+                            <h2 class="font-serif font-bold text-xl sm:text-2xl text-resort-charcoal">Contek Cepat Lewat Alat Bantu</h2>
+                        </div>
+                        <p class="text-sm sm:text-base text-stone-700 leading-relaxed mb-4">
+                            Lagi butuh referensi cepat tanpa harus buka modul satu per satu? Gunakan pintasan yang tersedia di menu atau beranda:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div class="p-4 rounded-2xl bg-resort-sand/80 border border-stone-200 flex flex-col justify-between gap-3 hover:border-resort-emerald transition">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-resort-charcoal"><i class="fa-solid fa-book-open text-resort-emerald mr-1.5"></i> Buku Saku</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Berisi rangkuman kalimat praktis dan rumus menyusun kalimat yang bisa langsung kamu salin (<i>copy</i>) atau putar suaranya.
+                                    </p>
+                                </div>
+                                <a href="buku-saku.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white text-xs font-bold transition text-center justify-center">
+                                    Buka Buku Saku →
+                                </a>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-resort-sand/80 border border-stone-200 flex flex-col justify-between gap-3 hover:border-resort-emerald transition">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-resort-charcoal"><i class="fa-solid fa-layer-group text-amber-600 mr-1.5"></i> Word Bank</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Punya dua mode asyik, yaitu <b>Kartu Balik (Flashcard)</b> buat tebak-tebakan arti kata sendiri, dan <b>Daftar Kamus</b> lengkap dengan kolom pencarian.
+                                    </p>
+                                </div>
+                                <a href="word-bank.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white text-xs font-bold transition text-center justify-center">
+                                    Buka Word Bank →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Langkah 4 -->
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-3.5 bg-white border border-stone-200 shadow-2xs relative overflow-hidden">
+                    <div class="pointer-events-none absolute -bottom-10 -left-10 w-32 h-32 rounded-full bg-purple-100 blur-xl"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="w-9 h-9 rounded-2xl bg-purple-100 text-purple-800 border border-purple-300 font-bold text-base flex items-center justify-center shrink-0">4</span>
+                            <h2 class="font-serif font-bold text-xl sm:text-2xl text-resort-charcoal">Seru-Seruan di Mini Game Latihan 🎮</h2>
+                        </div>
+                        <p class="text-sm sm:text-base text-stone-700 leading-relaxed mb-4">
+                            Biar belajar kosakata dan pemahaman nggak terasa membosankan, mampir ke halaman Mini Game di beranda utama atau menu:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Word Jumble -->
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between gap-3 hover:border-purple-500 transition">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-purple-950"><i class="fa-solid fa-gamepad text-purple-600 mr-1.5"></i> Word Jumble</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Susun huruf acak menjadi kata bahasa Inggris yang benar. Dilengkapi tombol <b>Bantuan</b> dan fitur <b>Musik Latar</b> santai!
+                                    </p>
+                                </div>
+                                <a href="word-jumble.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition text-center justify-center">
+                                    Main Word Jumble →
+                                </a>
+                            </div>
+                            <!-- Speed Word -->
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between gap-3 hover:border-purple-500 transition">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-purple-950"><i class="fa-solid fa-stopwatch text-purple-600 mr-1.5"></i> Speed Word</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Tebak kata cepat dari <b>deskripsi</b> & <b>huruf pertama</b> dengan kotak huruf interaktif real-time sebelum waktu habis!
+                                    </p>
+                                </div>
+                                <a href="speed-word.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition text-center justify-center">
+                                    Main Speed Word →
+                                </a>
+                            </div>
+                            <!-- Story Translate -->
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between gap-3 hover:border-purple-500 transition">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-purple-950"><i class="fa-solid fa-language text-purple-600 mr-1.5"></i> Story Translate</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Terjemahkan cerita pendek tentang suasana Kaura Manggis ke bahasa Indonesia. Sistem akan menilai keutuhan makna (lulus <b>80%–100%</b>)!
+                                    </p>
+                                </div>
+                                <a href="story-translate.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition text-center justify-center">
+                                    Main Story Translate →
+                                </a>
+                            </div>
+                            <!-- Word Blaster -->
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between gap-3 hover:border-purple-500 transition">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-purple-950"><i class="fa-solid fa-jet-fighter-up text-purple-600 mr-1.5"></i> Word Blaster (Arcade)</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Game tipe arcade: Tembak pesawat kosakata bahasa Inggris dengan mengetik arti bahasa Indonesianya secara cepat sebelum menabrak kapalmu!
+                                    </p>
+                                </div>
+                                <a href="word-blaster.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition text-center justify-center">
+                                    Main Word Blaster →
+                                </a>
+                            </div>
+                            <!-- Adjective Match -->
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between gap-3 hover:border-purple-500 transition sm:col-span-2">
+                                <div>
+                                    <h3 class="font-bold text-sm sm:text-base text-purple-950"><i class="fa-solid fa-palette text-purple-600 mr-1.5"></i> Adjective Match</h3>
+                                    <p class="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                                        Latih kosakata kata sifat (<i>adjectives</i>) dalam bahasa Inggris lewat tantangan lawan kata, persamaan makna, dan melengkapi kalimat!
+                                    </p>
+                                </div>
+                                <a href="adjective-match.html" class="btn-pill self-start px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition text-center justify-center">
+                                    Main Adjective Match →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Langkah 5 & 6 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                    <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col bg-white border border-stone-200 shadow-2xs relative overflow-hidden">
+                        <div class="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-stone-100 blur-lg"></div>
+                        <div class="relative z-10 flex-grow space-y-3 mb-4">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-resort-emerald text-amber-300 font-bold text-sm flex items-center justify-center shrink-0">5</span>
+                                <h3 class="font-serif font-bold text-lg sm:text-xl text-resort-charcoal">Latihan Dialog di "Roleplay"</h3>
+                            </div>
+                            <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                                Mau lihat gambaran percakapan nyata di lapangan? Buka halaman <b>Roleplay Lapangan</b>, pilih salah satu judul skenario (misalnya Menyambut Tamu), lalu klik <b>Putar Semua Dialog</b> untuk mendengarkan contohnya.
+                            </p>
+                        </div>
+                        <a href="roleplay.html" class="btn-pill self-start px-4 py-2 rounded-full bg-resort-sand border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-200 transition text-center justify-center">
+                            Coba Roleplay Dialog →
+                        </a>
+                    </div>
+
+                    <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col bg-white border border-stone-200 shadow-2xs relative overflow-hidden">
+                        <div class="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-stone-100 blur-lg"></div>
+                        <div class="relative z-10 flex-grow space-y-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-resort-emerald text-amber-300 font-bold text-sm flex items-center justify-center shrink-0">6</span>
+                                <h3 class="font-serif font-bold text-lg sm:text-xl text-resort-charcoal">Notifikasi Penyemangat Otomatis ✨</h3>
+                            </div>
+                            <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                                Setiap kali kamu menuntaskan kuis modul, mencapai progres tertentu, atau berhasil menjawab kata beruntun di mini game, akan muncul <b>kartu notifikasi kecil di pojok atas</b> sebagai apresiasi dan penyemangat buatmu. Kartu ini bakal hilang otomatis dalam beberapa detik.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tips Santai Footer Card -->
+                <div class="rounded-3xl bg-amber-50 border-2 border-amber-300 p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm relative overflow-hidden">
+                    <div class="pointer-events-none absolute -top-10 -right-10 w-40 h-40 rounded-full bg-amber-100 blur-2xl"></div>
+                    <div class="relative z-10 space-y-2">
+                        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2.5 py-1 rounded-full border border-amber-300/50">
+                            Tips Santai 🚀
+                        </span>
+                        <p class="text-sm sm:text-base text-resort-charcoal font-medium leading-relaxed max-w-2xl">
+                            Cukup luangkan waktu <b>5–10 menit sehari</b> untuk baca 1 modul atau main beberapa ronde <b>Word Jumble</b> / <b>Speed Word</b>, dan jangan ragu klik tombol suara biar lidah makin terbiasa. <b>Selamat belajar! 🚀</b>
+                        </p>
+                    </div>
+                    <a href="index.html" class="btn-pill w-full sm:w-auto px-6 py-3.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wider shrink-0 shadow-xs text-center transition justify-center flex items-center gap-2">
+                        <span>Mulai Sekarang</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                <!-- Spacer Bawah -->
+                <div class="h-4"></div>
             </div>
         </section>
     </main>
 
-    <!-- MODAL KUIS & NOTIFIKASI GLOBAL -->
+    <!-- MODAL KUIS & NOTIFIKASI GLOBAL (Dipopulasi oleh js/layout.js) -->
     <div id="app-modals"></div>
 
     <!-- MODUL JAVASCRIPT TERPUSAT -->
     <script type="module" src="js/analytics.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/data-modules.js"></script>
+    <!-- Menambahkan app.js agar fungsi pembantu global tersedia jika diperlukan layout.js -->
     <script src="js/app.js"></script>
     <script>
-        renderKauraLayout("Panduan", "fa-circle-question");
-        
+        // Render Layout Kaura (Header & Sidebar Menu)
+        // Sesuai dengan index.html, fungsi ini ada di js/layout.js
+        if (typeof renderKauraLayout === 'function') {
+            renderKauraLayout("Bantuan & Panduan", "fa-circle-question");
+        }
+
+        // Pastikan file ini diproses di analytics sebagai halaman terpisah
+        if (typeof trackPageView === 'function') {
+            trackPageView('/help.html');
+        }
     </script>
 </body>
 </html>
