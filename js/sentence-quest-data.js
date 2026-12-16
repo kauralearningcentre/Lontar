@@ -28,7 +28,7 @@ const GRAMMAR_BASICS = {
         id: "verb",
         title: "Apa itu Verb (Kata Kerja)?",
         badge: "AKSI / KEGIATAN",
-        shortDesc: "Verb adalah kata yang nunjukin aktivitas (contoh: drink, read, cook). Di bahasa Inggris, Verb ganti 'kostum' sesuai waktu kejadiannya:",
+        shortDesc: "Verb adalah kata yang nunjukin aktivitas (contoh: drink, read, cook). Bentuk Verb ganti 'kostum' sesuai waktu, dan terbagi jadi Regular (beraturan +ed) & Irregular (berubah bentuk):",
         groups: [
             {
                 code: "Verb 1",
@@ -44,15 +44,15 @@ const GRAMMAR_BASICS = {
             },
             {
                 code: "Verb 2",
-                tag: "Masa Lalu",
-                desc: "Bentuk lampau. Dipakai khusus buat cerita kejadian yang udah kelar kemarin atau sebelumnya.",
-                example: "drank"
+                tag: "Masa Lalu (Regular vs Irregular)",
+                desc: "Dipakai buat kejadian yang udah kelar kemarin. Regular tinggal tambah -ed (cooked), kalau Irregular bentuknya berubah (drink → drank).",
+                example: "cooked (Regular) / drank (Irregular)"
             },
             {
                 code: "Verb 3",
                 tag: "Sudah / Pernah",
                 desc: "Selalu gandengan sama 'have/has' buat nunjukin pengalaman atau aksi yang udah beres.",
-                example: "drunk"
+                example: "cooked / drunk"
             }
         ]
     },
@@ -84,37 +84,528 @@ const GRAMMAR_BASICS = {
     }
 };
 
+// Mendukung properti extensible (type, category, level, dll.)
 const VERB_BANK = [
-    { base: "DRINK", third: "drinks", ing: "drinking", past: "drank", pp: "drunk", meaning: "minum", sampleObj: "warm coffee" },
-    { base: "READ", third: "reads", ing: "reading", past: "read", pp: "read", meaning: "membaca", sampleObj: "a book" },
-    { base: "COOK", third: "cooks", ing: "cooking", past: "cooked", pp: "cooked", meaning: "memasak", sampleObj: "dinner" },
-    { base: "WRITE", third: "writes", ing: "writing", past: "wrote", pp: "written", meaning: "menulis", sampleObj: "a report" },
-    { base: "STUDY", third: "studies", ing: "studying", past: "studied", pp: "studied", meaning: "belajar", sampleObj: "English" },
-    { base: "WATCH", third: "watches", ing: "watching", past: "watched", pp: "watched", meaning: "menonton", sampleObj: "a movie" },
-    { base: "PLAY", third: "plays", ing: "playing", past: "played", pp: "played", meaning: "bermain", sampleObj: "the guitar" },
-    { base: "BUY", third: "buys", ing: "buying", past: "bought", pp: "bought", meaning: "membeli", sampleObj: "fresh fruit" },
-    { base: "VISIT", third: "visits", ing: "visiting", past: "visited", pp: "visited", meaning: "mengunjungi", sampleObj: "grandma" },
-    { base: "TRAVEL", third: "travels", ing: "traveling", past: "traveled", pp: "traveled", meaning: "bepergian", sampleObj: "to Bali" }
+    // ==========================================
+    // 1. DAILY LIFE (Sehari-hari)
+    // ==========================================
+    { base: "DRINK", type: "irregular", third: "drinks", ing: "drinking", past: "drank", pp: "drunk", meaning: "minum", sampleObj: "warm coffee" },
+    { base: "COOK", type: "regular", third: "cooks", ing: "cooking", past: "cooked", pp: "cooked", meaning: "memasak", sampleObj: "dinner" },
+    { base: "WATCH", type: "regular", third: "watches", ing: "watching", past: "watched", pp: "watched", meaning: "menonton", sampleObj: "a movie" },
+    { base: "PLAY", type: "regular", third: "plays", ing: "playing", past: "played", pp: "played", meaning: "bermain", sampleObj: "the guitar" },
+    { base: "BUY", type: "irregular", third: "buys", ing: "buying", past: "bought", pp: "bought", meaning: "membeli", sampleObj: "fresh fruit" },
+    { base: "VISIT", type: "regular", third: "visits", ing: "visiting", past: "visited", pp: "visited", meaning: "mengunjungi", sampleObj: "grandma" },
+    { base: "CLEAN", type: "regular", third: "cleans", ing: "cleaning", past: "cleaned", pp: "cleaned", meaning: "membersihkan", sampleObj: "the bedroom" },
+    { base: "OPEN", type: "regular", third: "opens", ing: "opening", past: "opened", pp: "opened", meaning: "membuka", sampleObj: "the window" },
+    { base: "CLOSE", type: "regular", third: "closes", ing: "closing", past: "closed", pp: "closed", meaning: "menutup", sampleObj: "the door" },
+    { base: "WALK", type: "regular", third: "walks", ing: "walking", past: "walked", pp: "walked", meaning: "berjalan", sampleObj: "in the park" },
+    { base: "WASH", type: "regular", third: "washes", ing: "washing", past: "washed", pp: "washed", meaning: "mencuci", sampleObj: "the dishes" },
+    { base: "FIX", type: "regular", third: "fixes", ing: "fixing", past: "fixed", pp: "fixed", meaning: "memperbaiki", sampleObj: "the bicycle" },
+    { base: "CALL", type: "regular", third: "calls", ing: "calling", past: "called", pp: "called", meaning: "menelepon", sampleObj: "my parents" },
+    { base: "DANCE", type: "regular", third: "dances", ing: "dancing", past: "danced", pp: "danced", meaning: "menari", sampleObj: "on the stage" },
+    { base: "STOP", type: "regular", third: "stops", ing: "stopping", past: "stopped", pp: "stopped", meaning: "menghentikan", sampleObj: "the car" },
+    { base: "EAT", type: "irregular", third: "eats", ing: "eating", past: "ate", pp: "eaten", meaning: "makan", sampleObj: "fried rice" },
+    { base: "GO", type: "irregular", third: "goes", ing: "going", past: "went", pp: "gone", meaning: "pergi", sampleObj: "to the market" },
+    { base: "SEE", type: "irregular", third: "sees", ing: "seeing", past: "saw", pp: "seen", meaning: "melihat", sampleObj: "a rainbow" },
+    { base: "TAKE", type: "irregular", third: "takes", ing: "taking", past: "took", pp: "taken", meaning: "mengambil", sampleObj: "a photo" },
+    { base: "SWIM", type: "irregular", third: "swims", ing: "swimming", past: "swam", pp: "swum", meaning: "berenang", sampleObj: "in the pool" },
+    { base: "RUN", type: "irregular", third: "runs", ing: "running", past: "ran", pp: "run", meaning: "berlari", sampleObj: "every morning" },
+    { base: "SLEEP", type: "irregular", third: "sleeps", ing: "sleeping", past: "slept", pp: "slept", meaning: "tidur", sampleObj: "early" },
+    { base: "FIND", type: "irregular", third: "finds", ing: "finding", past: "found", pp: "found", meaning: "menemukan", sampleObj: "the lost keys" },
+    { base: "DRIVE", type: "irregular", third: "drives", ing: "driving", past: "drove", pp: "driven", meaning: "mengemudi", sampleObj: "a new car" },
+    { base: "SING", type: "irregular", third: "sings", ing: "singing", past: "sang", pp: "sung", meaning: "bernyanyi", sampleObj: "a pop song" },
+    { base: "BREAK", type: "irregular", third: "breaks", ing: "breaking", past: "broke", pp: "broken", meaning: "memecahkan", sampleObj: "the glass" },
+    { base: "CHOOSE", type: "irregular", third: "chooses", ing: "choosing", past: "chose", pp: "chosen", meaning: "memilih", sampleObj: "the blue shirt" },
+    { base: "WAKE", type: "irregular", third: "wakes", ing: "waking", past: "woke", pp: "woken", meaning: "bangun", sampleObj: "up at 6 AM" },
+    { base: "WEAR", type: "irregular", third: "wears", ing: "wearing", past: "wore", pp: "worn", meaning: "memakai", sampleObj: "a jacket" },
+    { base: "SPEND", type: "irregular", third: "spends", ing: "spending", past: "spent", pp: "spent", meaning: "menghabiskan", sampleObj: "time with family" },
+    { base: "SAVE", type: "regular", third: "saves", ing: "saving", past: "saved", pp: "saved", meaning: "menabung / menyimpan", sampleObj: "some money" },
+    { base: "RELAX", type: "regular", third: "relaxes", ing: "relaxing", past: "relaxed", pp: "relaxed", meaning: "bersantai", sampleObj: "on the weekend" },
+    { base: "PACK", type: "regular", third: "packs", ing: "packing", past: "packed", pp: "packed", meaning: "mengemas barang", sampleObj: "a suitcase" },
+    { base: "UNPACK", type: "regular", third: "unpacks", ing: "unpacking", past: "unpacked", pp: "unpacked", meaning: "membongkar barang", sampleObj: "the travel bag" },
+    { base: "BORROW", type: "regular", third: "borrows", ing: "borrowing", past: "borrowed", pp: "borrowed", meaning: "meminjam", sampleObj: "a pen" },
+    { base: "LEND", type: "irregular", third: "lends", ing: "lending", past: "lent", pp: "lent", meaning: "meminjamkan", sampleObj: "an umbrella" },
+    { base: "CHARGE", type: "regular", third: "charges", ing: "charging", past: "charged", pp: "charged", meaning: "mengisi daya", sampleObj: "the smartphone" },
+    // Phrasal Verbs (Daily Life)
+    { base: "TURN ON", type: "regular", third: "turns on", ing: "turning on", past: "turned on", pp: "turned on", meaning: "menyalakan", sampleObj: "the air conditioner" },
+    { base: "TURN OFF", type: "regular", third: "turns off", ing: "turning off", past: "turned off", pp: "turned off", meaning: "mematikan", sampleObj: "the lights" },
+    { base: "LOOK FOR", type: "regular", third: "looks for", ing: "looking for", past: "looked for", pp: "looked for", meaning: "mencari", sampleObj: "a parking spot" },
+
+    // ==========================================
+    // 2. SCHOOL & ACADEMIC (Sekolah & Kampus)
+    // ==========================================
+    { base: "READ", type: "irregular", third: "reads", ing: "reading", past: "read", pp: "read", meaning: "membaca", sampleObj: "a textbook" },
+    { base: "WRITE", type: "irregular", third: "writes", ing: "writing", past: "wrote", pp: "written", meaning: "menulis", sampleObj: "an essay" },
+    { base: "STUDY", type: "regular", third: "studies", ing: "studying", past: "studied", pp: "studied", meaning: "belajar", sampleObj: "English" },
+    { base: "LISTEN", type: "regular", third: "listens", ing: "listening", past: "listened", pp: "listened", meaning: "mendengarkan", sampleObj: "to the teacher" },
+    { base: "PAINT", type: "regular", third: "paints", ing: "painting", past: "painted", pp: "painted", meaning: "melukis", sampleObj: "a landscape" },
+    { base: "LEARN", type: "regular", third: "learns", ing: "learning", past: "learned", pp: "learned", meaning: "mempelajari", sampleObj: "new vocabulary" },
+    { base: "TEACH", type: "irregular", third: "teaches", ing: "teaching", past: "taught", pp: "taught", meaning: "mengajar", sampleObj: "mathematics" },
+    { base: "EXPLAIN", type: "regular", third: "explains", ing: "explaining", past: "explained", pp: "explained", meaning: "menjelaskan", sampleObj: "the grammar rule" },
+    { base: "DISCUSS", type: "regular", third: "discusses", ing: "discussing", past: "discussed", pp: "discussed", meaning: "mendiskusikan", sampleObj: "the group project" },
+    { base: "SUBMIT", type: "regular", third: "submits", ing: "submitting", past: "submitted", pp: "submitted", meaning: "mengumpulkan (tugas)", sampleObj: "the assignment" },
+    { base: "PRESENT", type: "regular", third: "presents", ing: "presenting", past: "presented", pp: "presented", meaning: "mempresentasikan", sampleObj: "the slides" },
+    { base: "UNDERSTAND", type: "irregular", third: "understands", ing: "understanding", past: "understood", pp: "understood", meaning: "memahami", sampleObj: "the lesson" },
+    { base: "FORGET", type: "irregular", third: "forgets", ing: "forgetting", past: "forgot", pp: "forgotten", meaning: "melupakan", sampleObj: "the formula" },
+    { base: "DRAW", type: "irregular", third: "draws", ing: "drawing", past: "drew", pp: "drawn", meaning: "menggambar", sampleObj: "a diagram" },
+    { base: "MEMORIZE", type: "regular", third: "memorizes", ing: "memorizing", past: "memorized", pp: "memorized", meaning: "menghafal", sampleObj: "irregular verbs" },
+    { base: "ANSWER", type: "regular", third: "answers", ing: "answering", past: "answered", pp: "answered", meaning: "menjawab", sampleObj: "the exam questions" },
+    { base: "ASK", type: "regular", third: "asks", ing: "asking", past: "asked", pp: "asked", meaning: "bertanya", sampleObj: "a question" },
+    { base: "CALCULATE", type: "regular", third: "calculates", ing: "calculating", past: "calculated", pp: "calculated", meaning: "menghitung", sampleObj: "the total score" },
+    { base: "COMPARE", type: "regular", third: "compares", ing: "comparing", past: "compared", pp: "compared", meaning: "membandingkan", sampleObj: "two research articles" },
+    { base: "SUMMARIZE", type: "regular", third: "summarizes", ing: "summarizing", past: "summarized", pp: "summarized", meaning: "meringkas", sampleObj: "the chapter" },
+    { base: "PRACTICE", type: "regular", third: "practices", ing: "practicing", past: "practiced", pp: "practiced", meaning: "berlatih", sampleObj: "English speaking" },
+    { base: "REVIEW", type: "regular", third: "reviews", ing: "reviewing", past: "reviewed", pp: "reviewed", meaning: "mengulas / mengulang", sampleObj: "the notes" },
+    { base: "PASS", type: "regular", third: "passes", ing: "passing", past: "passed", pp: "passed", meaning: "lulus", sampleObj: "the final exam" },
+    { base: "GRADUATE", type: "regular", third: "graduates", ing: "graduating", past: "graduated", pp: "graduated", meaning: "lulus / wisuda", sampleObj: "from university" },
+
+    // ==========================================
+    // 3. HOSPITALITY, FRONT OFFICE, HOUSEKEEPING, KITCHEN, BAR & RESTAURANT
+    // ==========================================
+    { base: "TRAVEL", type: "regular", third: "travels", ing: "traveling", past: "traveled", pp: "traveled", meaning: "bepergian", sampleObj: "to Bali" },
+    { base: "HELP", type: "regular", third: "helps", ing: "helping", past: "helped", pp: "helped", meaning: "membantu", sampleObj: "the guests" },
+    { base: "WORK", type: "regular", third: "works", ing: "working", past: "worked", pp: "worked", meaning: "bekerja", sampleObj: "the morning shift" },
+    { base: "CARRY", type: "regular", third: "carries", ing: "carrying", past: "carried", pp: "carried", meaning: "membawa", sampleObj: "the luggage" },
+    { base: "GIVE", type: "irregular", third: "gives", ing: "giving", past: "gave", pp: "given", meaning: "memberi", sampleObj: "a welcome drink" },
+    { base: "MAKE", type: "irregular", third: "makes", ing: "making", past: "made", pp: "made", meaning: "membuat / merapikan", sampleObj: "the bed" },
+    { base: "SPEAK", type: "irregular", third: "speaks", ing: "speaking", past: "spoke", pp: "spoken", meaning: "berbicara", sampleObj: "politely to guests" },
+    { base: "SEND", type: "irregular", third: "sends", ing: "sending", past: "sent", pp: "sent", meaning: "mengirim", sampleObj: "booking confirmation" },
+    { base: "WELCOME", type: "regular", third: "welcomes", ing: "welcoming", past: "welcomed", pp: "welcomed", meaning: "menyambut", sampleObj: "new arrivals" },
+    { base: "SERVE", type: "regular", third: "serves", ing: "serving", past: "served", pp: "served", meaning: "melayani / menyajikan", sampleObj: "breakfast" },
+    { base: "BOOK", type: "regular", third: "books", ing: "booking", past: "booked", pp: "booked", meaning: "memesan", sampleObj: "a deluxe room" },
+    { base: "PREPARE", type: "regular", third: "prepares", ing: "preparing", past: "prepared", pp: "prepared", meaning: "menyiapkan", sampleObj: "the dining table" },
+    { base: "CHECK", type: "regular", third: "checks", ing: "checking", past: "checked", pp: "checked", meaning: "memeriksa", sampleObj: "the room availability" },
+    { base: "ASSIST", type: "regular", third: "assists", ing: "assisting", past: "assisted", pp: "assisted", meaning: "mendampingi / membantu", sampleObj: "international tourists" },
+    { base: "RECOMMEND", type: "regular", third: "recommends", ing: "recommending", past: "recommended", pp: "recommended", meaning: "merekomendasikan", sampleObj: "local dishes" },
+    { base: "ARRANGE", type: "regular", third: "arranges", ing: "arranging", past: "arranged", pp: "arranged", meaning: "mengatur", sampleObj: "airport pickup" },
+    { base: "CONFIRM", type: "regular", third: "confirms", ing: "confirming", past: "confirmed", pp: "confirmed", meaning: "mengonfirmasi", sampleObj: "the reservation" },
+    { base: "HANDLE", type: "regular", third: "handles", ing: "handling", past: "handled", pp: "handled", meaning: "menangani", sampleObj: "a guest complaint" },
+    { base: "BRING", type: "irregular", third: "brings", ing: "bringing", past: "brought", pp: "brought", meaning: "membawakan", sampleObj: "extra towels" },
+    { base: "KEEP", type: "irregular", third: "keeps", ing: "keeping", past: "kept", pp: "kept", meaning: "menjaga", sampleObj: "the lobby clean" },
+    { base: "PAY", type: "irregular", third: "pays", ing: "paying", past: "paid", pp: "paid", meaning: "membayar", sampleObj: "the bill" },
+    { base: "MEET", type: "irregular", third: "meets", ing: "meeting", past: "met", pp: "met", meaning: "menemui", sampleObj: "the VIP guest" },
+    // Front Office & Housekeeping
+    { base: "GREET", type: "regular", third: "greets", ing: "greeting", past: "greeted", pp: "greeted", meaning: "menyapa", sampleObj: "the guests at arrival" },
+    { base: "MOP", type: "regular", third: "mops", ing: "mopping", past: "mopped", pp: "mopped", meaning: "mengepel", sampleObj: "the corridor floor" },
+    { base: "VACUUM", type: "regular", third: "vacuums", ing: "vacuuming", past: "vacuumed", pp: "vacuumed", meaning: "menyedot debu", sampleObj: "the room carpet" },
+    { base: "IRON", type: "regular", third: "irons", ing: "ironing", past: "ironed", pp: "ironed", meaning: "menyetrika", sampleObj: "the uniform shirt" },
+    { base: "FOLD", type: "regular", third: "folds", ing: "folding", past: "folded", pp: "folded", meaning: "melipat", sampleObj: "clean towels" },
+    { base: "REPLACE", type: "regular", third: "replaces", ing: "replacing", past: "replaced", pp: "replaced", meaning: "mengganti", sampleObj: "the toiletries" },
+    { base: "REPORT", type: "regular", third: "reports", ing: "reporting", past: "reported", pp: "reported", meaning: "melaporkan", sampleObj: "a maintenance issue" },
+    { base: "DELIVER", type: "regular", third: "delivers", ing: "delivering", past: "delivered", pp: "delivered", meaning: "mengantarkan", sampleObj: "room service" },
+    // Kitchen: Food Prep & Cooking
+    { base: "CHOP", type: "regular", third: "chops", ing: "chopping", past: "chopped", pp: "chopped", meaning: "mencincang / memotong", sampleObj: "fresh onions" },
+    { base: "SLICE", type: "regular", third: "slices", ing: "slicing", past: "sliced", pp: "sliced", meaning: "mengiris tipis", sampleObj: "the tomatoes" },
+    { base: "PEEL", type: "regular", third: "peels", ing: "peeling", past: "peeled", pp: "peeled", meaning: "mengupas", sampleObj: "the potatoes" },
+    { base: "GRATE", type: "regular", third: "grates", ing: "grating", past: "grated", pp: "grated", meaning: "memarut", sampleObj: "cheddar cheese" },
+    { base: "STIR", type: "regular", third: "stirs", ing: "stirring", past: "stirred", pp: "stirred", meaning: "mengaduk", sampleObj: "the soup" },
+    { base: "BOIL", type: "regular", third: "boils", ing: "boiling", past: "boiled", pp: "boiled", meaning: "merebus", sampleObj: "the pasta" },
+    { base: "FRY", type: "regular", third: "fries", ing: "frying", past: "fried", pp: "fried", meaning: "menggoreng", sampleObj: "the chicken" },
+    { base: "BAKE", type: "regular", third: "bakes", ing: "baking", past: "baked", pp: "baked", meaning: "memanggang (oven)", sampleObj: "chocolate cookies" },
+    { base: "GRILL", type: "regular", third: "grills", ing: "grilling", past: "grilled", pp: "grilled", meaning: "membakar / memanggang", sampleObj: "the salmon" },
+    { base: "MARINATE", type: "regular", third: "marinates", ing: "marinating", past: "marinated", pp: "marinated", meaning: "memarinasi / membumbui", sampleObj: "the beef" },
+    { base: "TASTE", type: "regular", third: "tastes", ing: "tasting", past: "tasted", pp: "tasted", meaning: "mencicipi", sampleObj: "the sauce" },
+    { base: "PLATE", type: "regular", third: "plates", ing: "plating", past: "plated", pp: "plated", meaning: "menata makanan di piring", sampleObj: "the main course" },
+    // Bar & Restaurant: Drinks & Dining Service
+    { base: "POUR", type: "regular", third: "pours", ing: "pouring", past: "poured", pp: "poured", meaning: "menuangkan", sampleObj: "sparkling water" },
+    { base: "SHAKE", type: "irregular", third: "shakes", ing: "shaking", past: "shook", pp: "shaken", meaning: "mengocok (minuman)", sampleObj: "the cocktail" },
+    { base: "BLEND", type: "regular", third: "blends", ing: "blending", past: "blended", pp: "blended", meaning: "memblender / mencampur", sampleObj: "the smoothie" },
+    { base: "GARNISH", type: "regular", third: "garnishes", ing: "garnishing", past: "garnished", pp: "garnished", meaning: "menghias hidangan/minuman", sampleObj: "with a lime wedge" },
+    { base: "CLEAR", type: "regular", third: "clears", ing: "clearing", past: "cleared", pp: "cleared", meaning: "membersihkan meja makan", sampleObj: "the used plates" },
+    { base: "REFILL", type: "regular", third: "refills", ing: "refilling", past: "refilled", pp: "refilled", meaning: "mengisi ulang", sampleObj: "the coffee cup" },
+    { base: "ORDER", type: "regular", third: "orders", ing: "ordering", past: "ordered", pp: "ordered", meaning: "memesan / mencatat pesanan", sampleObj: "appetizers" },
+    { base: "SETTLE", type: "regular", third: "settles", ing: "settling", past: "settled", pp: "settled", meaning: "menyelesaikan pembayaran", sampleObj: "the restaurant bill" },
+    // Phrasal Verbs (Hospitality)
+    { base: "PICK UP", type: "regular", third: "picks up", ing: "picking up", past: "picked up", pp: "picked up", meaning: "menjemput / mengambil", sampleObj: "the guest at the airport" },
+    { base: "CLEAN UP", type: "regular", third: "cleans up", ing: "cleaning up", past: "cleaned up", pp: "cleaned up", meaning: "membersihkan / membereskan", sampleObj: "the dining area" },
+    { base: "SET UP", type: "irregular", third: "sets up", ing: "setting up", past: "set up", pp: "set up", meaning: "menyiapkan / menata", sampleObj: "the banquet tables" },
+
+    // ==========================================
+    // 4. TAMBAHAN 23 KATA KERJA BARU (TOTAL = 140)
+    // ==========================================
+    { base: "BEGIN", type: "irregular", third: "begins", ing: "beginning", past: "began", pp: "begun", meaning: "memulai", sampleObj: "the morning briefing" },
+    { base: "FINISH", type: "regular", third: "finishes", ing: "finishing", past: "finished", pp: "finished", meaning: "menyelesaikan", sampleObj: "the task" },
+    { base: "WAIT", type: "regular", third: "waits", ing: "waiting", past: "waited", pp: "waited", meaning: "menunggu", sampleObj: "for the shuttle" },
+    { base: "ARRIVE", type: "regular", third: "arrives", ing: "arriving", past: "arrived", pp: "arrived", meaning: "tiba / datang", sampleObj: "on time" },
+    { base: "LEAVE", type: "irregular", third: "leaves", ing: "leaving", past: "left", pp: "left", meaning: "meninggalkan / berangkat", sampleObj: "the hotel" },
+    { base: "STAY", type: "regular", third: "stays", ing: "staying", past: "stayed", pp: "stayed", meaning: "menginap / tinggal", sampleObj: "for three nights" },
+    { base: "INVITE", type: "regular", third: "invites", ing: "inviting", past: "invited", pp: "invited", meaning: "mengundang", sampleObj: "the guests" },
+    { base: "ACCEPT", type: "regular", third: "accepts", ing: "accepting", past: "accepted", pp: "accepted", meaning: "menerima", sampleObj: "the payment" },
+    { base: "CANCEL", type: "regular", third: "cancels", ing: "canceling", past: "canceled", pp: "canceled", meaning: "membatalkan", sampleObj: "the booking" },
+    { base: "CHANGE", type: "regular", third: "changes", ing: "changing", past: "changed", pp: "changed", meaning: "mengubah / mengganti", sampleObj: "the bed sheets" },
+    { base: "STORE", type: "regular", third: "stores", ing: "storing", past: "stored", pp: "stored", meaning: "menyimpan", sampleObj: "ingredients in the fridge" },
+    { base: "WEIGH", type: "regular", third: "weighs", ing: "weighing", past: "weighed", pp: "weighed", meaning: "menimbang", sampleObj: "the flour" },
+    { base: "MEASURE", type: "regular", third: "measures", ing: "measuring", past: "measured", pp: "measured", meaning: "mengukur / menakar", sampleObj: "the syrup" },
+    { base: "ROAST", type: "regular", third: "roasts", ing: "roasting", past: "roasted", pp: "roasted", meaning: "memanggang (utuh/kering)", sampleObj: "the coffee beans" },
+    { base: "STEAM", type: "regular", third: "steams", ing: "steaming", past: "steamed", pp: "steamed", meaning: "mengukus", sampleObj: "the vegetables" },
+    { base: "WHISK", type: "regular", third: "whisks", ing: "whisking", past: "whisked", pp: "whisked", meaning: "mengocok (dengan whisk)", sampleObj: "the eggs" },
+    { base: "SERVE UP", type: "regular", third: "serves up", ing: "serving up", past: "served up", pp: "served up", meaning: "menghidangkan", sampleObj: "hot meals" },
+    { base: "NOTE", type: "regular", third: "notes", ing: "noting", past: "noted", pp: "noted", meaning: "mencatat", sampleObj: "guest preferences" },
+    { base: "SOLVE", type: "regular", third: "solves", ing: "solving", past: "solved", pp: "solved", meaning: "memecahkan / menyelesaikan", sampleObj: "the problem" },
+    { base: "CHECK IN", type: "regular", third: "checks in", ing: "checking in", past: "checked in", pp: "checked in", meaning: "mendaftar masuk / check-in", sampleObj: "at the front desk" },
+    { base: "CHECK OUT", type: "regular", third: "checks out", ing: "checking out", past: "checked out", pp: "checked out", meaning: "mendaftar keluar / check-out", sampleObj: "before noon" },
+    { base: "FILL OUT", type: "regular", third: "fills out", ing: "filling out", past: "filled out", pp: "filled out", meaning: "mengisi (formulir)", sampleObj: "the registration form" },
+    { base: "PUT AWAY", type: "irregular", third: "puts away", ing: "putting away", past: "put away", pp: "put away", meaning: "merapikan / menyimpan kembali", sampleObj: "the kitchen utensils" }
 ];
 
+// Helper aman untuk membaca metadata verb (termasuk jika ada properti baru di masa depan)
+function getVerbMetadata(verbObj) {
+    if (!verbObj || typeof verbObj !== "object") return null;
+    const rawType = (verbObj.type || "").toLowerCase();
+    if (rawType === "irregular") {
+        return {
+            type: "irregular",
+            label: "Irregular Verb",
+            shortTip: "Bentuk V2/V3 berubah",
+            badgeClass: "bg-amber-100 border-amber-300 text-amber-900"
+        };
+    }
+    if (rawType === "regular") {
+        return {
+            type: "regular",
+            label: "Regular Verb",
+            shortTip: "Bentuk V2/V3 +ed",
+            badgeClass: "bg-sky-100 border-sky-300 text-sky-900"
+        };
+    }
+    return null;
+}
+
 const SINGULAR_ANCHORS = [
+    // --- DATA AWAL ---
     { text: "HE" },
     { text: "SHE" },
     { text: "MY BROTHER" },
     { text: "THE TEACHER" },
-    { text: "SARAH" }
+    { text: "SARAH" },
+
+    // --- NAMA INDONESIA UMUM & LOKAL ---
+    { text: "BUDI" },
+    { text: "SITI" },
+    { text: "RAMA" },
+    { text: "AYU" },
+    { text: "DIMAS" },
+    { text: "NISA" },
+    { text: "BAGAS" },
+    { text: "PUTRI" },
+    { text: "FARHAN" },
+    { text: "MELANI" },
+
+    // --- NAMA INTERNASIONAL / GLOBAL ---
+    { text: "LEO" },
+    { text: "MAYA" },
+    { text: "NOAH" },
+    { text: "CLAIRE" },
+    { text: "LIAM" },
+    { text: "HANNAH" },
+    { text: "ETHAN" },
+    { text: "CHLOE" },
+    { text: "DAVID" },
+    { text: "SOPHIA" },
+
+    // --- NAMA DENGAN GELAR / SAPAAN (COCOK UNTUK SEKOLAH & HOSPITALITY) ---
+    { text: "MR. ANDI" },
+    { text: "MS. PUTRI" },
+    { text: "MRS. WIJAYA" },
+    { text: "MR. JOHNSON" },
+    { text: "MS. CLAIRE" },
+    { text: "CHEF REZA" },
+    { text: "COACH DANI" },
+    { text: "DR. SARI" },
+
+    // --- KELUARGA, TEMAN & PERAN HARIAN ---
+    { text: "MY SISTER" },
+    { text: "MY MOTHER" },
+    { text: "MY FATHER" },
+    { text: "MY FRIEND" },
+    { text: "THE DRIVER" },
+    { text: "A NEIGHBOR" },
+    { text: "MY COUSIN" },
+    { text: "THE DOCTOR" },
+
+    // --- SEKOLAH & AKADEMIK ---
+    { text: "THE STUDENT" },
+    { text: "THE PRINCIPAL" },
+    { text: "MY CLASSMATE" },
+    { text: "THE LECTURER" },
+
+    // --- HOSPITALITY, KITCHEN, BAR & RESTAURANT ---
+    { text: "THE CHEF" },
+    { text: "THE WAITER" },
+    { text: "THE WAITRESS" },
+    { text: "THE BARTENDER" },
+    { text: "THE BARISTA" },
+    { text: "THE RECEPTIONIST" },
+    { text: "THE HOUSEKEEPER" },
+    { text: "THE GUEST" },
+    { text: "THE MANAGER" },
+    { text: "THE BELLBOY" }
 ];
 
 const WORLD_TIME_BRIDGES = {
-    1: ["ALWAYS", "USUALLY", "EVERY MORNING", "ON WEEKENDS"],
-    2: ["RIGHT NOW", "AT THE MOMENT", "CURRENTLY", "TODAY"],
-    3: ["YESTERDAY", "LAST NIGHT", "TWO DAYS AGO", "LAST WEEK"],
-    4: ["TOMORROW", "NEXT WEEK", "SOON", "TONIGHT"],
-    5: ["ALREADY", "JUST", "FOR TWO YEARS", "SINCE MONDAY"],
-    6: ["IF I HAD TIME", "IF I WERE YOU", "IF SHE KNEW", "IF WE LIVED THERE"]
+    // 1. Habit / Routine / General Truth (Simple Present)
+    1: [
+        "ALWAYS",
+        "USUALLY",
+        "EVERY MORNING",
+        "ON WEEKENDS",
+        "OFTEN",
+        "SOMETIMES",
+        "RARELY",
+        "NEVER",
+        "EVERY DAY",
+        "ON WEEKDAYS",
+        "AFTER SCHOOL",
+        "DURING THE MORNING SHIFT",
+        "EVERY EVENING",
+        "AT BREAKFAST TIME",
+        "ONCE A WEEK",
+        "TWICE A MONTH",
+        "EVERY SINGLE DAY",
+        "AT NIGHT",
+        "IN THE MORNING",
+        "AFTER WORK",
+        "BEFORE CLASS",
+        "DURING THE WEEKEND RUSH",
+        "EVERY TUESDAY",
+        "ON SUNDAY MORNINGS",
+        "AT NOON",
+        "AT MIDNIGHT",
+        "EVERY OTHER DAY",
+        "FROM TIME TO TIME",
+        "IN GENERAL",
+        "BEFORE BREAKFAST",
+        "AFTER DINNER",
+        "DURING PEAK HOURS"
+    ],
+
+    // 2. Happening Now / Temporary Situation (Present Continuous)
+    2: [
+        "RIGHT NOW",
+        "AT THE MOMENT",
+        "CURRENTLY",
+        "TODAY",
+        "THIS MORNING",
+        "THIS AFTERNOON",
+        "THIS EVENING",
+        "AT THIS VERY SECOND",
+        "WHILE THE GUEST IS WAITING",
+        "DURING RUSH HOUR",
+        "THIS WEEK",
+        "RIGHT NOW IN THE KITCHEN",
+        "AS WE SPEAK",
+        "RIGHT NOW AT THE FRONT DESK",
+        "THIS VERY MINUTE",
+        "WHILE THE CHEF IS COOKING",
+        "WHILE THE STUDENTS ARE WORKING",
+        "THESE DAYS",
+        "AT THIS HOUR",
+        "RIGHT NOW ON DUTY",
+        "THIS AFTERNOON AT WORK",
+        "WHILE WE ARE TALKING",
+        "WHILE THE GUESTS ARE CHECKING IN",
+        "FOR THE TIME BEING",
+        "RIGHT NOW IN THE DINING ROOM",
+        "DURING THIS CLASS"
+    ],
+
+    // 3. Completed Past Events (Simple Past)
+    3: [
+        "YESTERDAY",
+        "LAST NIGHT",
+        "TWO DAYS AGO",
+        "LAST WEEK",
+        "YESTERDAY MORNING",
+        "YESTERDAY AFTERNOON",
+        "LAST MONTH",
+        "LAST YEAR",
+        "AN HOUR AGO",
+        "EARLIER TODAY",
+        "DURING THE LAST SHIFT",
+        "BEFORE CLASS STARTED",
+        "ON MONDAY",
+        "THREE WEEKS AGO",
+        "LAST SUMMER",
+        "YESTERDAY EVENING",
+        "FIVE MINUTES AGO",
+        "WHEN THE GUEST ARRIVED",
+        "AFTER THE MEETING ENDED",
+        "LAST SUNDAY",
+        "TEN MINUTES AGO",
+        "LAST MONTH'S TRAINING",
+        "YESTERDAY AFTERNOON AT 3 PM",
+        "EARLIER THIS WEEK",
+        "THE DAY BEFORE YESTERDAY",
+        "WHEN THE SHIFT STARTED",
+        "BEFORE THE CLASS ENDED",
+        "LAST NEW YEAR"
+    ],
+
+    // 4. Future / Plan / Prediction (Future)
+    4: [
+        "TOMORROW",
+        "NEXT WEEK",
+        "SOON",
+        "TONIGHT",
+        "TOMORROW MORNING",
+        "TOMORROW AFTERNOON",
+        "TOMORROW NIGHT",
+        "NEXT MONTH",
+        "NEXT YEAR",
+        "LATER TODAY",
+        "THIS WEEKEND",
+        "IN A FEW MINUTES",
+        "BEFORE CHECK-OUT TIME",
+        "NEXT FRIDAY",
+        "THIS AFTERNOON",
+        "BY TOMORROW MORNING",
+        "ON YOUR NEXT VISIT",
+        "BEFORE THE SHIFT ENDS",
+        "SOONER OR LATER",
+        "LATER THIS EVENING",
+        "NEXT MONDAY",
+        "THIS COMING WEEKEND",
+        "BY THE END OF THE DAY",
+        "TOMORROW EVENING",
+        "IN TWO WEEKS",
+        "WHEN THE GUEST ARRIVES",
+        "BEFORE THE RESTAURANT OPENS",
+        "NEXT SEMESTER"
+    ],
+
+    // 5. Experience / Result / Duration Up to Now (Present Perfect)
+    5: [
+        "ALREADY",
+        "JUST",
+        "FOR TWO YEARS",
+        "SINCE MONDAY",
+        "YET",
+        "SO FAR",
+        "LATELY",
+        "RECENTLY",
+        "EVER",
+        "NEVER BEFORE",
+        "FOR THREE HOURS",
+        "SINCE 7 AM",
+        "ALL MORNING",
+        "THIS SEMESTER",
+        "FOR FIVE YEARS",
+        "SINCE LAST MONTH",
+        "SINCE THIS MORNING",
+        "UP UNTIL NOW",
+        "AT LEAST THREE TIMES",
+        "IN THE LAST FEW DAYS",
+        "FOR OVER AN HOUR",
+        "FOR TEN YEARS",
+        "SINCE LAST WEEK",
+        "SINCE THIS AFTERNOON",
+        "ALL DAY LONG",
+        "SEVERAL TIMES ALREADY",
+        "SO FAR THIS MONTH",
+        "SINCE GRADUATION",
+        "FOR A LONG TIME"
+    ],
+
+    // 6. Hypothetical / Unreal Condition (Second Conditional)
+    6: [
+        "IF I HAD TIME",
+        "IF I WERE YOU",
+        "IF SHE KNEW",
+        "IF WE LIVED THERE",
+        "IF HE HAD MORE EXPERIENCE",
+        "IF THEY ARRIVED EARLY",
+        "IF I SPOKE FLUENT ENGLISH",
+        "IF WE HAD EXTRA ROOMS",
+        "IF SHE WAS HERE",
+        "IF I WERE THE MANAGER",
+        "IF IT DIDN'T RAIN",
+        "IF WE FINISHED EARLY",
+        "IF I HAD MORE TIME TODAY",
+        "IF THEY WERE HERE NOW",
+        "IF WE BOOKED EARLIER",
+        "IF SHE SPOKE JAPANESE",
+        "IF THE KITCHEN HAD MORE STAFF",
+        "IF I DIDN'T HAVE CLASS",
+        "IF HE KNEW THE ANSWER",
+        "IF I HAD A CAR",
+        "IF SHE WAS AVAILABLE",
+        "IF WE ARRIVED ON TIME",
+        "IF HE WORKED NIGHT SHIFTS",
+        "IF THEY KNEW THE RECIPE",
+        "IF I HAD MORE REST",
+        "IF WE WERE AT THE BEACH",
+        "IF SHE DIDN'T FORGET"
+    ]
 };
 
-const FORBIDDEN_WORDS = ["VERY", "GOOD", "ALWAYS", "THING"];
+const FORBIDDEN_WORDS = [
+    // --- DATA AWAL ---
+    "VERY",
+    "GOOD",
+    "ALWAYS",
+    "THING",
+
+    // --- KATA SIFAT & KETERANGAN GENERIK / LEMAH ---
+    "BAD",
+    "NICE",
+    "GREAT",
+    "FINE",
+    "OKAY",
+    "REALLY",
+    "SO",
+    "QUITE",
+    "PRETTY",
+    "A LOT",
+    "LOTS",
+    "MANY",
+    "MUCH",
+    "SOME",
+    "ANY",
+
+    // --- KATA BENDA SAMAR / PLACEHOLDER ---
+    "STUFF",
+    "THINGS",
+    "SOMETHING",
+    "ANYTHING",
+    "EVERYTHING",
+    "NOTHING",
+    "PLACE",
+    "SOMEWHERE",
+    "PEOPLE",
+    "PERSON",
+
+    // --- KATA KERJA TERLALU UMUM (BISA DIGANTI LEBIH SPESIFIK) ---
+    "DO",
+    "DOES",
+    "DID",
+    "DONE",
+    "GET",
+    "GOT",
+    "GOTTEN",
+    "PUT",
+    "HAVE",
+    "HAS",
+    "HAD",
+
+    // --- KATA WAKTU / FREKUENSI MUTLAK ---
+    "NEVER",
+    "EVERYTIME",
+    "EVERY TIME",
+    "SOMETIMES",
+    "OFTEN",
+
+    // --- KATA KURANG PROFESIONAL / SLANG (UNTUK SEKOLAH & HOSPITALITY) ---
+    "KINDA",
+    "SORTA",
+    "GONNA",
+    "WANNA",
+    "GOTTA",
+    "YEAH",
+    "YEA",
+    "NOPE",
+    "ASAP",
+    "IDK"
+];
 
 const WORLD_CONFIGS = [
     {
