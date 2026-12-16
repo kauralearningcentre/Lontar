@@ -675,7 +675,7 @@
         });
 
         // =========================================================================
-        // OBSERVER SINKRONISASI KATA KUNCI & METADATA VERB (EXTENSIBLE PROPS)
+        // OBSERVER SINKRONISASI KATA KUNCI & METADATA VERB (SUPPORT PHRASAL VERBS)
         // =========================================================================
         (function syncPromptCardAndMetadata() {
             const input = document.getElementById("sentence-input");
@@ -683,6 +683,8 @@
             const reqPills = document.getElementById("live-requirement-pills");
             const metaStrip = document.getElementById("active-verb-meta-strip");
             if (!input || !promptArea || !reqPills) return;
+
+            const safeEscape = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
             const updateHighlightAndMeta = () => {
                 // 1. Sync highlight penggunaan kata kunci
@@ -695,11 +697,16 @@
                 }
                 input.classList.toggle("word-used-highlight", wordUsed);
 
-                // 2. Deteksi otomatis metadata kata kerja aktif (seperti type: regular/irregular)
+                // 2. Deteksi otomatis metadata kata kerja aktif (termasuk phrasal verbs 2 kata)
                 if (metaStrip && typeof VERB_BANK !== "undefined" && typeof getVerbMetadata === "function") {
-                    const cardText = (promptArea.textContent || "").toUpperCase();
-                    const matchedVerb = VERB_BANK.find(v => new RegExp(`\\b${v.base}\\b`).test(cardText));
-                    const meta = getVerbMetadata(matchedVerb);
+                    const currentVerbObj = (typeof activeRoll !== "undefined" && activeRoll && activeRoll.verb)
+                        ? activeRoll.verb
+                        : VERB_BANK.find(v => {
+                            const cardText = (promptArea.textContent || "").toUpperCase();
+                            return new RegExp(`\\b${safeEscape(v.base)}\\b`).test(cardText);
+                        });
+
+                    const meta = getVerbMetadata(currentVerbObj);
 
                     if (meta) {
                         metaStrip.className = "flex items-center justify-center";
