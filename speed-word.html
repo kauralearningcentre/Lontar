@@ -397,7 +397,7 @@
       let currentSwItem = null;
       let currentCleanWord = '';
       let wordElapsedSeconds = 0;
-      let usedFullHintReveal = false;
+      let swHintCount = 0;
 
       let swStreak = 0;
       let swMaxStreak = 0;
@@ -412,6 +412,7 @@
       let swLives = MAX_SURVIVAL_LIVES;
 
       let swTimerInterval = null;
+      let swTransitionTimeout = null;
       let swLocked = false;
       let swRevealedIndices = [];
       let sfxSynth = null;
@@ -424,6 +425,12 @@
 
       function cleanWord(raw) {
         return String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+      }
+
+      function getMaxRevealedLetters(wordLength) {
+        if (wordLength > 5) return 3;
+        if (wordLength === 5) return 2;
+        return 1;
       }
 
       function setText(id, value) {
@@ -470,22 +477,26 @@
       }
 
       function playSound(isCorrect) {
-        try {
-          if (typeof Tone === 'undefined') return;
-          if (Tone.context.state !== 'running') Tone.start();
-          if (!sfxSynth) {
-            sfxSynth = new Tone.PolySynth(Tone.Synth).toDestination();
-            sfxSynth.volume.value = -14;
-          }
-          const now = Tone.now() + 0.01;
-          if (isCorrect) {
-            sfxSynth.triggerAttackRelease('C5', '16n', now);
-            sfxSynth.triggerAttackRelease('E5', '16n', now + 0.08);
-            sfxSynth.triggerAttackRelease('G5', '16n', now + 0.16);
-          } else {
-            sfxSynth.triggerAttackRelease('C3', '8n', now);
-          }
-        } catch (e) {}
+        (async () => {
+          try {
+            if (typeof Tone === 'undefined') return;
+            if (Tone.context.state !== 'running') {
+              await Tone.start();
+            }
+            if (!sfxSynth) {
+              sfxSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+              sfxSynth.volume.value = -14;
+            }
+            const now = Tone.now() + 0.01;
+            if (isCorrect) {
+              sfxSynth.triggerAttackRelease('C5', '16n', now);
+              sfxSynth.triggerAttackRelease('E5', '16n', now + 0.08);
+              sfxSynth.triggerAttackRelease('G5', '16n', now + 0.16);
+            } else {
+              sfxSynth.triggerAttackRelease('C3', '8n', now);
+            }
+          } catch (e) {}
+        })();
       }
 
       function renderSurvivalLives(animateLost = false) {
@@ -518,6 +529,7 @@
       function handleSurvivalPenalty(reasonTitle, userWrongGuess = '') {
         if (!currentSwItem) return;
         swLocked = true;
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         playSound(false);
 
@@ -635,6 +647,21 @@
         }
       }
 
+      function clearTransitionTimeout() {
+        if (swTransitionTimeout) {
+          clearTimeout(swTransitionTimeout);
+          swTransitionTimeout = null;
+        }
+      }
+
+      function scheduleRoundTransition(delayMs, callback) {
+        clearTransitionTimeout();
+        swTransitionTimeout = setTimeout(() => {
+          swTransitionTimeout = null;
+          callback();
+        }, delayMs);
+      }
+
       function updateSpeedWordModeBadge() {
         if (swMode === 'survival') setText('sw-time-badge', `Survival • ${swTimeLimit}s/kata`);
         else if (swMode === 'timed60') setText('sw-time-badge', `Timed Rush • ${swTimeLimit}s`);
@@ -642,13 +669,14 @@
       }
 
       function resetSpeedWordSession() {
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         recentWords = [];
         swPool = buildSpeedWordPool();
         currentSwItem = null;
         currentCleanWord = '';
         wordElapsedSeconds = 0;
-        usedFullHintReveal = false;
+        swHintCount = 0;
 
         swStreak = 0;
         swMaxStreak = 0;
@@ -680,6 +708,8 @@
       }
 
       function endSpeedWordGame() {
+        clearTransitionTimeout();
+        stopSpeedWordTimer();
         if (!currentSwItem && swScore === 0 && swSolved === 0) {
           resetSpeedWordSession();
           return;
@@ -740,6 +770,7 @@
       }
 
       function startSpeedWordRound(isNewSession = false) {
+        clearTransitionTimeout();
         if (isNewSession) {
           recentWords = [];
           swStreak = 0;
@@ -782,7 +813,7 @@
         currentSwItem = swPool.splice(pickIdx, 1)[0];
         currentCleanWord = cleanWord(currentSwItem.word);
         wordElapsedSeconds = 0;
-        usedFullHintReveal = false;
+        swHintCount = 0;
 
         recentWords.push(currentCleanWord);
         if (recentWords.length > RECENT_HISTORY_LIMIT) {
@@ -790,7 +821,8 @@
         }
 
         swLocked = false;
-        swRevealedIndices = [0];
+        const maxInitialReveals = getMaxRevealedLetters(currentCleanWord.length);
+        swRevealedIndices = maxInitialReveals >= 1 ? [0] : [];
 
         toggleClass('sw-start-overlay', ['hidden']);
         toggleClass('sw-summary-overlay', ['hidden']);
@@ -817,6 +849,11 @@
       function startSpeedWordTimer(keepCurrentRemaining = false) {
         stopSpeedWordTimer();
         if (!keepCurrentRemaining && swMode !== 'timed60') swTimeRemaining = swTimeLimit;
+        if (keepCurrentRemaining && swTimeRemaining <= 0) {
+          handleSpeedWordTimeout();
+          return;
+        }
+
         const timerText = byId('sw-timer-text');
         const timerBar = byId('sw-timer-bar');
 
@@ -917,6 +954,7 @@
       }
 
       function showSpeedWordSummary(badgeText, titleText, lastWordHtml) {
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         if (swScore > swBestScore) {
           swBestScore = swScore;
@@ -930,6 +968,7 @@
         setText('sw-sum-streak', swMaxStreak);
         setText('sw-sum-best', swBestScore);
 
+        toggleClass('sw-life-modal', ['hidden']);
         toggleClass('sw-start-overlay', ['hidden']);
         toggleClass('sw-play-area', ['hidden']);
         toggleClass('sw-mobile-menu-btn', ['hidden']);
@@ -946,6 +985,7 @@
         }
 
         swLocked = true;
+        clearTransitionTimeout();
         stopSpeedWordTimer();
         playSound(false);
 
@@ -965,32 +1005,29 @@
           fb.innerHTML = `<i class="fa-solid fa-clock mr-1"></i> Waktu habis! Jawabannya adalah <b>${targetWord}</b> (${meaning}).`;
           fb.classList.remove('hidden');
         }
-        setTimeout(() => startSpeedWordRound(false), 1700);
+        scheduleRoundTransition(1700, () => startSpeedWordRound(false));
       }
 
       function calculatePointsForWord(wordLength) {
-        if (usedFullHintReveal) {
-          return wordLength * 4;
-        }
         const base = wordLength * 12;
         const streakBonus = swStreak * 8;
         const speedBonus = swMode === 'timed60'
           ? Math.max(0, Math.round((15 - Math.min(15, wordElapsedSeconds)) * 3))
           : Math.round(swTimeRemaining * 2);
-        return base + streakBonus + speedBonus;
+        const hintPenaltyFactor = Math.max(0.45, 1 - (swHintCount * 0.15));
+        return Math.max(wordLength * 4, Math.round((base + streakBonus + speedBonus) * hintPenaltyFactor));
       }
 
-      function completeWordSuccess(targetWord, fromFullHint = false) {
+      function completeWordSuccess(targetWord) {
         swLocked = true;
+        clearTransitionTimeout();
         if (swMode !== 'timed60') stopSpeedWordTimer();
         playSound(true);
         speakText(targetWord, 0.95);
 
         swSolved += 1;
-        if (!fromFullHint) {
-          swStreak += 1;
-          if (swStreak > swMaxStreak) swMaxStreak = swStreak;
-        }
+        swStreak += 1;
+        if (swStreak > swMaxStreak) swMaxStreak = swStreak;
 
         const points = calculatePointsForWord(targetWord.length);
         swScore += points;
@@ -1006,16 +1043,14 @@
         const fb = byId('sw-feedback');
         if (fb) {
           fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-emerald-50 text-resort-emerald border border-emerald-200 animate-pop-in';
-          fb.innerHTML = fromFullHint
-            ? `<i class="fa-solid fa-lightbulb mr-1"></i> Semua huruf terbuka! <b>${targetWord}</b> (+${points} poin)`
-            : `<i class="fa-solid fa-circle-check mr-1"></i> Tepat! <b>${targetWord}</b> (+${points} poin)`;
+          fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Tepat! <b>${targetWord}</b> (+${points} poin)`;
           fb.classList.remove('hidden');
         }
 
-        setTimeout(() => {
+        scheduleRoundTransition(700, () => {
           if (swMode === 'timed60' && swTimeRemaining <= 0) return;
           startSpeedWordRound(false);
-        }, fromFullHint ? 1100 : 700);
+        });
       }
 
       function submitSpeedWordAnswer() {
@@ -1028,7 +1063,7 @@
         const fb = byId('sw-feedback');
 
         if (guess === targetWord) {
-          completeWordSuccess(targetWord, false);
+          completeWordSuccess(targetWord);
         } else if (inputEl) {
           inputEl.classList.add('animate-shake', 'border-rose-400');
           setTimeout(() => inputEl.classList.remove('animate-shake', 'border-rose-400'), 380);
@@ -1051,31 +1086,37 @@
 
       function revealSpeedWordExtraHint() {
         if (swLocked || !currentSwItem || !currentCleanWord) return;
+        const maxRevealed = getMaxRevealedLetters(currentCleanWord.length);
+        const fb = byId('sw-feedback');
+
+        if (swRevealedIndices.length >= maxRevealed) {
+          if (fb) {
+            fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200 animate-pop-in';
+            fb.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i> Batas bantuan huruf (${maxRevealed} huruf) sudah tercapai untuk kata ${currentCleanWord.length} huruf.`;
+            fb.classList.remove('hidden');
+          }
+          byId('sw-input')?.focus();
+          return;
+        }
+
         const hiddenIndices = [];
         for (let i = 0; i < currentCleanWord.length; i++) {
           if (!swRevealedIndices.includes(i)) hiddenIndices.push(i);
         }
         if (hiddenIndices.length === 0) return;
 
-        swRevealedIndices.push(hiddenIndices[0]);
+        const randomPick = hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)];
+        swRevealedIndices.push(randomPick);
+        swHintCount += 1;
         swTimeRemaining = Math.max(0.1, swTimeRemaining - 2);
+
         renderSpeedWordMask();
-
-        const allRevealed = swRevealedIndices.length >= currentCleanWord.length;
-        if (allRevealed) {
-          usedFullHintReveal = true;
-          const inputEl = byId('sw-input');
-          if (inputEl) inputEl.value = currentCleanWord;
-          renderSpeedWordMask();
-          completeWordSuccess(currentCleanWord, true);
-          return;
-        }
-
         byId('sw-input')?.focus();
       }
 
       function skipSpeedWordRound() {
         if (!currentSwItem || swLocked) return;
+        clearTransitionTimeout();
         if (swMode === 'survival') {
           handleSurvivalPenalty('Kata Dilewati!');
           return;
