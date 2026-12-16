@@ -25,21 +25,18 @@ function pickRandomItem(arr, excludeVal = null) {
 function getSafeForbiddenWordsForContext(worldId, mode, verbObj) {
     const blocked = new Set();
 
-    // Jangan larang kata yang sama dengan verb yang sedang diuji
     if (verbObj) {
         [verbObj.base, verbObj.third, verbObj.ing, verbObj.past, verbObj.pp].forEach(form => {
             if (form) blocked.add(String(form).toUpperCase());
         });
     }
 
-    // World 5 (Present Perfect) wajib menggunakan HAVE / HAS
     if (worldId === 5) {
         blocked.add("HAVE");
         blocked.add("HAS");
         blocked.add("HAD");
     }
 
-    // World 1 & 3 (atau mode negatif/tanya) sering membutuhkan DO / DOES / DID
     if (worldId === 1 || worldId === 3 || mode === "negative" || mode === "question") {
         blocked.add("DO");
         blocked.add("DOES");
@@ -327,7 +324,6 @@ function updateLiveRequirementChecklist() {
         v.pp.toLowerCase()
     ]));
 
-    // Mendukung kata tunggal maupun phrasal verb 2 kata (misal: "turn on", "checked in")
     const hasVerb = validForms.some(f => new RegExp(`\\b${escapeRegExp(f)}\\b`, "i").test(lower));
     const checks = [
         { label: `Kata: ${v.base}`, met: hasVerb }
@@ -788,6 +784,23 @@ function switchFromPracticeToStageChallenge() {
 // =========================================================================
 // 4. GAMEPLAY ARENA & BOSS BATTLE SETUP
 // =========================================================================
+function updateHint3ButtonUI() {
+    const btn3 = document.getElementById("hint-btn-3");
+    if (!btn3) return;
+    btn3.disabled = false;
+    btn3.classList.remove("opacity-50", "cursor-not-allowed");
+
+    if (isCustomFormulaPracticeMode) {
+        btn3.className = "px-3 py-2 rounded-xl bg-resort-sand hover:bg-stone-200 border border-stone-300 text-xs font-extrabold text-resort-charcoal transition whitespace-nowrap shrink-0";
+        btn3.textContent = "3. Contoh (Gratis)";
+        btn3.title = "Gratis di Mode Latih Rumus";
+    } else {
+        btn3.className = "px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-xs font-extrabold text-rose-900 transition whitespace-nowrap shrink-0";
+        btn3.textContent = "3. Contoh (-1 ❤️)";
+        btn3.title = "Mengurangi 1 Nyawa di Main Stage / Boss Battle";
+    }
+}
+
 function startStageGameplay() {
     if (!activeRoll && currentStage) {
         activeRoll = generateDynamicStageRoll(currentStage);
@@ -833,13 +846,14 @@ function startStageGameplay() {
 
     renderStageHeartsPill();
 
-    [1, 2, 3].forEach(t => {
+    [1, 2].forEach(t => {
         const btn = document.getElementById(`hint-btn-${t}`);
         if (btn) {
             btn.disabled = false;
             btn.classList.remove("opacity-50", "cursor-not-allowed");
         }
     });
+    updateHint3ButtonUI();
 
     const activeHintsBox = document.getElementById("active-hints-box");
     const activeHintsList = document.getElementById("active-hints-list");
@@ -1024,13 +1038,14 @@ function nextBossTurn() {
     const picked = pickRandomItem(bossModes);
     activeRoll = generateDynamicStageRoll({ ...currentStage, ...picked }, activeRoll);
 
-    [1, 2, 3].forEach(t => {
+    [1, 2].forEach(t => {
         const btn = document.getElementById(`hint-btn-${t}`);
         if (btn) {
             btn.disabled = false;
             btn.classList.remove("opacity-50", "cursor-not-allowed");
         }
     });
+    updateHint3ButtonUI();
 
     const activeHintsBox = document.getElementById("active-hints-box");
     const activeHintsList = document.getElementById("active-hints-list");
@@ -1108,31 +1123,72 @@ function updateBossHudUI() {
 }
 
 // =========================================================================
-// 5. 3-TIER HINT SYSTEM (DYNAMIC FOR ALL 6 WORLDS)
+// 5. 3-TIER HINT SYSTEM (DYNAMIC, ANTI-SPOILER & HEART COST ON TIER 3)
 // =========================================================================
 function useHint(tier) {
     if (!activeRoll || hintsUsedInRound.includes(tier)) return;
-    AudioFX.click();
+
+    const wCfg = getCurrentWorld();
+    const vBase = activeRoll.verb.base.toLowerCase();
+    let hintMessage = "";
+
+    if (tier === 3) {
+        // Mode Latih Rumus: Gratis tanpa potong nyawa
+        if (!isCustomFormulaPracticeMode) {
+            // Mode Boss Battle: Potong 1 HP Boss Battle
+            if (bossState.active) {
+                if (bossState.playerHp <= 1) {
+                    AudioFX.error();
+                    showGameplayStatusBanner("HP Boss Battle tinggal 1! Tidak cukup untuk menukar Hint 3.", "error");
+                    return;
+                }
+                bossState.playerHp -= 1;
+                updateBossHudUI();
+                AudioFX.error();
+                showGameplayStatusBanner(`Hint 3 dibuka! Kamu mengorbankan 1 HP (Sisa ${bossState.playerHp} HP).`, "info");
+            } else {
+                // Mode Main Stage: Potong 1 Nyawa Stage
+                if (gameState.hearts <= 1) {
+                    AudioFX.error();
+                    showGameplayStatusBanner("Nyawa tinggal 1! Tidak cukup untuk menukar Hint 3.", "error");
+                    return;
+                }
+                gameState.hearts = Math.max(0, gameState.hearts - 1);
+                saveGameState();
+                renderStageHeartsPill();
+                AudioFX.error();
+                showGameplayStatusBanner(`Hint 3 dibuka! Kamu mengorbankan 1 Nyawa (Sisa ${gameState.hearts}/${MAX_STAGE_HEARTS}).`, "info");
+            }
+        } else {
+            AudioFX.click();
+        }
+
+        // Ambil kata kerja lain sebagai contoh agar tidak membocorkan jawaban soal aktif
+        const exampleVerb = pickRandomItem(VERB_BANK, activeRoll.verb) || activeRoll.verb;
+        const nonSpoilerExample = wCfg.buildExample(
+            exampleVerb,
+            activeRoll.mode,
+            activeRoll.anchor,
+            activeRoll.bridgeWord
+        );
+        hintMessage = `Contoh kerangka (pakai kata lain): "${nonSpoilerExample}"`;
+    } else {
+        AudioFX.click();
+        if (tier === 1) {
+            hintMessage = activeRoll.bridgeWord
+                ? `Gunakan penanda wajib "${activeRoll.bridgeWord.toLowerCase()}" sesuai pola ${wCfg.shortTitle}.`
+                : `Tambahkan konteks waktu atau situasi yang cocok untuk ${wCfg.shortTitle} (misalnya: "${wCfg.sampleTime}").`;
+        } else if (tier === 2) {
+            hintMessage = `Pola kata kerja ${wCfg.shortTitle}: ${wCfg.forms.formulaSummary} (kata kunci soal: "${vBase}").`;
+        }
+    }
+
     hintsUsedInRound.push(tier);
 
     const btn = document.getElementById(`hint-btn-${tier}`);
     if (btn) {
         btn.disabled = true;
         btn.classList.add("opacity-50", "cursor-not-allowed");
-    }
-
-    const wCfg = getCurrentWorld();
-    const vBase = activeRoll.verb.base.toLowerCase();
-    let hintMessage = "";
-
-    if (tier === 1) {
-        hintMessage = activeRoll.bridgeWord
-            ? `Gunakan penanda wajib "${activeRoll.bridgeWord.toLowerCase()}" sesuai pola ${wCfg.shortTitle}.`
-            : `Tambahkan konteks waktu atau situasi yang cocok untuk ${wCfg.shortTitle} (misalnya: "${wCfg.sampleTime}").`;
-    } else if (tier === 2) {
-        hintMessage = `Pola kata kerja ${wCfg.shortTitle}: ${wCfg.forms.formulaSummary} (kata kunci: "${vBase}").`;
-    } else {
-        hintMessage = `Contoh kerangka: "${activeRoll.goodEx}"`;
     }
 
     const box = document.getElementById("active-hints-box");
