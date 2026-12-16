@@ -9,7 +9,6 @@
     let currentSwItem = null;
     let currentCleanWord = '';
     let wordElapsedSeconds = 0;
-    let usedFullHintReveal = false;
     let swHintCount = 0;
 
     let swStreak = 0;
@@ -288,7 +287,6 @@
         currentSwItem = null;
         currentCleanWord = '';
         wordElapsedSeconds = 0;
-        usedFullHintReveal = false;
         swHintCount = 0;
 
         swStreak = 0;
@@ -378,8 +376,11 @@
         }
         renderSpeedWordMask();
         if (swLocked || !currentSwItem) return;
-        const guess = cleanWord(inputEl?.value || '');
-        if (guess === currentCleanWord) submitSpeedWordAnswer();
+
+        const typedGuess = cleanWord(inputEl?.value || '');
+        if (typedGuess.length === currentCleanWord.length && typedGuess === currentCleanWord) {
+            submitSpeedWordAnswer();
+        }
     }
 
     function startSpeedWordRound(isNewSession = false) {
@@ -426,7 +427,6 @@
         currentSwItem = swPool.splice(pickIdx, 1)[0];
         currentCleanWord = cleanWord(currentSwItem.word);
         wordElapsedSeconds = 0;
-        usedFullHintReveal = false;
         swHintCount = 0;
 
         recentWords.push(currentCleanWord);
@@ -636,11 +636,6 @@
 
     function calculatePointsForWord(wordLength) {
         const safeLen = Math.max(1, Number(wordLength) || 0);
-
-        if (usedFullHintReveal) {
-            return safeLen * 3;
-        }
-
         const base = safeLen * 8;
         const streakBonus = Math.min(swStreak, 8) * 5;
         const speedBonus = getNormalizedSpeedBonus(18);
@@ -651,7 +646,7 @@
         return Math.max(safeLen * 3, Math.round(rawPoints));
     }
 
-    function completeWordSuccess(targetWord, fromFullHint = false) {
+    function completeWordSuccess(targetWord) {
         swLocked = true;
         clearTransitionTimeout();
         if (swMode !== 'timed60') stopSpeedWordTimer();
@@ -659,10 +654,8 @@
         speakText(targetWord, 0.95);
 
         swSolved += 1;
-        if (!fromFullHint) {
-            swStreak += 1;
-            if (swStreak > swMaxStreak) swMaxStreak = swStreak;
-        }
+        swStreak += 1;
+        if (swStreak > swMaxStreak) swMaxStreak = swStreak;
 
         const points = calculatePointsForWord(targetWord.length);
         swScore += points;
@@ -698,7 +691,7 @@
         const fb = byId('sw-feedback');
 
         if (guess === targetWord) {
-            completeWordSuccess(targetWord, false);
+            completeWordSuccess(targetWord);
         } else if (inputEl) {
             inputEl.classList.add('animate-shake', 'border-rose-400');
             setTimeout(() => inputEl.classList.remove('animate-shake', 'border-rose-400'), 380);
@@ -740,9 +733,11 @@
         }
         if (hiddenIndices.length === 0) return;
 
-        swRevealedIndices.push(hiddenIndices[0]);
+        const randomPick = hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)];
+        swRevealedIndices.push(randomPick);
         swHintCount += 1;
         swTimeRemaining = Math.max(0.1, swTimeRemaining - 2);
+
         renderSpeedWordMask();
         byId('sw-input')?.focus();
     }
