@@ -668,13 +668,11 @@
         const fb = byId('sw-feedback');
         if (fb) {
             fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-emerald-50 text-resort-emerald border border-emerald-200 animate-pop-in';
-            fb.innerHTML = fromFullHint
-                ? `<i class="fa-solid fa-lightbulb mr-1"></i> Semua huruf terbuka! <b>${targetWord}</b> (+${points} poin)`
-                : `<i class="fa-solid fa-circle-check mr-1"></i> Tepat! <b>${targetWord}</b> (+${points} poin)`;
+            fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Tepat! <b>${targetWord}</b> (+${points} poin)`;
             fb.classList.remove('hidden');
         }
 
-        scheduleRoundTransition(fromFullHint ? 1100 : 700, () => {
+        scheduleRoundTransition(700, () => {
             if (swMode === 'timed60' && swTimeRemaining <= 0) return;
             startSpeedWordRound(false);
         });
@@ -717,23 +715,23 @@
         for (let i = 0; i < currentCleanWord.length; i++) {
             if (!swRevealedIndices.includes(i)) hiddenIndices.push(i);
         }
-        if (hiddenIndices.length === 0) return;
+
+        // Sisakan minimal 1 huruf tersembunyi agar bantuan tidak pernah membuka seluruh jawaban
+        if (hiddenIndices.length <= 1) {
+            const fb = byId('sw-feedback');
+            if (fb) {
+                fb.className = 'p-3 rounded-2xl text-center font-bold text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200 animate-pop-in';
+                fb.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i> Bantuan huruf sudah mencapai batas maksimal. Ketik sisa hurufnya sendiri!`;
+                fb.classList.remove('hidden');
+            }
+            byId('sw-input')?.focus();
+            return;
+        }
 
         swRevealedIndices.push(hiddenIndices[0]);
         swHintCount += 1;
         swTimeRemaining = Math.max(0.1, swTimeRemaining - 2);
         renderSpeedWordMask();
-
-        const allRevealed = swRevealedIndices.length >= currentCleanWord.length;
-        if (allRevealed) {
-            usedFullHintReveal = true;
-            const inputEl = byId('sw-input');
-            if (inputEl) inputEl.value = currentCleanWord;
-            renderSpeedWordMask();
-            completeWordSuccess(currentCleanWord, true);
-            return;
-        }
-
         byId('sw-input')?.focus();
     }
 
