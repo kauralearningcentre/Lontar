@@ -36,6 +36,7 @@ const KAURA_MENU = [
             { id: "dnav-home", href: "index.html", icon: "fa-house", label: "Beranda Pilihan", style: "default" },
             { id: "dnav-hosp", href: "index.html?view=hosp", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
             { id: "dnav-gen", href: "general-module.html", icon: "fa-graduation-cap", label: "General Module", style: "default" },
+            { id: "dnav-dept", href: "department-module.html", icon: "fa-sitemap", label: "Department Module", style: "default", tag: "Baru" },
             { id: "dnav-leaderboard", href: "leaderboard.html", icon: "fa-trophy", label: "Leaderboard Mingguan", style: "default" }
         ]
     },
@@ -57,7 +58,7 @@ const KAURA_MENU = [
             { id: "dnav-storytranslate", href: "story-translate.html", icon: "fa-language", label: "Story Translate", style: "game" },
             { id: "dnav-wordblaster", href: "word-blaster.html", icon: "fa-jet-fighter-up", label: "Word Blaster (Arcade)", style: "game" },
             { id: "dnav-adjectivegame", href: "adjective-match.html", icon: "fa-palette", label: "Adjective Match (Kata Sifat)", style: "game" },
-            { id: "dnav-sentencequest", href: "sentence-quest.html", icon: "fa-feather-pointed", label: "Sentence Quest (Grammar)", style: "game", tag: "Baru" }
+            { id: "dnav-sentencequest", href: "sentence-quest.html", icon: "fa-feather-pointed", label: "Sentence Quest (Grammar)", style: "game"}
         ]
     },
     {
