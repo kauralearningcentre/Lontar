@@ -34,8 +34,8 @@ const KAURA_MENU = [
         category: "Modul Utama",
         items: [
             { id: "dnav-home", href: "index.html", icon: "fa-house", label: "Beranda Pilihan", style: "default" },
-            { id: "dnav-hosp", href: "index.html?view=hosp", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
             { id: "dnav-gen", href: "general-module.html", icon: "fa-graduation-cap", label: "General Module", style: "default" },
+            { id: "dnav-hosp", href: "index.html?view=hosp", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
             { id: "dnav-dept", href: "department-module.html", icon: "fa-sitemap", label: "Department Module", style: "default", tag: "Baru" },
             { id: "dnav-leaderboard", href: "leaderboard.html", icon: "fa-trophy", label: "Leaderboard Mingguan", style: "default" }
         ]
