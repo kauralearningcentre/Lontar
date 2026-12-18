@@ -2660,48 +2660,6 @@ const trackMeta = {
                 title: "Hampir Menguasai Semuanya!",
                 desc: "Tinggal selangkah lagi menuntaskan seluruh kurikulum! Kamu sudah punya bekal bahasa Inggris yang sangat kuat.",
                 icon: "fa-gem"
-            },
-            jumble_3: {
-                badge: "3 Kata Beruntun!",
-                title: "Fokus yang Tajam!",
-                desc: "3 jawaban benar berturut-turut di Word Jumble! Ingatan kosakatamu makin cepat dan akurat!",
-                icon: "fa-bolt"
-            },
-            jumble_5: {
-                badge: "5 Kata Beruntun!",
-                title: "On Fire! 5 Combo!",
-                desc: "Keren banget! 5 kosakata berhasil kamu susun tanpa salah. Otakmu makin terbiasa berpikir dalam bahasa Inggris!",
-                icon: "fa-rocket"
-            },
-            jumble_10: {
-                badge: "10 Kata Beruntun!",
-                title: "Master Kosakata!",
-                desc: "10 kata beruntun tanpa cela! Kecepatan dan ketepatanmu dalam menyusun kata bahasa Inggris luar biasa!",
-                icon: "fa-award"
-            },
-            speedword_5: {
-                badge: "5 Jawaban Kilat!",
-                title: "Refleks Bahasa Inggris Tajam!",
-                desc: "5 kata berhasil kamu tebak sebelum waktu habis di Speed Word! Kecepatan berpikirmu luar biasa!",
-                icon: "fa-stopwatch"
-            },
-            story_3: {
-                badge: "3 Cerita Tuntas!",
-                title: "Penerjemah Andal!",
-                desc: "3 cerita bahasa Inggris berhasil kamu terjemahkan dengan keutuhan makna di atas 80%! Pemahaman bacaanmu makin mantap!",
-                icon: "fa-language"
-            },
-            wb_wave_3: {
-                badge: "Wave 3 Tercapai!",
-                title: "Penembak Kosakata Ulung!",
-                desc: "Kamu berhasil mencapai Wave 3 di Word Blaster! Refleks menerjemahkan bahasa Inggrismu makin cepat dan akurat!",
-                icon: "fa-jet-fighter-up"
-            },
-            adj_5: {
-                badge: "5 Kata Sifat Tepat!",
-                title: "Jago Mendeskripsikan!",
-                desc: "5 soal kata sifat beruntun berhasil kamu jawab! Kamu makin luwes menggambarkan suasana, kamar, dan makanan dalam bahasa Inggris!",
-                icon: "fa-palette"
             }
         };
 
