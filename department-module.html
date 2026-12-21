@@ -40,7 +40,7 @@
                             Department Module: Semua Divisi Hotel
                         </h1>
                         <p id="dept-hero-desc" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-xl leading-relaxed">
-                            Materi bahasa Inggris praktis khusus divisi kerja: Front Office, Housekeeping, F&amp;B Service, Kitchen, SPA, Security, dan Engineering.
+                            Materi bahasa Inggris praktis khusus divisi kerja: Front Office, Housekeeping, F&B Service, Kitchen, SPA, Security, dan Engineering.
                         </p>
                     </div>
                     <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5">
@@ -113,9 +113,457 @@
     <script src="js/data-dept-security.js"></script>
     <script src="js/data-dept-engineering.js"></script>
 
-    <!-- LOGIKA HALAMAN DEPARTEMEN -->
-    <script src="js/department.js"></script>
+    <!-- LOGIKA LANGSUNG DI DALAM HTML (TANPA js/department.js) -->
     <script>
+        const DEPT_META = [
+            { id: "all", label: "Semua Departemen", icon: "fa-layer-group", title: "Department Module: Semua Divisi Hotel", desc: "Materi bahasa Inggris praktis khusus divisi kerja: Front Office, Housekeeping, F&B Service, Kitchen, SPA, Security, dan Engineering." },
+            { id: "fo", label: "Front Office", icon: "fa-bell-concierge", title: "Front Office Track", desc: "Sapaan meja depan, registrasi, check-in, check-out, dan penanganan kebutuhan tamu." },
+            { id: "hk", label: "Housekeeping", icon: "fa-broom", title: "Housekeeping Track", desc: "Etika mengetuk pintu, pembersihan kamar, turndown service, dan perlengkapan kamar." },
+            { id: "fb", label: "F&B Service", icon: "fa-utensils", title: "F&B Service Track", desc: "Menyambut tamu restoran, menawarkan menu, mencatat pesanan, alergi makanan, dan tagihan." },
+            { id: "kitchen", label: "Kitchen", icon: "fa-fire-burner", title: "Kitchen Track", desc: "Koordinasi dapur, istilah bahan masakan, instruksi kebersihan, dan standar penyajian." },
+            { id: "spa", label: "SPA", icon: "fa-spa", title: "SPA Track", desc: "Konsultasi perawatan, menanyakan preferensi tekanan pijat, dan etika ruang terapi." },
+            { id: "security", label: "Security", icon: "fa-shield-halved", title: "Security Track", desc: "Pemeriksaan kendaraan, pengaturan parkir, teguran sopan, dan prosedur darurat." },
+            { id: "engineering", label: "Engineering", icon: "fa-screwdriver-wrench", title: "Engineering Track", desc: "Pengecekan AC, listrik, saluran air, perbaikan fasilitas kamar, dan koordinasi teknis." }
+        ];
+
+        let deptModules = [];
+        let deptCompleted = [];
+        let activeDeptFilter = "all";
+        let currentDeptQuizMod = null;
+        let deptQuizIdx = 0;
+        let deptQuizScore = 0;
+        let deptSelectedMcq = null;
+        let deptSelectedWords = [];
+        let deptQuizAnswered = false;
+
+        function escapeDeptHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """)
+                .replace(/'/g, "'");
+        }
+
+        function loadDeptData() {
+            deptModules = [
+                ...(Array.isArray(window.deptFO) ? window.deptFO : []),
+                ...(Array.isArray(window.deptHK) ? window.deptHK : []),
+                ...(Array.isArray(window.deptFB) ? window.deptFB : []),
+                ...(Array.isArray(window.deptKitchen) ? window.deptKitchen : []),
+                ...(Array.isArray(window.deptSPA) ? window.deptSPA : []),
+                ...(Array.isArray(window.deptSecurity) ? window.deptSecurity : []),
+                ...(Array.isArray(window.deptEngineering) ? window.deptEngineering : [])
+            ];
+            try {
+                const saved = JSON.parse(localStorage.getItem("kaura_completed_modules") || "[]");
+                deptCompleted = Array.isArray(saved) ? saved : [];
+            } catch {
+                deptCompleted = [];
+            }
+        }
+
+        function initDepartmentPage() {
+            loadDeptData();
+            const urlDept = new URLSearchParams(window.location.search).get("dept");
+            if (urlDept && DEPT_META.some(d => d.id === urlDept)) {
+                activeDeptFilter = urlDept;
+            }
+            renderDeptFilterBar();
+            updateDeptHeroAndProgress();
+            renderDepartmentPath();
+        }
+
+        function renderDeptFilterBar() {
+            const bar = document.getElementById("dept-filter-bar");
+            if (!bar) return;
+
+            bar.innerHTML = DEPT_META.map(d => {
+                const isActive = activeDeptFilter === d.id;
+                const count = d.id === "all"
+                    ? deptModules.length
+                    : deptModules.filter(m => m.track === d.id).length;
+
+                const cls = isActive
+                    ? "bg-resort-emerald text-white border-resort-emerald"
+                    : "bg-white border-stone-300 text-stone-700 hover:bg-stone-100";
+
+                return `
+                    <button type="button" onclick="setDeptFilter('${d.id}')"
+                        class="btn-pill px-4 py-2 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition ${cls}">
+                        <i class="fa-solid ${d.icon}"></i>
+                        <span>${d.label} (${count})</span>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function setDeptFilter(deptId) {
+            activeDeptFilter = deptId;
+            renderDeptFilterBar();
+            updateDeptHeroAndProgress();
+            renderDepartmentPath();
+        }
+
+        function updateDeptHeroAndProgress() {
+            const meta = DEPT_META.find(d => d.id === activeDeptFilter) || DEPT_META[0];
+            const targetMods = activeDeptFilter === "all"
+                ? deptModules
+                : deptModules.filter(m => m.track === activeDeptFilter);
+
+            const doneCount = targetMods.filter(m => deptCompleted.includes(String(m.id))).length;
+            const pct = targetMods.length ? Math.round((doneCount / targetMods.length) * 100) : 0;
+
+            const badgeEl = document.getElementById("dept-hero-badge");
+            const titleEl = document.getElementById("dept-hero-title");
+            const descEl = document.getElementById("dept-hero-desc");
+            const labelEl = document.getElementById("dept-progress-label");
+            const textEl = document.getElementById("dept-progress-text");
+            const barEl = document.getElementById("dept-progress-bar");
+
+            if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid ${meta.icon}"></i> Kaura Learning Centre • ${meta.label}`;
+            if (titleEl) titleEl.textContent = meta.title;
+            if (descEl) descEl.textContent = meta.desc;
+            if (labelEl) labelEl.textContent = activeDeptFilter === "all" ? "Progres Semua Departemen" : `Progres ${meta.label}`;
+            if (textEl) textEl.textContent = `${doneCount}/${targetMods.length} Modul`;
+            if (barEl) barEl.style.width = `${pct}%`;
+        }
+
+        function renderDepartmentPath() {
+            const container = document.getElementById("dept-learning-path");
+            if (!container) return;
+
+            const query = (document.getElementById("dept-search-input")?.value || "").toLowerCase().trim();
+            const filtered = deptModules.filter(m => {
+                const matchTrack = activeDeptFilter === "all" || m.track === activeDeptFilter;
+                const matchQuery = !query
+                    || String(m.title || "").toLowerCase().includes(query)
+                    || String(m.goal || "").toLowerCase().includes(query)
+                    || String(m.code || "").toLowerCase().includes(query);
+                return matchTrack && matchQuery;
+            });
+
+            if (!filtered.length) {
+                container.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-stone-200 text-stone-500 text-sm">Belum ada materi untuk filter atau kata kunci ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
+                const isDone = deptCompleted.includes(String(mod.id));
+                const safeId = escapeDeptHtml(mod.id);
+                return `
+                    <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-amber-50 text-amber-900 border border-amber-200"}">
+                                    ${escapeDeptHtml(mod.code)}
+                                </span>
+                                ${isDone ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>' : ""}
+                            </div>
+                            <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${escapeDeptHtml(mod.title)}</h3>
+                            <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${escapeDeptHtml(mod.goal)}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
+                            <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
+                            </button>
+                            <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-play"></i> Mulai Kuis
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("") + `</div>`;
+        }
+
+        function speakDeptText(text, rate = 0.95) {
+            if (!("speechSynthesis" in window)) {
+                deptShowToast("Browser tidak mendukung fitur suara.");
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = "en-US";
+            utter.rate = rate;
+            const enVoice = window.speechSynthesis.getVoices().find(v => v.lang.startsWith("en"));
+            if (enVoice) utter.voice = enVoice;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function deptShowToast(msg) {
+            const box = document.getElementById("toast-box");
+            const txt = document.getElementById("toast-text");
+            if (!box || !txt) return;
+            txt.textContent = msg;
+            box.classList.remove("hidden");
+            clearTimeout(window._deptToastTimer);
+            window._deptToastTimer = setTimeout(() => box.classList.add("hidden"), 2500);
+        }
+
+        function deptCopyPhrase(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => deptShowToast("Kalimat disalin: " + text));
+            }
+        }
+
+        function openDeptDetail(modId) {
+            const mod = deptModules.find(m => String(m.id) === String(modId));
+            if (!mod) return;
+
+            document.getElementById("tab-learn")?.classList.add("hidden");
+            document.getElementById("tab-module-detail")?.classList.remove("hidden");
+
+            document.getElementById("detail-badge").textContent = mod.code;
+            document.getElementById("detail-title").textContent = mod.title;
+            document.getElementById("detail-goal").textContent = mod.goal;
+            document.getElementById("detail-start-quiz-btn").onclick = () => startQuiz(mod.id);
+            document.getElementById("detail-bottom-quiz-btn").onclick = () => startQuiz(mod.id);
+
+            const bodyEl = document.getElementById("module-detail-body");
+            bodyEl.innerHTML = `
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
+                    <h2 class="font-serif font-bold text-xl text-resort-charcoal">A. Word Bank (Kosakata Kunci)</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${(mod.wordBank || []).map(w => `
+                            <div class="p-3.5 rounded-2xl bg-resort-sand border border-stone-200 flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-bold text-sm text-resort-charcoal">${escapeDeptHtml(w.en)}</div>
+                                    <div class="text-xs text-stone-600">${escapeDeptHtml(w.id)}</div>
+                                </div>
+                                <div class="flex gap-1.5 shrink-0">
+                                    <button type="button" onclick="speakDeptText(this.dataset.t, 0.95)" data-t="${escapeDeptHtml(w.en)}" class="w-8 h-8 rounded-full bg-resort-emerald text-white text-xs flex items-center justify-center"><i class="fa-solid fa-volume-high"></i></button>
+                                    <button type="button" onclick="speakDeptText(this.dataset.t, 0.65)" data-t="${escapeDeptHtml(w.en)}" class="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-xs flex items-center justify-center">🐢</button>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
+                    <h2 class="font-serif font-bold text-xl text-resort-charcoal">B. Key Phrases (Kalimat Praktis)</h2>
+                    <div class="space-y-3">
+                        ${(mod.keyPhrases || []).map(p => `
+                            <div class="p-4 rounded-2xl bg-resort-sand/70 border border-stone-200 space-y-2">
+                                <span class="text-[11px] font-bold uppercase text-resort-gold">${escapeDeptHtml(p.situation)}</span>
+                                <p class="font-bold text-sm sm:text-base text-resort-charcoal">${escapeDeptHtml(p.en)}</p>
+                                <p class="text-xs sm:text-sm text-stone-600">${escapeDeptHtml(p.id)}</p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <button type="button" onclick="speakDeptText(this.dataset.t, 0.95)" data-t="${escapeDeptHtml(p.en)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                                    <button type="button" onclick="speakDeptText(this.dataset.t, 0.65)" data-t="${escapeDeptHtml(p.en)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                                    <button type="button" onclick="deptCopyPhrase(this.dataset.t)" data-t="${escapeDeptHtml(p.en)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-stone-700"><i class="fa-regular fa-copy mr-1"></i> Salin</button>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
+                    <h2 class="font-serif font-bold text-xl text-resort-charcoal">C. Cara Susun Kalimat (Sentence Builder)</h2>
+                    <div class="space-y-4">
+                        ${(mod.sentenceBuilder || []).map(sb => `
+                            <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+                                <h3 class="font-bold text-sm sm:text-base text-amber-950">${escapeDeptHtml(sb.title)}</h3>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${(sb.formula || []).map(part => `
+                                        <span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold ${part.fixed ? "bg-resort-emerald text-white" : "bg-white border-2 border-dashed border-amber-400 text-amber-950"}">
+                                            ${escapeDeptHtml(part.text)}
+                                        </span>
+                                    `).join("")}
+                                </div>
+                                <p class="text-xs sm:text-sm text-stone-700 bg-white/80 p-3 rounded-xl border border-amber-200/70">
+                                    <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> <b>Tips:</b> ${escapeDeptHtml(sb.tip)}
+                                </p>
+                                <div class="pt-1 space-y-1">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Contoh Kalimat:</span>
+                                    <p class="font-bold text-sm text-resort-charcoal">${escapeDeptHtml(sb.exampleEn)}</p>
+                                    <p class="text-xs text-stone-600">${escapeDeptHtml(sb.exampleId)}</p>
+                                    <div class="flex gap-2 pt-1.5">
+                                        <button type="button" onclick="speakDeptText(this.dataset.t, 0.95)" data-t="${escapeDeptHtml(sb.exampleEn)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                                        <button type="button" onclick="speakDeptText(this.dataset.t, 0.65)" data-t="${escapeDeptHtml(sb.exampleEn)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+
+                <div class="resort-card rounded-3xl p-5 sm:p-7 space-y-4">
+                    <h2 class="font-serif font-bold text-xl text-resort-charcoal">D. Cara Membalas (Quick Responses)</h2>
+                    <div class="space-y-4">
+                        ${(mod.quickResponses || []).map(qr => `
+                            <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+                                <div class="text-xs sm:text-sm font-semibold text-stone-700 bg-white p-3 rounded-xl border border-stone-200">${escapeDeptHtml(qr.guest)}</div>
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-resort-emerald block mb-1">Balasan Staf:</span>
+                                    <p class="font-bold text-sm sm:text-base text-resort-charcoal">${escapeDeptHtml(qr.staff)}</p>
+                                    <p class="text-xs text-stone-600 mt-0.5">${escapeDeptHtml(qr.id)}</p>
+                                </div>
+                                <p class="text-xs text-stone-600"><i class="fa-solid fa-circle-info text-resort-emerald mr-1"></i> ${escapeDeptHtml(qr.tip)}</p>
+                                <div class="flex gap-2 pt-1">
+                                    <button type="button" onclick="speakDeptText(this.dataset.t, 0.95)" data-t="${escapeDeptHtml(qr.staff)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-resort-emerald text-white text-xs font-bold"><i class="fa-solid fa-volume-high mr-1"></i> Normal</button>
+                                    <button type="button" onclick="speakDeptText(this.dataset.t, 0.65)" data-t="${escapeDeptHtml(qr.staff)}" class="btn-pill px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold">🐢 Pelan</button>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            `;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function backToDeptList() {
+            document.getElementById("tab-module-detail")?.classList.add("hidden");
+            document.getElementById("tab-learn")?.classList.remove("hidden");
+            updateDeptHeroAndProgress();
+            renderDepartmentPath();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        /* --- KUIS INTERAKTIF (Kompatibel dengan modal di js/layout.js) --- */
+        function startQuiz(modId) {
+            const mod = deptModules.find(m => String(m.id) === String(modId));
+            if (!mod || !Array.isArray(mod.quizzes) || !mod.quizzes.length) return;
+            currentDeptQuizMod = mod;
+            deptQuizIdx = 0;
+            deptQuizScore = 0;
+            document.getElementById("quiz-modal")?.classList.remove("hidden");
+            document.getElementById("quiz-modal")?.classList.add("flex");
+            renderDeptQuizQuestion();
+        }
+
+        function closeQuiz() {
+            document.getElementById("quiz-modal")?.classList.add("hidden");
+            document.getElementById("quiz-modal")?.classList.remove("flex");
+        }
+
+        function renderDeptQuizQuestion() {
+            const q = currentDeptQuizMod.quizzes[deptQuizIdx];
+            const pct = Math.round((deptQuizIdx / currentDeptQuizMod.quizzes.length) * 100);
+            document.getElementById("quiz-progress").style.width = `${pct}%`;
+            document.getElementById("quiz-question").textContent = q.question;
+
+            deptSelectedMcq = null;
+            deptSelectedWords = [];
+            deptQuizAnswered = false;
+
+            const actionBtn = document.getElementById("quiz-action-btn");
+            actionBtn.disabled = true;
+            actionBtn.textContent = "Periksa Jawaban";
+            actionBtn.className = "btn-pill w-full sm:w-auto sm:ml-auto px-8 py-4 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm uppercase tracking-wider text-white bg-stone-300 cursor-not-allowed transition-all";
+            document.getElementById("feedback-message").classList.add("hidden");
+
+            const optContainer = document.getElementById("quiz-options");
+            const wbArea = document.getElementById("quiz-wordbank-area");
+
+            if (q.type === "mcq") {
+                optContainer.classList.remove("hidden");
+                wbArea.classList.add("hidden");
+                optContainer.innerHTML = q.options.map((opt, i) => `
+                    <button type="button" onclick="selectDeptMcq(${i}, this)" class="mcq-opt-btn text-left p-4 rounded-2xl border-2 border-stone-200 hover:border-resort-emerald font-bold text-sm text-resort-charcoal transition">
+                        ${escapeDeptHtml(opt)}
+                    </button>
+                `).join("");
+            } else {
+                optContainer.classList.add("hidden");
+                wbArea.classList.remove("hidden");
+                wbArea.classList.add("flex");
+                const shuffled = [...q.words].sort(() => Math.random() - 0.5);
+                document.getElementById("wordbank-answer").innerHTML = "";
+                document.getElementById("wordbank-choices").innerHTML = shuffled.map(w => `
+                    <button type="button" onclick="pickDeptWord(this, this.dataset.w)" data-w="${escapeDeptHtml(w)}" class="btn-pill px-4 py-2.5 rounded-2xl bg-white border-2 border-stone-300 font-bold text-sm text-resort-charcoal hover:border-resort-emerald">
+                        ${escapeDeptHtml(w)}
+                    </button>
+                `).join("");
+            }
+        }
+
+        function selectDeptMcq(idx, btnEl) {
+            if (deptQuizAnswered) return;
+            deptSelectedMcq = idx;
+            document.querySelectorAll(".mcq-opt-btn").forEach(b => b.classList.remove("border-resort-emerald", "bg-emerald-50"));
+            btnEl.classList.add("border-resort-emerald", "bg-emerald-50");
+            enableDeptQuizBtn();
+        }
+
+        function pickDeptWord(btnEl, word) {
+            if (deptQuizAnswered) return;
+            btnEl.disabled = true;
+            btnEl.classList.add("opacity-30");
+            deptSelectedWords.push({ word, btnEl });
+            renderDeptWordBank();
+            enableDeptQuizBtn();
+        }
+
+        function renderDeptWordBank() {
+            document.getElementById("wordbank-answer").innerHTML = deptSelectedWords.map((item, idx) => `
+                <button type="button" onclick="removeDeptWord(${idx})" class="px-3.5 py-2 rounded-xl bg-resort-emerald text-white font-bold text-sm">
+                    ${escapeDeptHtml(item.word)}
+                </button>
+            `).join("");
+        }
+
+        function removeDeptWord(idx) {
+            if (deptQuizAnswered) return;
+            const removed = deptSelectedWords.splice(idx, 1)[0];
+            if (removed && removed.btnEl) {
+                removed.btnEl.disabled = false;
+                removed.btnEl.classList.remove("opacity-30");
+            }
+            renderDeptWordBank();
+        }
+
+        function enableDeptQuizBtn() {
+            const btn = document.getElementById("quiz-action-btn");
+            btn.disabled = false;
+            btn.className = "btn-pill w-full sm:w-auto sm:ml-auto px-8 py-4 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm uppercase tracking-wider text-white bg-resort-emerald hover:bg-emerald-800 cursor-pointer transition-all";
+        }
+
+        function handleQuizAction() {
+            const q = currentDeptQuizMod.quizzes[deptQuizIdx];
+            if (!deptQuizAnswered) {
+                deptQuizAnswered = true;
+                const isCorrect = q.type === "mcq"
+                    ? deptSelectedMcq === q.answer
+                    : deptSelectedWords.map(i => i.word).join(" ").trim().toLowerCase() === q.answerText.toLowerCase();
+                if (isCorrect) deptQuizScore++;
+
+                const fbMsg = document.getElementById("feedback-message");
+                const fbIcon = document.getElementById("feedback-icon");
+                const fbTitle = document.getElementById("feedback-title");
+                const fbSub = document.getElementById("feedback-sub");
+
+                fbMsg.classList.remove("hidden");
+                fbIcon.className = `w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0 ${isCorrect ? "bg-emerald-100 text-resort-emerald" : "bg-rose-100 text-rose-600"}`;
+                fbIcon.innerHTML = isCorrect ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-xmark"></i>';
+                fbTitle.textContent = isCorrect ? "Tepat Sekali!" : "Kurang Tepat";
+                fbSub.textContent = isCorrect ? "Pertahankan!" : `Jawaban benar: ${q.type === "mcq" ? q.options[q.answer] : q.answerText}`;
+
+                document.getElementById("quiz-action-btn").textContent = deptQuizIdx < currentDeptQuizMod.quizzes.length - 1 ? "Lanjut" : "Selesai";
+            } else {
+                deptQuizIdx++;
+                if (deptQuizIdx < currentDeptQuizMod.quizzes.length) {
+                    renderDeptQuizQuestion();
+                } else {
+                    closeQuiz();
+                    if (!deptCompleted.includes(String(currentDeptQuizMod.id))) {
+                        deptCompleted.push(String(currentDeptQuizMod.id));
+                        localStorage.setItem("kaura_completed_modules", JSON.stringify(deptCompleted));
+                    }
+                    const acc = Math.round((deptQuizScore / currentDeptQuizMod.quizzes.length) * 100);
+                    document.getElementById("complete-accuracy").textContent = `${acc}%`;
+                    document.getElementById("complete-modal")?.classList.remove("hidden");
+                    document.getElementById("complete-modal")?.classList.add("flex");
+                }
+            }
+        }
+
+        function finishLesson() {
+            document.getElementById("complete-modal")?.classList.add("hidden");
+            document.getElementById("complete-modal")?.classList.remove("flex");
+            updateDeptHeroAndProgress();
+            renderDepartmentPath();
+        }
+
         renderKauraLayout("Department Module", "fa-sitemap");
         initDepartmentPage();
     </script>
