@@ -1,7 +1,7 @@
 /**
-- js/layout.js
-- Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
-- Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
+ * js/layout.js
+ * Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
+ * Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
  */
 
 if (typeof tailwind !== 'undefined') {
@@ -59,7 +59,7 @@ const KAURA_MENU = [
             { id: "dnav-storytranslate", href: "story-translate.html", icon: "fa-language", label: "Story Translate", style: "game" },
             { id: "dnav-wordblaster", href: "word-blaster.html", icon: "fa-jet-fighter-up", label: "Word Blaster (Arcade)", style: "game" },
             { id: "dnav-adjectivegame", href: "adjective-match.html", icon: "fa-palette", label: "Adjective Match (Kata Sifat)", style: "game" },
-            { id: "dnav-sentencequest", href: "sentence-quest.html", icon: "fa-feather-pointed", label: "Sentence Quest (Grammar)", style: "game"}
+            { id: "dnav-sentencequest", href: "sentence-quest.html", icon: "fa-feather-pointed", label: "Sentence Quest (Grammar)", style: "game" }
         ]
     },
     {
@@ -76,13 +76,15 @@ const KAURA_MENU = [
     }
 ];
 
-function escapeHtml(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+if (typeof window.escapeHtml !== 'function') {
+    window.escapeHtml = function (value) {
+        return String(value ?? "")
+            .replace(/&/g, "&")
+            .replace(/</g, "<")
+            .replace(/>/g, ">")
+            .replace(/"/g, """)
+            .replace(/'/g, "'");
+    };
 }
 
 function getActiveKauraUser() {
@@ -106,14 +108,20 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
     const currentFile = window.location.pathname.split("/").pop() || "index.html";
     const currentSearch = window.location.search || "";
     const activeUser = getActiveKauraUser();
-    const safeUserName = activeUser ? escapeHtml(activeUser.name) : "";
-    const safeUsername = activeUser && activeUser.username ? `@${escapeHtml(activeUser.username)}` : "";
+    const safeUserName = activeUser ? window.escapeHtml(activeUser.name) : "";
+    const safeUsername = activeUser && activeUser.username ? `@${window.escapeHtml(activeUser.username)}` : "";
 
     const menuHtml = KAURA_MENU.map(group => {
         const links = group.items.map(item => {
-            const isActive = item.href.includes("?")
-                ? (currentFile + currentSearch) === item.href
-                : (currentFile === item.href && currentSearch === "");
+            let isActive = false;
+            if (item.href.includes("?")) {
+                isActive = (currentFile + currentSearch) === item.href;
+            } else if (item.href === "index.html") {
+                isActive = currentFile === "index.html" && currentSearch === "";
+            } else {
+                isActive = currentFile === item.href;
+            }
+
             let btnClass = "";
             let iconClass = "";
 
@@ -202,7 +210,7 @@ function renderKauraLayout(activeBadgeLabel = "Kaura Learning", activeBadgeIcon 
                         <div id="navRoomBadge" class="hidden items-center gap-1.5 bg-emerald-50 border border-emerald-300 px-3 py-1.5 rounded-full">
                             <span class="text-[11px] text-resort-emerald font-semibold">Room:</span>
                             <span id="displayRoomCode" class="font-mono font-extrabold text-resort-emerald tracking-wider text-xs">------</span>
-                            <button onclick="copyRoomCode()" title="Salin Kode" class="text-resort-gold hover:text-amber-700 ml-0.5">
+                            <button onclick="if(typeof copyRoomCode==='function')copyRoomCode()" title="Salin Kode" class="text-resort-gold hover:text-amber-700 ml-0.5">
                                 <i class="fa-regular fa-copy text-xs"></i>
                             </button>
                         </div>
