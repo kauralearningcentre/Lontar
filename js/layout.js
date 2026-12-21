@@ -1,7 +1,7 @@
 /**
- * js/layout.js
- * Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
- * Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
+- js/layout.js
+- Pengelola Header, Side Drawer Menu, Modal Kuis, dan Elemen Global (1 Pintu)
+- Edit KAURA_MENU di bawah ini untuk menambah atau mengubah halaman di seluruh situs!
  */
 
 if (typeof tailwind !== 'undefined') {
@@ -52,6 +52,7 @@ const KAURA_MENU = [
     {
         category: "Mini-Game Latihan",
         items: [
+            { id: "dnav-duel", href: "duel-lobby.html", icon: "fa-bolt", label: "Duel Arena (1v1)", style: "game", tag: "Duel" },
             { id: "dnav-gameshub", href: "index.html?view=games", icon: "fa-grip", label: "Semua Mini-Game (6)", style: "default" },
             { id: "dnav-jumble", href: "word-jumble.html", icon: "fa-gamepad", label: "Word Jumble", style: "game" },
             { id: "dnav-speedword", href: "speed-word.html", icon: "fa-stopwatch", label: "Speed Word", style: "game" },
@@ -77,11 +78,11 @@ const KAURA_MENU = [
 
 function escapeHtml(value) {
     return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
 }
 
 function getActiveKauraUser() {
