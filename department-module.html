@@ -20,57 +20,100 @@
     <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
 
         <!-- ========================================================= -->
-        <!-- 1. DAFTAR MODUL DEPARTEMEN                                -->
+        <!-- 1. PILIHAN KARTU DEPARTEMEN (TAMPIL PERTAMA KALI)         -->
         <!-- ========================================================= -->
-        <section id="tab-learn" class="tab-content">
-            <div class="mb-4">
+        <section id="tab-dept-hub" class="tab-content space-y-6">
+            <div>
                 <a href="index.html" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-sm">
                     <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
                     <span>Kembali ke Beranda</span>
                 </a>
             </div>
 
-            <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-5 sm:p-9 mb-6 shadow-md border border-emerald-900">
-                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 shadow-md border border-emerald-900">
+                <div class="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-amber-400/15 blur-3xl"></div>
+                <div class="pointer-events-none absolute -bottom-20 -left-12 w-56 h-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
                     <div class="lg:col-span-2">
-                        <span id="dept-hero-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
                             <i class="fa-solid fa-sitemap"></i> Kaura Learning Centre • Department Module
                         </span>
-                        <h1 id="dept-hero-title" class="font-serif font-bold text-2xl sm:text-4xl mt-3 leading-snug text-white">
-                            Department Module: Semua Divisi Hotel
+                        <h1 class="font-serif font-extrabold text-2xl sm:text-4xl mt-3 leading-tight text-white">
+                            Pilih Departemen Kamu
                         </h1>
-                        <p id="dept-hero-desc" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-xl leading-relaxed">
-                            Materi bahasa Inggris praktis khusus divisi kerja: Front Office, Housekeeping, F&B Service, Kitchen, SPA, Security, dan Engineering.
+                        <p class="text-emerald-50/90 text-sm sm:text-base mt-2 max-w-xl leading-relaxed">
+                            Klik salah satu kartu departemen di bawah untuk langsung masuk ke daftar materi dan latihan kuis khusus divisi tersebut.
                         </p>
                     </div>
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5">
-                        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-50 mb-2">
-                            <span id="dept-progress-label">Progres Semua Departemen</span>
-                            <span id="dept-progress-text" class="text-amber-300">0/0 Modul</span>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-inner">
+                        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-50 mb-2.5">
+                            <span>Total Progres Divisi</span>
+                            <span id="hub-progress-text" class="text-amber-300 font-extrabold">0/0 Modul</span>
                         </div>
-                        <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden mb-1">
-                            <div id="dept-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        <div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden mb-2">
+                            <div id="hub-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
                         </div>
+                        <p class="text-[11px] text-emerald-100/80 font-medium">7 Departemen Hotel & Resort</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Filter 7 Departemen & Pencarian -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5">
-                <div id="dept-filter-bar" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+            <!-- Grid Kartu 7 Departemen -->
+            <div id="dept-hub-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
 
-                <div class="relative w-full lg:w-64 shrink-0 lg:ml-auto">
+        <!-- ========================================================= -->
+        <!-- 2. DAFTAR MODUL DALAM DEPARTEMEN TERPILIH                 -->
+        <!-- ========================================================= -->
+        <section id="tab-learn" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <button type="button" onclick="backToDeptHub()" class="btn-pill inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-sm w-fit">
+                    <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                    <span>Kembali ke Daftar Departemen</span>
+                </button>
+
+                <div class="relative w-full sm:w-72">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
-                    <input type="text" id="dept-search-input" onkeyup="renderDepartmentPath()" placeholder="Cari topik modul..."
-                        class="w-full pl-9 pr-3.5 py-2.5 bg-white border border-stone-300 rounded-full text-xs font-semibold text-resort-charcoal focus:outline-none focus:border-resort-emerald">
+                    <input type="text" id="dept-search-input" onkeyup="renderDepartmentPath()" placeholder="Cari topik atau kata kunci modul..."
+                        class="w-full pl-9 pr-4 py-2.5 bg-white border border-stone-300 rounded-full text-xs font-semibold text-resort-charcoal shadow-sm focus:outline-none focus:border-resort-emerald focus:ring-2 focus:ring-emerald-100 transition">
                 </div>
             </div>
 
+            <!-- Hero Departemen Terpilih -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 shadow-md border border-emerald-900">
+                <div class="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-amber-400/15 blur-3xl"></div>
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                    <div class="lg:col-span-2">
+                        <span id="dept-hero-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                            <i class="fa-solid fa-sitemap"></i> Kaura Learning Centre
+                        </span>
+                        <h1 id="dept-hero-title" class="font-serif font-extrabold text-2xl sm:text-4xl mt-3 leading-tight text-white">
+                            Track Departemen
+                        </h1>
+                        <p id="dept-hero-desc" class="text-emerald-50/90 text-sm sm:text-base mt-2 max-w-xl leading-relaxed">
+                            Deskripsi departemen...
+                        </p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-inner">
+                        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-50 mb-2.5">
+                            <span id="dept-progress-label">Progres Departemen</span>
+                            <span id="dept-progress-text" class="text-amber-300 font-extrabold">0/0 Modul</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden mb-2">
+                            <div id="dept-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-[11px] text-emerald-100/80 font-medium">Selesaikan kuis untuk menuntaskan modul</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Kartu Modul -->
             <div id="dept-learning-path" class="space-y-8"></div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- 2. DETAIL MODUL                                           -->
+        <!-- 3. DETAIL MODUL                                           -->
         <!-- ========================================================= -->
         <section id="tab-module-detail" class="tab-content hidden">
             <div class="flex items-center justify-between gap-2.5 mb-5">
@@ -79,7 +122,7 @@
                     <span>Kembali ke Daftar Modul</span>
                 </button>
             </div>
-            <div class="bg-resort-emerald text-white rounded-3xl p-5 sm:p-8 mb-6 shadow-md">
+            <div class="bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white rounded-3xl p-6 sm:p-8 mb-6 shadow-md">
                 <span id="detail-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full">Module</span>
                 <h1 id="detail-title" class="font-serif font-bold text-2xl sm:text-3xl mt-2.5 text-white">Judul Modul</h1>
                 <p id="detail-goal" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-2xl">Goal modul...</p>
@@ -113,22 +156,77 @@
     <script src="js/data-dept-security.js"></script>
     <script src="js/data-dept-engineering.js"></script>
 
-    <!-- LOGIKA LANGSUNG DI DALAM HTML (TANPA js/department.js) -->
+    <!-- LOGIKA LANGSUNG DI DALAM HTML -->
     <script>
-        const DEPT_META = [
-            { id: "all", label: "Semua Departemen", icon: "fa-layer-group", title: "Department Module: Semua Divisi Hotel", desc: "Materi bahasa Inggris praktis khusus divisi kerja: Front Office, Housekeeping, F&B Service, Kitchen, SPA, Security, dan Engineering." },
-            { id: "fo", label: "Front Office", icon: "fa-bell-concierge", title: "Front Office Track", desc: "Sapaan meja depan, registrasi, check-in, check-out, dan penanganan kebutuhan tamu." },
-            { id: "hk", label: "Housekeeping", icon: "fa-broom", title: "Housekeeping Track", desc: "Etika mengetuk pintu, pembersihan kamar, turndown service, dan perlengkapan kamar." },
-            { id: "fb", label: "F&B Service", icon: "fa-utensils", title: "F&B Service Track", desc: "Menyambut tamu restoran, menawarkan menu, mencatat pesanan, alergi makanan, dan tagihan." },
-            { id: "kitchen", label: "Kitchen", icon: "fa-fire-burner", title: "Kitchen Track", desc: "Koordinasi dapur, istilah bahan masakan, instruksi kebersihan, dan standar penyajian." },
-            { id: "spa", label: "SPA", icon: "fa-spa", title: "SPA Track", desc: "Konsultasi perawatan, menanyakan preferensi tekanan pijat, dan etika ruang terapi." },
-            { id: "security", label: "Security", icon: "fa-shield-halved", title: "Security Track", desc: "Pemeriksaan kendaraan, pengaturan parkir, teguran sopan, dan prosedur darurat." },
-            { id: "engineering", label: "Engineering", icon: "fa-screwdriver-wrench", title: "Engineering Track", desc: "Pengecekan AC, listrik, saluran air, perbaikan fasilitas kamar, dan koordinasi teknis." }
+        const DEPT_LIST = [
+            {
+                id: "fo",
+                label: "Front Office",
+                icon: "fa-bell-concierge",
+                title: "Front Office Track",
+                desc: "Sapaan meja depan, registrasi, check-in, check-out, dan penanganan kebutuhan tamu.",
+                iconBg: "bg-emerald-50 text-resort-emerald group-hover:bg-resort-emerald group-hover:text-amber-300",
+                badgeCls: "bg-emerald-50 text-resort-emerald"
+            },
+            {
+                id: "hk",
+                label: "Housekeeping",
+                icon: "fa-broom",
+                title: "Housekeeping Track",
+                desc: "Etika mengetuk pintu, pembersihan kamar, turndown service, dan perlengkapan kamar.",
+                iconBg: "bg-sky-50 text-sky-700 group-hover:bg-sky-700 group-hover:text-white",
+                badgeCls: "bg-sky-50 text-sky-800"
+            },
+            {
+                id: "fb",
+                label: "F&B Service",
+                icon: "fa-utensils",
+                title: "F&B Service Track",
+                desc: "Menyambut tamu restoran, menawarkan menu, mencatat pesanan, alergi makanan, dan tagihan.",
+                iconBg: "bg-amber-50 text-amber-700 group-hover:bg-amber-500 group-hover:text-white",
+                badgeCls: "bg-amber-50 text-amber-800"
+            },
+            {
+                id: "kitchen",
+                label: "Kitchen",
+                icon: "fa-fire-burner",
+                title: "Kitchen Track",
+                desc: "Koordinasi dapur, istilah bahan masakan, instruksi kebersihan, dan standar penyajian.",
+                iconBg: "bg-orange-50 text-orange-700 group-hover:bg-orange-600 group-hover:text-white",
+                badgeCls: "bg-orange-50 text-orange-800"
+            },
+            {
+                id: "spa",
+                label: "SPA",
+                icon: "fa-spa",
+                title: "SPA Track",
+                desc: "Konsultasi perawatan, menanyakan preferensi tekanan pijat, dan etika ruang terapi.",
+                iconBg: "bg-purple-50 text-purple-700 group-hover:bg-purple-600 group-hover:text-white",
+                badgeCls: "bg-purple-50 text-purple-800"
+            },
+            {
+                id: "security",
+                label: "Security",
+                icon: "fa-shield-halved",
+                title: "Security Track",
+                desc: "Pemeriksaan kendaraan, pengaturan parkir, teguran sopan, dan prosedur darurat.",
+                iconBg: "bg-slate-100 text-slate-700 group-hover:bg-slate-800 group-hover:text-amber-300",
+                badgeCls: "bg-slate-100 text-slate-700"
+            },
+            {
+                id: "engineering",
+                label: "Engineering",
+                icon: "fa-screwdriver-wrench",
+                title: "Engineering Track",
+                desc: "Pengecekan AC, listrik, saluran air, perbaikan fasilitas kamar, dan koordinasi teknis.",
+                iconBg: "bg-teal-50 text-teal-700 group-hover:bg-teal-700 group-hover:text-white",
+                badgeCls: "bg-teal-50 text-teal-800"
+            }
         ];
 
         let deptModules = [];
         let deptCompleted = [];
-        let activeDeptFilter = "all";
+        let activeDeptId = null;
         let currentDeptQuizMod = null;
         let deptQuizIdx = 0;
         let deptQuizScore = 0;
@@ -137,13 +235,13 @@
         let deptQuizAnswered = false;
 
         function escapeDeptHtml(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
+            return String(value ?? "")
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """)
+                .replace(/'/g, "'");
+        }
 
         function loadDeptData() {
             deptModules = [
@@ -163,70 +261,108 @@
             }
         }
 
-        function initDepartmentPage() {
-            loadDeptData();
-            const urlDept = new URLSearchParams(window.location.search).get("dept");
-            if (urlDept && DEPT_META.some(d => d.id === urlDept)) {
-                activeDeptFilter = urlDept;
-            }
-            renderDeptFilterBar();
-            updateDeptHeroAndProgress();
-            renderDepartmentPath();
+        function showDeptSection(sectionId) {
+            ["tab-dept-hub", "tab-learn", "tab-module-detail"].forEach(id => {
+                document.getElementById(id)?.classList.toggle("hidden", id !== sectionId);
+            });
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
-        function renderDeptFilterBar() {
-            const bar = document.getElementById("dept-filter-bar");
-            if (!bar) return;
+        function initDepartmentPage() {
+            loadDeptData();
+            renderDeptHub();
 
-            bar.innerHTML = DEPT_META.map(d => {
-                const isActive = activeDeptFilter === d.id;
-                const count = d.id === "all"
-                    ? deptModules.length
-                    : deptModules.filter(m => m.track === d.id).length;
+            const urlDept = new URLSearchParams(window.location.search).get("dept");
+            if (urlDept && DEPT_LIST.some(d => d.id === urlDept)) {
+                openDepartment(urlDept);
+            } else {
+                showDeptSection("tab-dept-hub");
+            }
+        }
 
-                const cls = isActive
-                    ? "bg-resort-emerald text-white border-resort-emerald"
-                    : "bg-white border-stone-300 text-stone-700 hover:bg-stone-100";
+        function renderDeptHub() {
+            const totalMods = deptModules.length;
+            const totalDone = deptModules.filter(m => deptCompleted.includes(String(m.id))).length;
+            const totalPct = totalMods ? Math.round((totalDone / totalMods) * 100) : 0;
+
+            const hubText = document.getElementById("hub-progress-text");
+            const hubBar = document.getElementById("hub-progress-bar");
+            if (hubText) hubText.textContent = `${totalDone}/${totalMods} Modul`;
+            if (hubBar) hubBar.style.width = `${totalPct}%`;
+
+            const grid = document.getElementById("dept-hub-grid");
+            if (!grid) return;
+
+            grid.innerHTML = DEPT_LIST.map(d => {
+                const mods = deptModules.filter(m => m.track === d.id);
+                const done = mods.filter(m => deptCompleted.includes(String(m.id))).length;
+                const pct = mods.length ? Math.round((done / mods.length) * 100) : 0;
 
                 return `
-                    <button type="button" onclick="setDeptFilter('${d.id}')"
-                        class="btn-pill px-4 py-2 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition ${cls}">
-                        <i class="fa-solid ${d.icon}"></i>
-                        <span>${d.label} (${count})</span>
+                    <button type="button" onclick="openDepartment('${d.id}')"
+                        class="resort-card group text-left cursor-pointer rounded-3xl p-6 flex flex-col justify-between gap-5 hover:border-resort-emerald/60">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <span class="w-12 h-12 rounded-2xl ${d.iconBg} flex items-center justify-center text-xl transition-colors">
+                                    <i class="fa-solid ${d.icon}"></i>
+                                </span>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${d.badgeCls}">
+                                    ${mods.length} Modul
+                                </span>
+                            </div>
+                            <h2 class="font-serif font-bold text-xl text-resort-charcoal group-hover:text-resort-emerald transition-colors">
+                                ${d.label}
+                            </h2>
+                            <p class="text-xs sm:text-sm text-stone-600 mt-1.5 leading-relaxed">
+                                ${d.desc}
+                            </p>
+                        </div>
+
+                        <div class="space-y-3 pt-3 border-t border-stone-100 w-full">
+                            <div class="flex items-center justify-between text-[11px] font-bold text-stone-500">
+                                <span>Progres</span>
+                                <span class="text-resort-emerald">${done}/${mods.length} (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-resort-emerald rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs font-extrabold text-resort-emerald pt-1">
+                                <span>Buka Materi</span>
+                                <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                            </div>
+                        </div>
                     </button>
                 `;
             }).join("");
         }
 
-        function setDeptFilter(deptId) {
-            activeDeptFilter = deptId;
-            renderDeptFilterBar();
+        function openDepartment(deptId) {
+            activeDeptId = deptId;
+            const searchEl = document.getElementById("dept-search-input");
+            if (searchEl) searchEl.value = "";
             updateDeptHeroAndProgress();
             renderDepartmentPath();
+            showDeptSection("tab-learn");
+        }
+
+        function backToDeptHub() {
+            activeDeptId = null;
+            renderDeptHub();
+            showDeptSection("tab-dept-hub");
         }
 
         function updateDeptHeroAndProgress() {
-            const meta = DEPT_META.find(d => d.id === activeDeptFilter) || DEPT_META[0];
-            const targetMods = activeDeptFilter === "all"
-                ? deptModules
-                : deptModules.filter(m => m.track === activeDeptFilter);
-
+            const meta = DEPT_LIST.find(d => d.id === activeDeptId) || DEPT_LIST[0];
+            const targetMods = deptModules.filter(m => m.track === meta.id);
             const doneCount = targetMods.filter(m => deptCompleted.includes(String(m.id))).length;
             const pct = targetMods.length ? Math.round((doneCount / targetMods.length) * 100) : 0;
 
-            const badgeEl = document.getElementById("dept-hero-badge");
-            const titleEl = document.getElementById("dept-hero-title");
-            const descEl = document.getElementById("dept-hero-desc");
-            const labelEl = document.getElementById("dept-progress-label");
-            const textEl = document.getElementById("dept-progress-text");
-            const barEl = document.getElementById("dept-progress-bar");
-
-            if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid ${meta.icon}"></i> Kaura Learning Centre • ${meta.label}`;
-            if (titleEl) titleEl.textContent = meta.title;
-            if (descEl) descEl.textContent = meta.desc;
-            if (labelEl) labelEl.textContent = activeDeptFilter === "all" ? "Progres Semua Departemen" : `Progres ${meta.label}`;
-            if (textEl) textEl.textContent = `${doneCount}/${targetMods.length} Modul`;
-            if (barEl) barEl.style.width = `${pct}%`;
+            document.getElementById("dept-hero-badge").innerHTML = `<i class="fa-solid ${meta.icon}"></i> Kaura Learning Centre • ${meta.label}`;
+            document.getElementById("dept-hero-title").textContent = meta.title;
+            document.getElementById("dept-hero-desc").textContent = meta.desc;
+            document.getElementById("dept-progress-label").textContent = `Progres ${meta.label}`;
+            document.getElementById("dept-progress-text").textContent = `${doneCount}/${targetMods.length} Modul`;
+            document.getElementById("dept-progress-bar").style.width = `${pct}%`;
         }
 
         function renderDepartmentPath() {
@@ -235,7 +371,7 @@
 
             const query = (document.getElementById("dept-search-input")?.value || "").toLowerCase().trim();
             const filtered = deptModules.filter(m => {
-                const matchTrack = activeDeptFilter === "all" || m.track === activeDeptFilter;
+                const matchTrack = m.track === activeDeptId;
                 const matchQuery = !query
                     || String(m.title || "").toLowerCase().includes(query)
                     || String(m.goal || "").toLowerCase().includes(query)
@@ -244,32 +380,55 @@
             });
 
             if (!filtered.length) {
-                container.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-stone-200 text-stone-500 text-sm">Belum ada materi untuk filter atau kata kunci ini.</div>`;
+                container.innerHTML = `
+                    <div class="p-10 text-center bg-white rounded-3xl border border-stone-200 shadow-sm">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center text-2xl mb-3">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <p class="font-bold text-resort-charcoal text-sm">Belum ada materi ditemukan</p>
+                        <p class="text-xs text-stone-500 mt-1">Materi untuk departemen ini sedang disiapkan atau coba kata kunci lain.</p>
+                    </div>`;
                 return;
             }
 
-            container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
+            container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">` + filtered.map(mod => {
                 const isDone = deptCompleted.includes(String(mod.id));
                 const safeId = escapeDeptHtml(mod.id);
+                const phraseCount = Array.isArray(mod.keyPhrases) ? mod.keyPhrases.length : 0;
+                const quizCount = Array.isArray(mod.quizzes) ? mod.quizzes.length : 0;
+                const iconClass = mod.icon || "fa-book-open";
+
                 return `
-                    <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div class="resort-card group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald/50">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-3">
-                                <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-amber-50 text-amber-900 border border-amber-200"}">
-                                    ${escapeDeptHtml(mod.code)}
-                                </span>
-                                ${isDone ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>' : ""}
+                            <div class="flex items-start justify-between gap-3 mb-4">
+                                <div class="w-11 h-11 rounded-2xl ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-emerald-50 text-resort-emerald group-hover:bg-resort-emerald group-hover:text-amber-300"} flex items-center justify-center text-lg shrink-0 transition-colors">
+                                    <i class="fa-solid ${escapeDeptHtml(iconClass)}"></i>
+                                </div>
+                                <div class="flex flex-col items-end gap-1">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-amber-50 text-amber-900 border border-amber-200"}">
+                                        ${escapeDeptHtml(mod.code)}
+                                    </span>
+                                    ${isDone ? '<span class="text-[11px] font-bold text-resort-emerald"><i class="fa-solid fa-circle-check mr-0.5"></i> Selesai</span>' : ""}
+                                </div>
                             </div>
-                            <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${escapeDeptHtml(mod.title)}</h3>
-                            <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${escapeDeptHtml(mod.goal)}</p>
+                            <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug group-hover:text-resort-emerald transition-colors">${escapeDeptHtml(mod.title)}</h3>
+                            <p class="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed line-clamp-3">${escapeDeptHtml(mod.goal)}</p>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
-                            <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
-                            </button>
-                            <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-play"></i> Mulai Kuis
-                            </button>
+
+                        <div class="space-y-3 pt-3 border-t border-stone-100">
+                            <div class="flex items-center gap-3 text-[11px] font-semibold text-stone-500">
+                                <span><i class="fa-regular fa-comment-dots text-resort-emerald mr-1"></i>${phraseCount} Frasa</span>
+                                <span><i class="fa-regular fa-circle-check text-amber-600 mr-1"></i>${quizCount} Kuis</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
+                                </button>
+                                <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-play"></i> Mulai Kuis
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -309,9 +468,6 @@
         function openDeptDetail(modId) {
             const mod = deptModules.find(m => String(m.id) === String(modId));
             if (!mod) return;
-
-            document.getElementById("tab-learn")?.classList.add("hidden");
-            document.getElementById("tab-module-detail")?.classList.remove("hidden");
 
             document.getElementById("detail-badge").textContent = mod.code;
             document.getElementById("detail-title").textContent = mod.title;
@@ -408,18 +564,16 @@
                     </div>
                 </div>
             `;
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            showDeptSection("tab-module-detail");
         }
 
         function backToDeptList() {
-            document.getElementById("tab-module-detail")?.classList.add("hidden");
-            document.getElementById("tab-learn")?.classList.remove("hidden");
             updateDeptHeroAndProgress();
             renderDepartmentPath();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            showDeptSection("tab-learn");
         }
 
-        /* --- KUIS INTERAKTIF (Kompatibel dengan modal di js/layout.js) --- */
+        /* --- KUIS INTERAKTIF --- */
         function startQuiz(modId) {
             const mod = deptModules.find(m => String(m.id) === String(modId));
             if (!mod || !Array.isArray(mod.quizzes) || !mod.quizzes.length) return;
@@ -560,8 +714,11 @@
         function finishLesson() {
             document.getElementById("complete-modal")?.classList.add("hidden");
             document.getElementById("complete-modal")?.classList.remove("flex");
-            updateDeptHeroAndProgress();
-            renderDepartmentPath();
+            renderDeptHub();
+            if (activeDeptId) {
+                updateDeptHeroAndProgress();
+                renderDepartmentPath();
+            }
         }
 
         renderKauraLayout("Department Module", "fa-sitemap");
