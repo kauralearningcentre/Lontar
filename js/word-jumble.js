@@ -1,6 +1,31 @@
+import { listenDuelRoom, updateDuelScore, markDuelFinished } from "./duel-manager.js";
+
 (function () {
     const BEST_KEY = 'kaura_jumble_best_score_v2';
     const MAX_LIVES = 3;
+
+    // ================= DUEL MODE CONFIG =================
+    const urlParams = new URLSearchParams(window.location.search);
+    const isDuelMode = urlParams.get('mode') === 'duel';
+    const duelRoom = urlParams.get('room') || '';
+    const myRole = urlParams.get('role') || 'p1';
+    const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
+    const duelSeed = Number(urlParams.get('seed')) || null;
+    let rngState = duelSeed || 123456;
+    let enemyFinished = false;
+    let enemyScoreVal = 0;
+    let enemyNameVal = 'Lawan';
+
+    function seededRandom() {
+        rngState = (rngState * 9301 + 49297) % 233280;
+        return rngState / 233280;
+    }
+
+    function nextRand() {
+        return isDuelMode && duelSeed ? seededRandom() : Math.random();
+    }
+    // ====================================================
+
     let mode = 'survival';
     let vocab = Array.isArray(window.wordJumbleData) ? window.wordJumbleData : [];
     let queues = { 1: [], 2: [], 3: [] };
@@ -33,11 +58,61 @@
     const shuffle = (items) => {
         const result = [...items];
         for (let i = result.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(nextRand() * (i + 1));
             [result[i], result[j]] = [result[j], result[i]];
         }
         return result;
     };
+
+    function initDuelListener() {
+        if (!isDuelMode || !duelRoom) return;
+        const bar = byId('duelScoreBar');
+        if (bar) bar.classList.remove('hidden');
+
+        listenDuelRoom(duelRoom, (data) => {
+            if (!data || !data.players) return;
+            const enemy = data.players[enemyRole];
+            if (enemy) {
+                enemyNameVal = enemy.name || 'Lawan';
+                enemyScoreVal = Number(enemy.score) || 0;
+                enemyFinished = !!enemy.finished;
+
+                const nameEl = byId('enemyName');
+                const scoreEl = byId('enemyScore');
+                const statusEl = byId('enemyStatus');
+                if (nameEl) nameEl.textContent = enemyNameVal;
+                if (scoreEl) scoreEl.textContent = String(enemyScoreVal);
+                if (statusEl) {
+                    statusEl.textContent = enemyFinished ? 'Selesai' : 'Bermain';
+                    statusEl.className = enemyFinished
+                        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+                        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+                }
+                updateDuelResultBanner();
+            }
+        });
+    }
+
+    function updateDuelResultBanner() {
+        if (!isDuelMode) return;
+        const resultEl = byId('duelResultText');
+        if (!resultEl) return;
+        if (!enemyFinished) {
+            resultEl.textContent = `Menunggu ${enemyNameVal} selesai... (Skor lawan sementara: ${enemyScoreVal})`;
+            resultEl.className = 'text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-3';
+            return;
+        }
+        if (score > enemyScoreVal) {
+            resultEl.textContent = `MENANG! Kamu ${score} vs ${enemyNameVal} ${enemyScoreVal}`;
+            resultEl.className = 'text-sm font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 mt-3';
+        } else if (score < enemyScoreVal) {
+            resultEl.textContent = `KALAH! Kamu ${score} vs ${enemyNameVal} ${enemyScoreVal}`;
+            resultEl.className = 'text-sm font-extrabold text-rose-800 bg-rose-50 border border-rose-300 rounded-xl p-2.5 mt-3';
+        } else {
+            resultEl.textContent = `SERI! Kamu ${score} vs ${enemyNameVal} ${enemyScoreVal}`;
+            resultEl.className = 'text-sm font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-300 rounded-xl p-2.5 mt-3';
+        }
+    }
 
     function clearPendingTimers() {
         clearInterval(timerId);
@@ -163,6 +238,7 @@
 
     function startRun() {
         clearPendingTimers();
+        if (isDuelMode && duelSeed) rngState = duelSeed;
         byId('wj-skip-modal')?.classList.add('hidden');
         solved = 0;
         score = 0;
@@ -228,7 +304,7 @@
         const decoyCount = currentLevel === 2 ? 2 : currentLevel === 3 ? 4 : 0;
         const availableLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(char => !target.includes(char));
         const decoys = availableLetters.length
-            ? Array.from({ length: decoyCount }, () => availableLetters[Math.floor(Math.random() * availableLetters.length)])
+            ? Array.from({ length: decoyCount }, () => availableLetters[Math.floor(nextRand() * availableLetters.length)])
             : [];
         tiles = shuffle([...target, ...decoys].map((char, id) => ({ char, id, used: false })));
         hints = getHintsForLevel(currentLevel, mode);
@@ -348,6 +424,9 @@
                     best = score;
                     localStorage.setItem(BEST_KEY, String(best));
                 }
+                if (isDuelMode && duelRoom) {
+                    updateDuelScore(duelRoom, myRole, score);
+                }
             }
             byId('score').textContent = String(score);
             byId('best').textContent = String(best);
@@ -378,6 +457,10 @@
             timerId = null;
             byId('final-score').textContent = String(score);
             byId('final-best').textContent = String(best);
+            if (isDuelMode && duelRoom) {
+                markDuelFinished(duelRoom, myRole, score);
+                updateDuelResultBanner();
+            }
             saveSurvivalScore();
             if (gameOverTimeoutId) clearTimeout(gameOverTimeoutId);
             gameOverTimeoutId = setTimeout(() => {
@@ -559,5 +642,11 @@
         best = Number(localStorage.getItem(BEST_KEY)) || 0;
         byId('best').textContent = String(best);
         renderLives();
+
+        if (isDuelMode && duelRoom) {
+            initDuelListener();
+            mode = 'survival';
+            startRun();
+        }
     });
 })();
