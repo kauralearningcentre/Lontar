@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/layout.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="css/style.css" />
 
@@ -111,6 +112,18 @@
   <div id="app-layout"></div>
 
   <main class="max-w-2xl mx-auto px-3 py-3 sm:px-5 sm:py-6 relative">
+    <!-- DUEL MODE LIVE SCORE BAR (otomatis muncul saat ?mode=duel) -->
+    <div id="duelScoreBar" class="hidden mb-3 bg-indigo-900 text-white px-4 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs sm:text-sm font-bold shadow">
+      <span class="flex items-center gap-1.5 min-w-0">
+        <i class="fa-solid fa-bolt text-amber-400"></i>
+        <span>Duel Mode</span>
+        <span id="enemyStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Bermain</span>
+      </span>
+      <span class="shrink-0">
+        Lawan (<span id="enemyName">Menunggu...</span>): <span id="enemyScore" class="text-amber-300 font-mono text-base">0</span>
+      </span>
+    </div>
+
     <section aria-label="Permainan Word Jumble" class="w-full min-h-[480px] sm:min-h-[520px] flex flex-col justify-between relative bg-white rounded-[2rem] border border-stone-200/90 shadow-xl shadow-stone-900/5 overflow-hidden">
 
       <!-- 0. MODE SELECTION MODAL -->
@@ -181,6 +194,9 @@
               <b id="final-best" class="text-xl font-extrabold text-amber-600 tabular-nums">0</b>
             </div>
           </div>
+
+          <!-- Hasil Duel Mode (Menang / Kalah / Seri) -->
+          <p id="duelResultText" class="text-xs"></p>
 
           <p id="score-submit-status" class="text-xs font-medium text-stone-500 min-h-[1rem]" aria-live="polite"></p>
 
@@ -369,11 +385,10 @@
   </div>
 
   <div id="app-modals"></div>
-  <script src="js/layout.js"></script>
   <script src="js/data-modules.js"></script>
   <script src="js/vocab-normalizer.js"></script>
   <script src="js/word-jumble-data.js"></script>
-  <script src="js/word-jumble.js"></script>
+  <script type="module" src="js/word-jumble.js"></script>
   <script>renderKauraLayout('Word Jumble', 'fa-gamepad');</script>
 </body>
 </html>
