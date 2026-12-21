@@ -7,7 +7,7 @@
     <script src="js/auth.js"></script>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Load layout.js di <head> agar warna resort-* Tailwind langsung aktif -->
+    <!-- Wajib di <head> setelah Tailwind agar warna resort-* langsung terbaca -->
     <script src="js/layout.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -36,7 +36,7 @@
         <!-- ========================================================= -->
         <section id="tab-welcome-hub" class="tab-content space-y-6">
             <!-- Hero Sapaan Ringkas -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 shadow-md border border-emerald-900">
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 shadow-md border border-emerald-900">
                 <div class="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-amber-400/15 blur-3xl"></div>
                 <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                     <div class="max-w-2xl">
@@ -82,7 +82,7 @@
                 </button>
             </div>
 
-            <!-- Semua Kartu Pilihan Utama -->
+            <!-- Semua Kartu Pilihan Utama (Seragam 3x3) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 <!-- 1. Hospitality Module -->
                 <button type="button" onclick="openHospitalityModules()" class="choice-card group text-left cursor-pointer bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 hover:border-resort-emerald shadow-sm hover:shadow-lg flex flex-col justify-between">
@@ -295,7 +295,7 @@
                 </button>
             </div>
 
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 mb-6 shadow-md border border-emerald-900">
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-9 mb-6 shadow-md border border-emerald-900">
                 <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
                     <i class="fa-solid fa-gamepad"></i> Mini-Game Latihan
                 </span>
@@ -402,7 +402,7 @@
                 </button>
             </div>
 
-            <div class="relative overflow-hidden rounded-3xl bg-[#064E3B] text-white p-5 sm:p-9 mb-6 shadow-md border border-emerald-900">
+            <div class="relative overflow-hidden rounded-3xl bg-resort-emerald text-white p-5 sm:p-9 mb-6 shadow-md border border-emerald-900">
                 <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
                     <div class="lg:col-span-2">
                         <span id="hero-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
@@ -460,7 +460,7 @@
                     <span>Kembali ke Daftar Modul</span>
                 </button>
             </div>
-            <div class="bg-[#064E3B] text-white rounded-3xl p-5 sm:p-8 mb-6 shadow-md">
+            <div class="bg-resort-emerald text-white rounded-3xl p-5 sm:p-8 mb-6 shadow-md">
                 <span id="detail-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full">Module</span>
                 <h1 id="detail-title" class="font-serif font-bold text-2xl sm:text-3xl mt-2.5 text-white">Judul Modul</h1>
                 <p id="detail-goal" class="text-emerald-50 text-sm sm:text-base mt-2 max-w-2xl">Goal modul...</p>
