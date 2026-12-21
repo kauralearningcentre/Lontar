@@ -77,12 +77,14 @@ const KAURA_MENU = [
 ];
 
 function escapeHtml(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+    const map = {
+        "&": "\x26amp;",
+        "<": "\x26lt;",
+        ">": "\x26gt;",
+        '"': "\x26quot;",
+        "'": "\x26#39;"
+    };
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => map[ch]);
 }
 
 function getActiveKauraUser() {
