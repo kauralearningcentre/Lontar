@@ -277,11 +277,11 @@ function renderLearningPath() {
         : (typeof escapeHTML === 'function'
             ? escapeHTML
             : (v => String(v ?? '')
-                .replace(/&/g, '&')
-                .replace(/</g, '<')
-                .replace(/>/g, '>')
-                .replace(/"/g, '"')
-                .replace(/'/g, ''')));
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')));
 
     const sourceList = Array.isArray(window.modulesData)
         ? window.modulesData
