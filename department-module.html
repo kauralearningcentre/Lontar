@@ -234,13 +234,13 @@
         let deptSelectedWords = [];
         let deptQuizAnswered = false;
 
-        function escapeDeptHtml(value) {
+       function escapeDeptHtml(value) {
             return String(value ?? "")
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
-                .replace(/"/g, """)
-                .replace(/'/g, "'");
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
         }
 
         function loadDeptData() {
@@ -370,15 +370,13 @@
             if (!container) return;
 
             const query = (document.getElementById("dept-search-input")?.value || "").toLowerCase().trim();
-            
-            // Ambil semua modul departemen ini sesuai urutan aslinya
-            const deptAllMods = deptModules.filter(m => m.track === activeDeptId);
-
-            const filtered = deptAllMods.filter(m => {
-                return !query
+            const filtered = deptModules.filter(m => {
+                const matchTrack = m.track === activeDeptId;
+                const matchQuery = !query
                     || String(m.title || "").toLowerCase().includes(query)
                     || String(m.goal || "").toLowerCase().includes(query)
                     || String(m.code || "").toLowerCase().includes(query);
+                return matchTrack && matchQuery;
             });
 
             if (!filtered.length) {
@@ -395,55 +393,42 @@
 
             container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">` + filtered.map(mod => {
                 const isDone = deptCompleted.includes(String(mod.id));
-
-                // --- LOGIKA PENGUNCIAN MODUL BERURUTAN ---
-                const modIndex = deptAllMods.findIndex(m => String(m.id) === String(mod.id));
-                const isLocked = modIndex > 0 && !deptCompleted.includes(String(deptAllMods[modIndex - 1].id));
-                // -----------------------------------------
-
                 const safeId = escapeDeptHtml(mod.id);
                 const phraseCount = Array.isArray(mod.keyPhrases) ? mod.keyPhrases.length : 0;
                 const quizCount = Array.isArray(mod.quizzes) ? mod.quizzes.length : 0;
-                const iconClass = isLocked ? "fa-lock" : (mod.icon || "fa-book-open");
+                const iconClass = mod.icon || "fa-book-open";
 
                 return `
-                    <div class="resort-card group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 transition-all ${isLocked ? "bg-stone-50/90 border-stone-200 opacity-75" : "hover:border-resort-emerald/50"}">
+                    <div class="resort-card group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald/50">
                         <div>
                             <div class="flex items-start justify-between gap-3 mb-4">
-                                <div class="w-11 h-11 rounded-2xl ${isLocked ? "bg-stone-200 text-stone-500" : isDone ? "bg-emerald-100 text-resort-emerald" : "bg-emerald-50 text-resort-emerald group-hover:bg-resort-emerald group-hover:text-amber-300"} flex items-center justify-center text-lg shrink-0 transition-colors">
+                                <div class="w-11 h-11 rounded-2xl ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-emerald-50 text-resort-emerald group-hover:bg-resort-emerald group-hover:text-amber-300"} flex items-center justify-center text-lg shrink-0 transition-colors">
                                     <i class="fa-solid ${escapeDeptHtml(iconClass)}"></i>
                                 </div>
                                 <div class="flex flex-col items-end gap-1">
-                                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${isLocked ? "bg-stone-200 text-stone-600" : isDone ? "bg-emerald-100 text-resort-emerald" : "bg-amber-50 text-amber-900 border border-amber-200"}">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-amber-50 text-amber-900 border border-amber-200"}">
                                         ${escapeDeptHtml(mod.code)}
                                     </span>
                                     ${isDone ? '<span class="text-[11px] font-bold text-resort-emerald"><i class="fa-solid fa-circle-check mr-0.5"></i> Selesai</span>' : ""}
-                                    ${isLocked ? '<span class="text-[11px] font-bold text-stone-500"><i class="fa-solid fa-lock mr-0.5"></i> Terkunci</span>' : ""}
                                 </div>
                             </div>
-                            <h3 class="font-serif font-bold text-lg leading-snug transition-colors ${isLocked ? "text-stone-500" : "text-resort-charcoal group-hover:text-resort-emerald"}">${escapeDeptHtml(mod.title)}</h3>
+                            <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug group-hover:text-resort-emerald transition-colors">${escapeDeptHtml(mod.title)}</h3>
                             <p class="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed line-clamp-3">${escapeDeptHtml(mod.goal)}</p>
                         </div>
 
                         <div class="space-y-3 pt-3 border-t border-stone-100">
                             <div class="flex items-center gap-3 text-[11px] font-semibold text-stone-500">
-                                <span><i class="fa-regular fa-comment-dots ${isLocked ? "text-stone-400" : "text-resort-emerald"} mr-1"></i>${phraseCount} Frasa</span>
-                                <span><i class="fa-regular fa-circle-check ${isLocked ? "text-stone-400" : "text-amber-600"} mr-1"></i>${quizCount} Kuis</span>
+                                <span><i class="fa-regular fa-comment-dots text-resort-emerald mr-1"></i>${phraseCount} Frasa</span>
+                                <span><i class="fa-regular fa-circle-check text-amber-600 mr-1"></i>${quizCount} Kuis</span>
                             </div>
-                            ${isLocked ? `
-                                <button type="button" onclick="deptShowToast('Selesaikan modul sebelumnya terlebih dahulu!')" class="w-full py-2.5 px-3 rounded-full bg-stone-200 text-stone-500 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
-                                    <i class="fa-solid fa-lock"></i> Selesaikan Modul Sebelumnya
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
                                 </button>
-                            ` : `
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
-                                        <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
-                                    </button>
-                                    <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                                        <i class="fa-solid fa-play"></i> Mulai Kuis
-                                    </button>
-                                </div>
-                            `}
+                                <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-play"></i> Mulai Kuis
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
