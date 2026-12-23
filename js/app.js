@@ -1,6 +1,6 @@
 /**
  * js/app.js
- * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul,
+ * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul (dengan Sistem Kunci),
  * Kuis Interaktif (termasuk Audio), Buku Saku, Word Bank (+ Extra Mini-Game),
  * Roleplay, & Sinkronisasi Progress Google Sheets.
  */
@@ -116,6 +116,24 @@ async function loadModuleProgressFromSheet() {
         console.error('Error koneksi saat mengambil progres:', e);
     }
     return completedModules;
+}
+
+// --- HELPER SISTEM KUNCI MODUL ---
+function isModuleLocked(modId) {
+    if (!Array.isArray(window.modulesData)) return false;
+    const mod = modulesData.find(m => String(m.id) === String(modId));
+    if (!mod) return false;
+
+    const trackList = modulesData.filter(m => {
+        const t = String(m.track || '');
+        return String(mod.track || '') === 'hosp' ? t === 'hosp' : t !== 'hosp';
+    });
+
+    const idx = trackList.findIndex(m => String(m.id) === String(modId));
+    if (idx <= 0) return false;
+
+    const prevMod = trackList[idx - 1];
+    return !completedModules.includes(String(prevMod.id));
 }
 
 // --- TEXT TO SPEECH (NORMAL & PELAN) ---
@@ -288,34 +306,67 @@ function renderLearningPath() {
             return;
         }
 
+        // Acuan urutan modul di dalam track aktif
+        const trackOrderList = sourceList.filter(m => {
+            if (!m) return false;
+            const t = String(m.track || '');
+            return activeMainPage === 'hosp' ? t === 'hosp' : t !== 'hosp';
+        });
+
         container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
             const modId = String(mod.id ?? '');
             const isDone = completedModules.includes(modId);
+
+            const orderIdx = trackOrderList.findIndex(item => String(item.id) === modId);
+            const prevMod = orderIdx > 0 ? trackOrderList[orderIdx - 1] : null;
+            const isLocked = isModuleLocked(modId);
+
             const safeCode = escapeText(mod.code || 'MODUL');
             const safeTitle = escapeText(mod.title || 'Tanpa Judul');
             const safeGoal = escapeText(mod.goal || '');
+            const safePrevCode = prevMod ? escapeText(prevMod.code || prevMod.shortTitle || 'modul sebelumnya') : '';
             const safeAttrId = modId.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
             return `
-                <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div class="resort-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${isLocked ? 'opacity-75 bg-stone-50 border-stone-200' : ''}">
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-3">
-                            <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${isDone ? 'bg-emerald-100 text-resort-emerald' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                            <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${
+                                isDone
+                                    ? 'bg-emerald-100 text-resort-emerald'
+                                    : (isLocked ? 'bg-stone-200 text-stone-600' : 'bg-amber-50 text-amber-900 border border-amber-200')
+                            }">
                                 ${safeCode}
                             </span>
-                            ${isDone ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>' : ''}
+                            ${isDone
+                                ? '<span class="text-xs font-bold text-resort-emerald"><i class="fa-solid fa-circle-check"></i> Selesai</span>'
+                                : (isLocked
+                                    ? '<span class="text-xs font-bold text-stone-500"><i class="fa-solid fa-lock"></i> Terkunci</span>'
+                                    : '')
+                            }
                         </div>
-                        <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug">${safeTitle}</h3>
-                        <p class="text-xs sm:text-sm text-stone-600 mt-2 line-clamp-3">${safeGoal}</p>
+                        <h3 class="font-serif font-bold text-lg ${isLocked ? 'text-stone-500' : 'text-resort-charcoal'} leading-snug">${safeTitle}</h3>
+                        <p class="text-xs sm:text-sm ${isLocked ? 'text-stone-400' : 'text-stone-600'} mt-2 line-clamp-3">${safeGoal}</p>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
-                        <button type="button" onclick="openModuleDetail('${safeAttrId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
-                        </button>
-                        <button type="button" onclick="startQuiz('${safeAttrId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-play"></i> Mulai Kuis
-                        </button>
-                    </div>
+                    ${isLocked
+                        ? `
+                        <div class="pt-3 border-t border-stone-200">
+                            <button type="button" disabled class="w-full py-2.5 px-3 rounded-full bg-stone-200 text-stone-500 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
+                                <i class="fa-solid fa-lock"></i> Selesaikan ${safePrevCode} dulu
+                            </button>
+                        </div>
+                        `
+                        : `
+                        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100">
+                            <button type="button" onclick="openModuleDetail('${safeAttrId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
+                            </button>
+                            <button type="button" onclick="startQuiz('${safeAttrId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-play"></i> Mulai Kuis
+                            </button>
+                        </div>
+                        `
+                    }
                 </div>
             `;
         }).join('') + `</div>`;
@@ -327,6 +378,11 @@ function renderLearningPath() {
 
 function openModuleDetail(modId) {
     if (!Array.isArray(window.modulesData)) return;
+    if (isModuleLocked(modId)) {
+        showToast("Selesaikan modul sebelumnya terlebih dahulu.");
+        return;
+    }
+
     const mod = modulesData.find(m => String(m.id) === String(modId));
     if (!mod) return;
 
@@ -462,6 +518,11 @@ function openTrackPage(trackType) {
 // --- SISTEM KUIS INTERAKTIF ---
 function startQuiz(modId) {
     if (!Array.isArray(window.modulesData)) return;
+    if (isModuleLocked(modId)) {
+        showToast("Selesaikan modul sebelumnya terlebih dahulu.");
+        return;
+    }
+
     const mod = modulesData.find(m => String(m.id) === String(modId));
     if (!mod || !mod.quizzes || !mod.quizzes.length) return;
     currentQuizModule = mod;
