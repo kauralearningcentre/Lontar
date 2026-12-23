@@ -1,6 +1,6 @@
 /**
  * js/app.js
- * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul (dengan Sistem Kunci),
+ * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul (dengan Sistem Kunci Per Departemen),
  * Kuis Interaktif (termasuk Audio), Buku Saku, Word Bank (+ Extra Mini-Game),
  * Roleplay, & Sinkronisasi Progress Google Sheets.
  */
@@ -118,21 +118,28 @@ async function loadModuleProgressFromSheet() {
     return completedModules;
 }
 
-// --- HELPER SISTEM KUNCI MODUL ---
+// --- HELPER SISTEM KUNCI MODUL (PER DEPARTEMEN / TRACK) ---
 function isModuleLocked(modId) {
-    if (!Array.isArray(window.modulesData)) return false;
-    const mod = modulesData.find(m => String(m.id) === String(modId));
+    const sourceList = Array.isArray(window.modulesData)
+        ? window.modulesData
+        : (typeof modulesData !== 'undefined' && Array.isArray(modulesData) ? modulesData : []);
+
+    const mod = sourceList.find(m => String(m.id) === String(modId));
     if (!mod) return false;
 
-    const trackList = modulesData.filter(m => {
-        const t = String(m.track || '');
-        return String(mod.track || '') === 'hosp' ? t === 'hosp' : t !== 'hosp';
-    });
+    const currentTrack = String(mod.track || '');
 
-    const idx = trackList.findIndex(m => String(m.id) === String(modId));
+    // Ambil hanya modul dari departemen yang sama persis
+    const deptList = sourceList.filter(m => String(m.track || '') === currentTrack);
+
+    const idx = deptList.findIndex(m => String(m.id) === String(modId));
+
+    // Modul pertama (index 0) di setiap departemen (r0, hk0, fb0, kit0, spa0, sec0, eng0)
+    // SELALU TERBUKA secara default
     if (idx <= 0) return false;
 
-    const prevMod = trackList[idx - 1];
+    // Modul berikutnya hanya terbuka jika modul sebelumnya di departemen yang sama sudah selesai
+    const prevMod = deptList[idx - 1];
     return !completedModules.includes(String(prevMod.id));
 }
 
@@ -270,11 +277,11 @@ function renderLearningPath() {
         : (typeof escapeHTML === 'function'
             ? escapeHTML
             : (v => String(v ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;')));
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"')
+                .replace(/'/g, ''')));
 
     const sourceList = Array.isArray(window.modulesData)
         ? window.modulesData
@@ -306,19 +313,15 @@ function renderLearningPath() {
             return;
         }
 
-        // Acuan urutan modul di dalam track aktif
-        const trackOrderList = sourceList.filter(m => {
-            if (!m) return false;
-            const t = String(m.track || '');
-            return activeMainPage === 'hosp' ? t === 'hosp' : t !== 'hosp';
-        });
-
         container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + filtered.map(mod => {
             const modId = String(mod.id ?? '');
+            const modTrack = String(mod.track || '');
             const isDone = completedModules.includes(modId);
 
-            const orderIdx = trackOrderList.findIndex(item => String(item.id) === modId);
-            const prevMod = orderIdx > 0 ? trackOrderList[orderIdx - 1] : null;
+            // Acuan urutan modul HANYA di dalam departemen modul ini sendiri
+            const deptList = sourceList.filter(item => item && String(item.track || '') === modTrack);
+            const orderIdx = deptList.findIndex(item => String(item.id) === modId);
+            const prevMod = orderIdx > 0 ? deptList[orderIdx - 1] : null;
             const isLocked = isModuleLocked(modId);
 
             const safeCode = escapeText(mod.code || 'MODUL');
