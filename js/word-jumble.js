@@ -1,4 +1,17 @@
-import { listenDuelRoom, updateDuelScore, markDuelFinished } from "./duel-manager.js";
+import {
+    listenDuelRoom,
+    updateDuelState,
+    hostRematchDuel,
+    hostChangeDuelGame,
+    deleteDuelRoom,
+    DUEL_GAMES
+} from "./duel-manager.js";
+import {
+    initDuelUI,
+    updateDuelHUD,
+    showDuelResultModal,
+    hideDuelResultModal
+} from "./duel-ui.js";
 
 (function () {
     const BEST_KEY = 'kaura_jumble_best_score_v2';
@@ -6,15 +19,13 @@ import { listenDuelRoom, updateDuelScore, markDuelFinished } from "./duel-manage
 
     // ================= DUEL MODE CONFIG =================
     const urlParams = new URLSearchParams(window.location.search);
-    const isDuelMode = urlParams.get('mode') === 'duel';
-    const duelRoom = urlParams.get('room') || '';
+    const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
+    const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
     const myRole = urlParams.get('role') || 'p1';
     const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
-    const duelSeed = Number(urlParams.get('seed')) || null;
+    let duelSeed = Number(urlParams.get('seed')) || null;
     let rngState = duelSeed || 123456;
-    let enemyFinished = false;
-    let enemyScoreVal = 0;
-    let enemyNameVal = 'Lawan';
+    let currentDuelRound = 1;
 
     function seededRandom() {
         rngState = (rngState * 9301 + 49297) % 233280;
@@ -66,52 +77,55 @@ import { listenDuelRoom, updateDuelScore, markDuelFinished } from "./duel-manage
 
     function initDuelListener() {
         if (!isDuelMode || !duelRoom) return;
-        const bar = byId('duelScoreBar');
-        if (bar) bar.classList.remove('hidden');
 
-        listenDuelRoom(duelRoom, (data) => {
-            if (!data || !data.players) return;
-            const enemy = data.players[enemyRole];
-            if (enemy) {
-                enemyNameVal = enemy.name || 'Lawan';
-                enemyScoreVal = Number(enemy.score) || 0;
-                enemyFinished = !!enemy.finished;
-
-                const nameEl = byId('enemyName');
-                const scoreEl = byId('enemyScore');
-                const statusEl = byId('enemyStatus');
-                if (nameEl) nameEl.textContent = enemyNameVal;
-                if (scoreEl) scoreEl.textContent = String(enemyScoreVal);
-                if (statusEl) {
-                    statusEl.textContent = enemyFinished ? 'Selesai' : 'Bermain';
-                    statusEl.className = enemyFinished
-                        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
-                        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
-                }
-                updateDuelResultBanner();
+        initDuelUI({
+            onRematch: () => hostRematchDuel(duelRoom, MAX_LIVES),
+            onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_LIVES),
+            onExit: () => {
+                if (myRole === 'p1') deleteDuelRoom(duelRoom);
+                window.location.href = 'index.html';
             }
         });
-    }
 
-    function updateDuelResultBanner() {
-        if (!isDuelMode) return;
-        const resultEl = byId('duelResultText');
-        if (!resultEl) return;
-        if (!enemyFinished) {
-            resultEl.textContent = `Menunggu ${enemyNameVal} selesai... (Skor lawan sementara: ${enemyScoreVal})`;
-            resultEl.className = 'text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-3';
-            return;
-        }
-        if (score > enemyScoreVal) {
-            resultEl.textContent = `MENANG! Kamu ${score} vs ${enemyNameVal} ${enemyScoreVal}`;
-            resultEl.className = 'text-sm font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 mt-3';
-        } else if (score < enemyScoreVal) {
-            resultEl.textContent = `KALAH! Kamu ${score} vs ${enemyNameVal} ${enemyScoreVal}`;
-            resultEl.className = 'text-sm font-extrabold text-rose-800 bg-rose-50 border border-rose-300 rounded-xl p-2.5 mt-3';
-        } else {
-            resultEl.textContent = `SERI! Kamu ${score} vs ${enemyNameVal} ${enemyScoreVal}`;
-            resultEl.className = 'text-sm font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-300 rounded-xl p-2.5 mt-3';
-        }
+        const oldBar = byId('duelScoreBar');
+        if (oldBar) oldBar.classList.add('hidden');
+
+        listenDuelRoom(duelRoom, (data) => {
+            if (!data) {
+                alert('Room duel telah ditutup oleh host.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const me = data.players?.[myRole];
+            const enemy = data.players?.[enemyRole];
+            updateDuelHUD(me, enemy);
+
+            // A. Game berhenti dua belah pihak saat ada yang nyawanya habis / selesai
+            if (data.status === 'finished') {
+                clearPendingTimers();
+                locked = true;
+                byId('wj-skip-modal')?.classList.add('hidden');
+                byId('game-over')?.classList.add('hidden');
+                showDuelResultModal(data, myRole);
+            }
+
+            // B. Host memilih Main Lagi (Rematch)
+            if (data.status === 'playing' && (data.round || 1) > currentDuelRound) {
+                currentDuelRound = data.round;
+                if (data.seed) duelSeed = data.seed;
+                hideDuelResultModal();
+                startRun();
+            }
+
+            // C. Host memilih Ganti Game
+            if (data.status === 'switching_game' && data.nextGameType) {
+                const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
+                if (targetUrl) {
+                    window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                }
+            }
+        });
     }
 
     function clearPendingTimers() {
@@ -425,7 +439,7 @@ import { listenDuelRoom, updateDuelScore, markDuelFinished } from "./duel-manage
                     localStorage.setItem(BEST_KEY, String(best));
                 }
                 if (isDuelMode && duelRoom) {
-                    updateDuelScore(duelRoom, myRole, score);
+                    updateDuelState(duelRoom, myRole, score, lives);
                 }
             }
             byId('score').textContent = String(score);
@@ -451,22 +465,26 @@ import { listenDuelRoom, updateDuelScore, markDuelFinished } from "./duel-manage
         combo = 0;
         byId('combo').textContent = '0';
         renderLives();
+
+        if (isDuelMode && duelRoom) {
+            updateDuelState(duelRoom, myRole, score, lives);
+        }
+
         if (lives === 0) {
             locked = true;
             clearInterval(timerId);
             timerId = null;
             byId('final-score').textContent = String(score);
             byId('final-best').textContent = String(best);
-            if (isDuelMode && duelRoom) {
-                markDuelFinished(duelRoom, myRole, score);
-                updateDuelResultBanner();
-            }
             saveSurvivalScore();
-            if (gameOverTimeoutId) clearTimeout(gameOverTimeoutId);
-            gameOverTimeoutId = setTimeout(() => {
-                gameOverTimeoutId = null;
-                byId('game-over').classList.remove('hidden');
-            }, 700);
+
+            if (!isDuelMode) {
+                if (gameOverTimeoutId) clearTimeout(gameOverTimeoutId);
+                gameOverTimeoutId = setTimeout(() => {
+                    gameOverTimeoutId = null;
+                    byId('game-over').classList.remove('hidden');
+                }, 700);
+            }
         }
     }
 
