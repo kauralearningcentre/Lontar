@@ -205,6 +205,8 @@ import {
               }
           }
       }
+    }); // <-- pastikan penutup listenDuelRoom ini ada!
+  }       // <-- pastikan penutup initDuelListener() ini ada!
 
   function createWordBlasterRunId() {
     return `blaster_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
