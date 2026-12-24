@@ -1,13 +1,18 @@
 /**
  * js/duel-ui.js
- * Auto-inject HUD, Modal Pemenang, Kontrol Host, Countdown, dan Auto-Record ke Google Sheet
+ * Auto-inject HUD, Modal Pemenang, Kontrol Host (Locked untuk p1), Countdown, dan Auto-Record ke Google Sheet
  */
 import { DUEL_GAMES } from "./duel-manager.js";
 
 let isInjected = false;
 let lastRecordedKey = "";
+let currentRole = "p2"; // Default aman: anggap bukan host
 
-export function initDuelUI({ onRematch, onChangeGame, onExit }) {
+export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
+  // Deteksi role dari parameter atau URL
+  const urlParams = new URLSearchParams(window.location.search);
+  currentRole = myRole || urlParams.get("role") || "p2";
+
   if (isInjected) return;
   isInjected = true;
 
@@ -181,12 +186,30 @@ export function initDuelUI({ onRematch, onChangeGame, onExit }) {
   `;
   document.head.appendChild(style);
 
+  const isHost = currentRole === "p1";
+
   // Buat opsi dropdown game secara dinamis dari DUEL_GAMES
   const gameOptions = Object.entries(DUEL_GAMES)
     .map(([key, info]) => `<option value="${key}">${info.title}</option>`)
     .join("");
 
-  // 2. Inject HTML HUD & Modal
+  // 2. Inject HTML HUD & Modal (Kontrol Host hanya dirender di DOM jika isHost === true)
+  const hostControlsHTML = isHost
+    ? `
+      <div id="duel-host-controls" class="duel-host-controls">
+        <button id="btn-duel-rematch" class="duel-btn duel-btn-primary">🔄 Main Lagi</button>
+        <div class="duel-change-game-box">
+          <select id="duel-next-game-select">${gameOptions}</select>
+          <button id="btn-duel-change-game" class="duel-btn duel-btn-secondary">🎮 Ganti Game</button>
+        </div>
+      </div>
+    `
+    : `
+      <div id="duel-guest-waiting" class="duel-guest-msg">
+        ⏳ Menunggu Host memilih Main Lagi atau permainan baru...
+      </div>
+    `;
+
   const html = `
     <div id="duel-hud" class="duel-hud" style="display: none;">
       <div class="duel-player-card">
@@ -212,17 +235,7 @@ export function initDuelUI({ onRematch, onChangeGame, onExit }) {
           <div>Lawan <strong id="duel-final-opp-score">0</strong></div>
         </div>
 
-        <div id="duel-host-controls" class="duel-host-controls" style="display: none;">
-          <button id="btn-duel-rematch" class="duel-btn duel-btn-primary">🔄 Main Lagi</button>
-          <div class="duel-change-game-box">
-            <select id="duel-next-game-select">${gameOptions}</select>
-            <button id="btn-duel-change-game" class="duel-btn duel-btn-secondary">🎮 Ganti Game</button>
-          </div>
-        </div>
-
-        <div id="duel-guest-waiting" class="duel-guest-msg" style="display: none;">
-          ⏳ Menunggu Host memilih Main Lagi atau permainan baru...
-        </div>
+        ${hostControlsHTML}
 
         <button id="btn-duel-exit" class="duel-btn duel-btn-exit">Keluar ke Menu</button>
       </div>
@@ -230,17 +243,21 @@ export function initDuelUI({ onRematch, onChangeGame, onExit }) {
   `;
   document.body.insertAdjacentHTML("beforeend", html);
 
-  // 3. Hubungkan event tombol
-  document.getElementById("btn-duel-rematch").addEventListener("click", () => {
-    if (onRematch) onRematch();
-  });
+  // 3. Hubungkan event tombol dengan proteksi role
+  if (isHost) {
+    document.getElementById("btn-duel-rematch")?.addEventListener("click", () => {
+      if (currentRole !== "p1") return;
+      if (onRematch) onRematch();
+    });
 
-  document.getElementById("btn-duel-change-game").addEventListener("click", () => {
-    const selectedGame = document.getElementById("duel-next-game-select").value;
-    if (onChangeGame) onChangeGame(selectedGame);
-  });
+    document.getElementById("btn-duel-change-game")?.addEventListener("click", () => {
+      if (currentRole !== "p1") return;
+      const selectedGame = document.getElementById("duel-next-game-select")?.value;
+      if (onChangeGame && selectedGame) onChangeGame(selectedGame);
+    });
+  }
 
-  document.getElementById("btn-duel-exit").addEventListener("click", () => {
+  document.getElementById("btn-duel-exit")?.addEventListener("click", () => {
     if (onExit) onExit();
   });
 }
@@ -278,7 +295,6 @@ async function recordDuelMatchToSheet(room, myRole) {
   const round = room.round || 1;
   const matchKey = `${roomCode}_${room.gameType}_r${round}`;
 
-  // Cegah pengiriman ganda untuk ronde yang sama
   if (lastRecordedKey === matchKey) return;
   lastRecordedKey = matchKey;
 
@@ -324,11 +340,12 @@ export function showDuelResultModal(room, myRole) {
   const modal = document.getElementById("duel-result-modal");
   if (!modal) return;
 
-  const oppRole = myRole === "p1" ? "p2" : "p1";
-  const me = room.players?.[myRole] || { score: 0 };
+  const role = myRole || currentRole;
+  const oppRole = role === "p1" ? "p2" : "p1";
+  const me = room.players?.[role] || { score: 0 };
   const opp = room.players?.[oppRole] || { score: 0 };
 
-  const isWinner = room.winner === myRole;
+  const isWinner = room.winner === role;
   const isDraw = room.winner === "draw";
 
   const titleEl = document.getElementById("duel-result-title");
@@ -355,11 +372,8 @@ export function showDuelResultModal(room, myRole) {
   const selectEl = document.getElementById("duel-next-game-select");
   if (selectEl && room.gameType) selectEl.value = room.gameType;
 
-  document.getElementById("duel-host-controls").style.display = myRole === "p1" ? "flex" : "none";
-  document.getElementById("duel-guest-waiting").style.display = myRole === "p2" ? "block" : "none";
-
   modal.style.display = "flex";
-  recordDuelMatchToSheet(room, myRole);
+  recordDuelMatchToSheet(room, role);
 }
 
 export function hideDuelResultModal() {
