@@ -1,6 +1,6 @@
 /**
  * js/duel-ui.js
- * Auto-inject HUD & Modal Duel Mode (HTML + CSS)
+ * Auto-inject HUD, Modal Pemenang, Kontrol Host, dan Countdown (HTML + CSS)
  */
 import { DUEL_GAMES } from "./duel-manager.js";
 
@@ -142,6 +142,41 @@ export function initDuelUI({ onRematch, onChangeGame, onExit }) {
       font-weight: 600;
       margin-bottom: 12px;
     }
+    .duel-countdown-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+    }
+    .duel-countdown-num {
+      font-size: 110px;
+      font-weight: 900;
+      line-height: 1;
+      color: #facc15;
+      text-shadow: 0 10px 30px rgba(250, 204, 21, 0.45);
+      animation: duelCountPop 0.8s ease-out;
+    }
+    .duel-countdown-label {
+      margin-top: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+    @keyframes duelCountPop {
+      0% { transform: scale(1.6); opacity: 0; }
+      30% { transform: scale(1); opacity: 1; }
+      85% { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(0.8); opacity: 0; }
+    }
   `;
   document.head.appendChild(style);
 
@@ -266,11 +301,9 @@ export function showDuelResultModal(room, myRole) {
   document.getElementById("duel-final-my-score").textContent = me.score ?? 0;
   document.getElementById("duel-final-opp-score").textContent = opp.score ?? 0;
 
-  // Set default dropdown ke game saat ini
   const selectEl = document.getElementById("duel-next-game-select");
   if (selectEl && room.gameType) selectEl.value = room.gameType;
 
-  // Tampilkan kontrol sesuai role (Host p1 vs Tamu p2)
   document.getElementById("duel-host-controls").style.display = myRole === "p1" ? "flex" : "none";
   document.getElementById("duel-guest-waiting").style.display = myRole === "p2" ? "block" : "none";
 
@@ -280,4 +313,52 @@ export function showDuelResultModal(room, myRole) {
 export function hideDuelResultModal() {
   const modal = document.getElementById("duel-result-modal");
   if (modal) modal.style.display = "none";
+}
+
+/**
+ * Menampilkan hitungan mundur 3 - 2 - 1 - GO! sebelum game dimulai
+ */
+export function showDuelCountdown(seconds = 3, label = "Bersiap...") {
+  return new Promise((resolve) => {
+    let overlay = document.getElementById("duel-countdown-overlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "duel-countdown-overlay";
+      overlay.className = "duel-countdown-overlay";
+      overlay.innerHTML = `
+        <div id="duel-countdown-num" class="duel-countdown-num">3</div>
+        <div id="duel-countdown-label" class="duel-countdown-label"></div>
+      `;
+      document.body.appendChild(overlay);
+    }
+
+    const numEl = document.getElementById("duel-countdown-num");
+    const labelEl = document.getElementById("duel-countdown-label");
+    labelEl.textContent = label;
+    overlay.style.display = "flex";
+
+    let current = seconds;
+
+    const triggerStep = () => {
+      numEl.style.animation = "none";
+      void numEl.offsetWidth;
+      numEl.style.animation = "duelCountPop 0.85s ease-out";
+
+      if (current > 0) {
+        numEl.textContent = String(current);
+        numEl.style.color = current === 1 ? "#fb7185" : "#facc15";
+        current--;
+        setTimeout(triggerStep, 900);
+      } else {
+        numEl.textContent = "GO!";
+        numEl.style.color = "#4ade80";
+        setTimeout(() => {
+          overlay.style.display = "none";
+          resolve();
+        }, 650);
+      }
+    };
+
+    triggerStep();
+  });
 }
