@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kaura Learning Centre — Duel Arena (1v1)</title>
+    <script src="js/auth.js"></script>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/layout.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <style>
+        body {
+            background-color: #FAF7F2;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.10) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.06) 0px, transparent 50%);
+            color: #1C1917;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+        .resort-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(231, 229, 228, 0.9);
+            box-shadow: 0 10px 30px -10px rgba(28, 25, 23, 0.08), 0 2px 6px -1px rgba(28, 25, 23, 0.04);
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .resort-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 36px -12px rgba(28, 25, 23, 0.12);
+        }
+        .btn-pill {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-pill:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+        .radar-ring {
+            animation: radarPulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes radarPulse {
+            0% { transform: scale(0.9); opacity: 0.7; }
+            70% { transform: scale(1.45); opacity: 0; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+    <div id="app-layout"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="duelToastContainer" class="fixed top-20 right-4 z-[10000] flex flex-col gap-2.5 pointer-events-none max-w-sm w-[calc(100vw-2rem)]"></div>
+
+    <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-10 flex-1 flex flex-col">
+
+        <!-- Hero Banner -->
+        <div class="mb-7 sm:mb-8 text-center sm:text-left">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/90 border border-amber-200 text-amber-800 text-[11px] font-extrabold uppercase tracking-widest mb-3">
+                <i class="fa-solid fa-bolt text-amber-500"></i> Real-Time 1v1 Multiplayer
+            </div>
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-stone-900 tracking-tight">
+                Duel Arena
+            </h1>
+            <p class="text-stone-600 text-sm sm:text-base mt-2 max-w-2xl">
+                Tantang teman sekelasmu secara langsung dalam pertandingan 1 lawan 1 dari perangkat berbeda. Siapa yang bertahan paling lama, dia pemenangnya!
+            </p>
+
+            <!-- Info Singkat Aturan Duel -->
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/80 border border-stone-200 text-xs font-semibold text-stone-700 shadow-xs">
+                    <i class="fa-solid fa-heart text-rose-500"></i> 3 Nyawa per Pemain
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/80 border border-stone-200 text-xs font-semibold text-stone-700 shadow-xs">
+                    <i class="fa-solid fa-stopwatch text-indigo-500"></i> Hitungan Mundur 3-2-1
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/80 border border-stone-200 text-xs font-semibold text-stone-700 shadow-xs">
+                    <i class="fa-solid fa-trophy text-amber-500"></i> Otomatis Tercatat
+                </span>
+            </div>
+        </div>
+
+        <!-- LOBBY SELECTION VIEW -->
+        <main id="lobbyMainView" class="grid md:grid-cols-2 gap-5 sm:gap-6">
+
+            <!-- Card 1: Buat Room (Host) -->
+            <div class="resort-card p-6 sm:p-8 rounded-3xl flex flex-col justify-between relative overflow-hidden border-t-4 border-t-indigo-600">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-xl shadow-xs">
+                            <i class="fa-solid fa-swords"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">
+                            Host • P1
+                        </span>
+                    </div>
+
+                    <h2 class="font-display text-xl font-extrabold text-stone-900 mb-1.5">Buat Room Duel</h2>
+                    <p class="text-sm text-stone-600 mb-5">Pilih mini-game lalu bagikan kode 6 digit ke lawanmu.</p>
+
+                    <div class="space-y-4 mb-6">
+                        <div>
+                            <label for="hostPlayerName" class="block text-xs font-bold text-stone-700 mb-1.5">
+                                Nama Kamu <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+                                <input type="text" id="hostPlayerName" placeholder="Masukkan nama kamu"
+                                    class="w-full pl-10 pr-4 py-2.5 text-sm font-medium bg-stone-50/70 border border-stone-300 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="selectGameType" class="block text-xs font-bold text-stone-700 mb-1.5">
+                                Pilih Mini-Game
+                            </label>
+                            <div class="relative">
+                                <i class="fa-solid fa-gamepad absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm pointer-events-none"></i>
+                                <select id="selectGameType"
+                                    class="w-full pl-10 pr-9 py-2.5 text-sm font-semibold border border-stone-300 rounded-2xl bg-stone-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 appearance-none transition cursor-pointer">
+                                    <option value="speed-word">Speed Word</option>
+                                    <option value="adjective-match">Adjective Match</option>
+                                    <option value="word-blaster">Word Blaster</option>
+                                    <option value="word-jumble">Word Jumble</option>
+                                    <option value="sentence-quest">Sentence Quest</option>
+                                    <option value="story-translate">Story Translate</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btnCreateDuel" class="btn-pill w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-2xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Buat Room Baru
+                </button>
+            </div>
+
+            <!-- Card 2: Gabung Room (Guest) -->
+            <div class="resort-card p-6 sm:p-8 rounded-3xl flex flex-col justify-between relative overflow-hidden border-t-4 border-t-emerald-600">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-xl shadow-xs">
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">
+                            Lawan • P2
+                        </span>
+                    </div>
+
+                    <h2 class="font-display text-xl font-extrabold text-stone-900 mb-1.5">Gabung Duel</h2>
+                    <p class="text-sm text-stone-600 mb-5">Masukkan kode room dari temanmu untuk langsung memulai.</p>
+
+                    <div class="space-y-4 mb-6">
+                        <div>
+                            <label for="joinPlayerName" class="block text-xs font-bold text-stone-700 mb-1.5">
+                                Nama Kamu <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+                                <input type="text" id="joinPlayerName" placeholder="Masukkan nama kamu"
+                                    class="w-full pl-10 pr-4 py-2.5 text-sm font-medium bg-stone-50/70 border border-stone-300 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="joinRoomCode" class="block text-xs font-bold text-stone-700 mb-1.5">
+                                Kode Room <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="joinRoomCode" maxlength="6" placeholder="KLR892"
+                                onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('btnJoinDuel').click(); }"
+                                class="w-full px-4 py-2.5 text-center font-mono text-xl font-extrabold uppercase tracking-[0.28em] bg-stone-50/70 border border-stone-300 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition placeholder:text-stone-300" />
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btnJoinDuel" class="btn-pill w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-2xl shadow-md shadow-emerald-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bolt"></i> Masuk & Duel
+                </button>
+            </div>
+        </main>
+
+        <!-- WAITING FOR OPPONENT VIEW -->
+        <section id="waitingOpponentView" class="hidden flex-1 flex-col items-center justify-center py-6">
+            <div class="max-w-md w-full resort-card p-7 sm:p-9 rounded-3xl text-center border-t-4 border-t-indigo-600">
+                <!-- Radar Pulse Animation -->
+                <div class="relative w-20 h-20 mx-auto mb-5 flex items-center justify-center">
+                    <span class="radar-ring absolute inset-0 rounded-full bg-indigo-200"></span>
+                    <div class="relative w-16 h-16 bg-indigo-600 text-white rounded-full flex items-center justify-center text-2xl shadow-lg shadow-indigo-200">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                    </div>
+                </div>
+
+                <h2 class="font-display text-2xl font-extrabold text-stone-900 mb-1.5">Menunggu Lawan...</h2>
+                <p class="text-sm text-stone-600 mb-5">
+                    Bagikan kode ini ke temanmu untuk bermain <strong id="waitingGameLabel" class="text-indigo-700">Speed Word</strong>:
+                </p>
+
+                <!-- Code Box -->
+                <div class="bg-indigo-50/70 border-2 border-dashed border-indigo-300 rounded-2xl p-4 mb-5 flex items-center justify-between gap-3">
+                    <span class="w-10"></span>
+                    <span id="displayDuelCode" class="font-mono text-3xl sm:text-4xl font-extrabold tracking-[0.22em] text-indigo-700 select-all">------</span>
+                    <button id="btnCopyDuelCode" title="Salin Kode" class="btn-pill w-10 h-10 rounded-xl bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center justify-center shadow-xs">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
+                <!-- Slot Status Pemain -->
+                <div class="grid grid-cols-3 items-center gap-2 bg-stone-50 border border-stone-200 rounded-2xl p-3 mb-6 text-xs font-bold">
+                    <div class="flex flex-col items-center gap-1 text-indigo-700">
+                        <span class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
+                        <span>P1 • Siap</span>
+                    </div>
+                    <div class="text-amber-500 font-black tracking-widest text-sm">VS</div>
+                    <div class="flex flex-col items-center gap-1 text-stone-400">
+                        <span class="w-8 h-8 rounded-full bg-stone-200/70 flex items-center justify-center animate-pulse"><i class="fa-solid fa-user-clock"></i></span>
+                        <span>P2 • Menunggu</span>
+                    </div>
+                </div>
+
+                <button id="btnCancelDuel" class="btn-pill w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-xmark"></i> Batalkan Room
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <div id="app-modals"></div>
+    <script>
+        if (typeof renderKauraLayout === "function") {
+            renderKauraLayout("Duel Arena (1v1)", "fa-trophy");
+        }
+    </script>
+    <script type="module" src="js/analytics.js"></script>
+    <script src="js/app.js"></script>
+    <script type="module" src="js/duel-lobby.js"></script>
+</body>
+</html>
