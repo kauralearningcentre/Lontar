@@ -21,6 +21,7 @@
     const tabModules = document.getElementById("tab-modules");
     const tabGames = document.getElementById("tab-games");
     const tabSq = document.getElementById("tab-sq");
+    const tabStory = document.getElementById("tab-story");
 
     const weekCache = new Map();
 
@@ -29,12 +30,13 @@
         weekCache.clear();
     };
 
-    let activeTab = "overall"; // "overall" | "modules" | "games" | "sq"
+    let activeTab = "overall"; // "overall" | "modules" | "games" | "sq" | "story"
     let selectedWeekStart = getWeekStart(new Date());
     let requestId = 0;
     let activeController = null;
     let currentWeekData = [];
     let previousWeekData = [];
+    let currentUserIdentifiers = new Set();
 
     function setActiveTab(nextTab) {
         if (activeTab === nextTab) return;
@@ -48,7 +50,8 @@
             { id: "overall", el: tabOverall },
             { id: "modules", el: tabModules },
             { id: "games", el: tabGames },
-            { id: "sq", el: tabSq }
+            { id: "sq", el: tabSq },
+            { id: "story", el: tabStory }
         ];
 
         tabs.forEach(({ id, el }) => {
@@ -67,6 +70,8 @@
                 modeDesc.textContent = "Peringkat khusus skor mini-game (diurutkan dari akumulasi skor 6 mini-game termasuk Sentence Quest pada minggu terpilih).";
             } else if (activeTab === "sq") {
                 modeDesc.textContent = "Peringkat khusus Sentence Quest (diurutkan dari perolehan skor & bintang Grammar Arena pada minggu terpilih).";
+            } else if (activeTab === "story") {
+                modeDesc.textContent = "Peringkat khusus Story Quest (diurutkan dari skor Story Quest / Story Translate pada minggu terpilih).";
             } else {
                 modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan 6 mini-game.";
             }
@@ -79,6 +84,8 @@
                 otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas berdasarkan skor mini-game minggu ini.";
             } else if (activeTab === "sq") {
                 otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas khusus Sentence Quest minggu ini.";
+            } else if (activeTab === "story") {
+                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas khusus Story Quest minggu ini.";
             } else {
                 otherDesc.textContent = "Daftar peserta setelah posisi tiga besar pada periode ini.";
             }
@@ -99,6 +106,10 @@
 
     tabSq?.addEventListener("click", function () {
         setActiveTab("sq");
+    });
+
+    tabStory?.addEventListener("click", function () {
+        setActiveTab("story");
     });
 
     previousButton?.addEventListener("click", function () {
@@ -171,6 +182,13 @@
         ].forEach((globalAuth) => {
             if (!globalAuth) return;
             addCandidate(globalAuth);
+            if (typeof globalAuth.getSession === "function") {
+                try {
+                    addCandidate(globalAuth.getSession());
+                } catch (_) {
+                    // Ignore helper errors
+                }
+            }
             if (typeof globalAuth.getUser === "function") {
                 try {
                     addCandidate(globalAuth.getUser());
@@ -188,6 +206,8 @@
         });
 
         const storageKeys = [
+            window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.sessionKey,
+            "kaura_auth_session",
             "kaura_user",
             "kauraUser",
             "kaura_auth_user",
@@ -195,7 +215,8 @@
             "user",
             "currentUser",
             "username"
-        ];
+        ].filter(Boolean);
+
         [window.localStorage, window.sessionStorage].forEach((storage) => {
             if (!storage) return;
             storageKeys.forEach((key) => {
@@ -210,8 +231,6 @@
 
         return identifiers;
     }
-
-    const currentUserIdentifiers = getCurrentUserIdentifiers();
 
     function isCurrentUser(entry) {
         if (!entry || !currentUserIdentifiers.size) return false;
@@ -290,6 +309,7 @@
         if (activeTab === "modules") return 7;
         if (activeTab === "games") return 9;
         if (activeTab === "sq") return 5;
+        if (activeTab === "story") return 5;
         return 12;
     }
 
@@ -368,7 +388,7 @@
             0
         );
         const storyTranslateScore = parseNonNegativeNumber(
-            entry.storyTranslateScore ?? entry.story_translate_score,
+            entry.storyTranslateScore ?? entry.story_translate_score ?? entry.storyQuestScore ?? entry.story_quest_score,
             0
         );
         const wordBlasterScore = parseNonNegativeNumber(
@@ -468,6 +488,14 @@
                 || a.username.localeCompare(b.username, "id")
             );
         }
+        if (activeTab === "story") {
+            return list.sort((a, b) =>
+                b.storyTranslateScore - a.storyTranslateScore
+                || b.totalGameScore - a.totalGameScore
+                || b.points - a.points
+                || a.username.localeCompare(b.username, "id")
+            );
+        }
         return list.sort((a, b) =>
             b.points - a.points
             || b.moduleCount - a.moduleCount
@@ -487,6 +515,9 @@
         }
         if (activeTab === "sq") {
             return `${entry.sentenceQuestScore} SQ`;
+        }
+        if (activeTab === "story") {
+            return `${entry.storyTranslateScore} Story`;
         }
         return `${entry.points.toFixed(1)} poin`;
     }
@@ -597,6 +628,10 @@
                 primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
                 primaryStats.appendChild(createHighlightStat("Skor SQ", `${entry.sentenceQuestScore} pts`));
                 primaryStats.appendChild(createHighlightStat("Total Game", `${entry.totalGameScore} pts`));
+            } else if (activeTab === "story") {
+                primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
+                primaryStats.appendChild(createHighlightStat("Skor Story", `${entry.storyTranslateScore} pts`));
+                primaryStats.appendChild(createHighlightStat("Total Game", `${entry.totalGameScore} pts`));
             } else {
                 primaryStats.className = "grid grid-cols-3 gap-2 mt-4";
                 primaryStats.appendChild(createHighlightStat("Modul", `${entry.moduleCount} modul`));
@@ -617,7 +652,7 @@
             ];
             gameItems.forEach(([code, score], idx) => {
                 const span = document.createElement("span");
-                if (code === "SQ" && score > 0) {
+                if ((code === "SQ" || code === "ST") && score > 0) {
                     span.className = "font-bold text-resort-emerald";
                 }
                 span.textContent = `${code} ${score}`;
@@ -678,6 +713,19 @@
                     <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
                     <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
                     <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Sentence Quest</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
+                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
+                </tr>
+            `;
+            return;
+        }
+
+        if (activeTab === "story") {
+            theadEl.innerHTML = `
+                <tr>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Story Quest</th>
                     <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
                     <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
                 </tr>
@@ -761,6 +809,9 @@
                 } else if (activeTab === "sq") {
                     createCell(row, `${entry.sentenceQuestScore} pts`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
                     createCell(row, `${entry.totalGameScore} pts`, "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
+                } else if (activeTab === "story") {
+                    createCell(row, `${entry.storyTranslateScore} pts`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
+                    createCell(row, `${entry.totalGameScore} pts`, "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
                 } else {
                     createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
                     createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
@@ -779,7 +830,9 @@
                 pointsBadge.className = isSelf
                     ? "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-600 text-sm font-extrabold text-white tabular-nums"
                     : "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
-                pointsBadge.textContent = getPrimaryMetricText(entry);
+                pointsBadge.textContent = activeTab === "games"
+                    ? `${entry.totalGameScore} skor`
+                    : `${entry.points.toFixed(1)} poin`;
                 pointsCell.appendChild(pointsBadge);
                 row.appendChild(pointsCell);
 
@@ -792,6 +845,7 @@
     }
 
     function renderActiveViews() {
+        currentUserIdentifiers = getCurrentUserIdentifiers();
         const sortedCurrent = sortForActiveTab(currentWeekData);
         renderRows(sortedCurrent);
 
@@ -865,6 +919,7 @@
         const controller = new AbortController();
         activeController = controller;
 
+        currentUserIdentifiers = getCurrentUserIdentifiers();
         const currentRequestId = ++requestId;
         const previousWeekStart = addDays(selectedWeekStart, -7);
         const currentWeekStart = getWeekStart(new Date());
