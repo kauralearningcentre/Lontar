@@ -161,7 +161,8 @@ import {
                     }
                 }
             }
-
+        }); // <-- pastikan penutup listenDuelRoom ini ada!
+    }       // <-- pastikan penutup initDuelListener() ini ada!
     function clearPendingTimers() {
         clearInterval(timerId);
         timerId = null;
