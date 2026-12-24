@@ -1,10 +1,11 @@
 /**
  * js/duel-ui.js
- * Auto-inject HUD, Modal Pemenang, Kontrol Host, dan Countdown (HTML + CSS)
+ * Auto-inject HUD, Modal Pemenang, Kontrol Host, Countdown, dan Auto-Record ke Google Sheet
  */
 import { DUEL_GAMES } from "./duel-manager.js";
 
 let isInjected = false;
+let lastRecordedKey = "";
 
 export function initDuelUI({ onRematch, onChangeGame, onExit }) {
   if (isInjected) return;
@@ -267,7 +268,57 @@ export function updateDuelHUD(me, opp) {
 }
 
 /**
- * Menampilkan modal pemenang di kedua belah pihak
+ * Merekam hasil pertandingan Duel ke Google Sheets (hanya dari Host p1)
+ */
+async function recordDuelMatchToSheet(room, myRole) {
+  if (myRole !== "p1") return;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const roomCode = urlParams.get("room") || urlParams.get("duelRoom") || "";
+  const round = room.round || 1;
+  const matchKey = `${roomCode}_${room.gameType}_r${round}`;
+
+  // Cegah pengiriman ganda untuk ronde yang sama
+  if (lastRecordedKey === matchKey) return;
+  lastRecordedKey = matchKey;
+
+  const apiUrl = window.KAURA_AUTH_CONFIG?.apiUrl;
+  if (!apiUrl) return;
+
+  const p1 = room.players?.p1 || {};
+  const p2 = room.players?.p2 || {};
+  const winnerName =
+    room.winner === "draw"
+      ? "DRAW"
+      : room.winner === "p1"
+      ? p1.name || "P1"
+      : p2.name || "P2";
+
+  const payload = {
+    action: "record_duel_match",
+    room_code: roomCode,
+    round: round,
+    game_type: room.gameType || "unknown",
+    p1_name: p1.name || "Player 1",
+    p1_score: Number(p1.score) || 0,
+    p2_name: p2.name || "Player 2",
+    p2_score: Number(p2.score) || 0,
+    winner: winnerName
+  };
+
+  try {
+    await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    console.warn("Gagal menyimpan hasil duel ke Sheet:", err);
+  }
+}
+
+/**
+ * Menampilkan modal pemenang di kedua belah pihak & memicu penyimpanan ke Sheet
  */
 export function showDuelResultModal(room, myRole) {
   const modal = document.getElementById("duel-result-modal");
@@ -308,6 +359,7 @@ export function showDuelResultModal(room, myRole) {
   document.getElementById("duel-guest-waiting").style.display = myRole === "p2" ? "block" : "none";
 
   modal.style.display = "flex";
+  recordDuelMatchToSheet(room, myRole);
 }
 
 export function hideDuelResultModal() {
