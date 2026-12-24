@@ -1,8 +1,44 @@
+import {
+    listenDuelRoom,
+    updateDuelState,
+    hostRematchDuel,
+    hostChangeDuelGame,
+    deleteDuelRoom,
+    DUEL_GAMES
+} from "./duel-manager.js";
+import {
+    initDuelUI,
+    updateDuelHUD,
+    showDuelResultModal,
+    hideDuelResultModal,
+    showDuelCountdown
+} from "./duel-ui.js";
+
 (function () {
     const BEST_KEY = 'kaura_sw_best';
     const MAX_SURVIVAL_LIVES = 3;
     const RECENT_HISTORY_LIMIT = 10;
     const vocab = Array.isArray(window.speedWordData) ? window.speedWordData : [];
+
+    // ================= DUEL MODE CONFIG =================
+    const urlParams = new URLSearchParams(window.location.search);
+    const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
+    const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
+    const myRole = urlParams.get('role') || 'p1';
+    const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
+    let duelSeed = Number(urlParams.get('seed')) || null;
+    let rngState = duelSeed || 123456;
+    let currentDuelRound = 1;
+
+    function seededRandom() {
+        rngState = (rngState * 9301 + 49297) % 233280;
+        return rngState / 233280;
+    }
+
+    function nextRand() {
+        return isDuelMode && duelSeed ? seededRandom() : Math.random();
+    }
+    // ====================================================
 
     let swPool = [];
     let recentWords = [];
@@ -34,6 +70,57 @@
     let scoreSubmitting = false;
 
     const byId = (id) => document.getElementById(id);
+
+    function initDuelListener() {
+        if (!isDuelMode || !duelRoom) return;
+
+        initDuelUI({
+            onRematch: () => hostRematchDuel(duelRoom, MAX_SURVIVAL_LIVES),
+            onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_SURVIVAL_LIVES),
+            onExit: () => {
+                if (myRole === 'p1') deleteDuelRoom(duelRoom);
+                window.location.href = 'index.html';
+            }
+        });
+
+        listenDuelRoom(duelRoom, (data) => {
+            if (!data) {
+                alert('Room duel telah ditutup oleh host.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const me = data.players?.[myRole];
+            const enemy = data.players?.[enemyRole];
+            updateDuelHUD(me, enemy);
+
+            // A. Game berhenti dua belah pihak saat ada yang nyawanya habis / selesai
+            if (data.status === 'finished') {
+                clearTransitionTimeout();
+                stopSpeedWordTimer();
+                swLocked = true;
+                toggleClass('sw-life-modal', ['hidden']);
+                toggleClass('sw-summary-overlay', ['hidden']);
+                showDuelResultModal(data, myRole);
+            }
+
+            // B. Host memilih Main Lagi (Rematch)
+            if (data.status === 'playing' && (data.round || 1) > currentDuelRound) {
+                currentDuelRound = data.round;
+                if (data.seed) duelSeed = data.seed;
+                hideDuelResultModal();
+                startSpeedWordRound(true);
+            }
+
+            // C. Host memilih Ganti Game
+            if (data.status === 'switching_game' && data.nextGameType) {
+                const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
+                if (targetUrl) {
+                    window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                }
+            }
+        });
+    }
 
     function cleanWord(raw) {
         return String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
@@ -69,7 +156,7 @@
     function shuffleArray(arr) {
         const copy = [...arr];
         for (let i = copy.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(nextRand() * (i + 1));
             [copy[i], copy[j]] = [copy[j], copy[i]];
         }
         return copy;
@@ -150,13 +237,20 @@
         setText('sw-streak', '0');
         renderSurvivalLives(true);
 
+        if (isDuelMode && duelRoom) {
+            updateDuelState(duelRoom, myRole, swScore, swLives);
+        }
+
         if (swLives <= 0) {
-            const lastWordHtml = `
-                <span class="text-xs text-stone-500 block mb-1">${reasonTitle}</span>
-                Kata terakhir: <b class="text-resort-emerald font-mono text-base">${currentCleanWord}</b> (${currentSwItem.shortMeaning || ''})
-                <span class="block text-xs text-stone-500 mt-1">${currentSwItem.definition || ''}</span>
-            `;
-            showSpeedWordSummary('Semua Nyawa Habis!', 'Game Over • Survival', lastWordHtml);
+            saveScoreIfApplicable();
+            if (!isDuelMode) {
+                const lastWordHtml = `
+                    <span class="text-xs text-stone-500 block mb-1">${reasonTitle}</span>
+                    Kata terakhir: <b class="text-resort-emerald font-mono text-base">${currentCleanWord}</b> (${currentSwItem.shortMeaning || ''})
+                    <span class="block text-xs text-stone-500 mt-1">${currentSwItem.definition || ''}</span>
+                `;
+                showSpeedWordSummary('Semua Nyawa Habis!', 'Game Over • Survival', lastWordHtml);
+            }
             return;
         }
 
@@ -195,6 +289,7 @@
         const modal = byId('sw-life-modal');
         if (!modal || modal.classList.contains('hidden')) return;
         toggleClass('sw-life-modal', ['hidden']);
+        if (swMode === 'survival' && swLives <= 0) return;
         startSpeedWordRound(false);
     }
 
@@ -384,9 +479,10 @@
         }
     }
 
-    function startSpeedWordRound(isNewSession = false) {
+    async function startSpeedWordRound(isNewSession = false) {
         clearTransitionTimeout();
         if (isNewSession) {
+            if (isDuelMode && duelSeed) rngState = duelSeed;
             recentWords = [];
             swStreak = 0;
             swMaxStreak = 0;
@@ -435,7 +531,7 @@
             recentWords.shift();
         }
 
-        swLocked = false;
+        swLocked = true;
         const maxInitialReveals = getMaxRevealedLetters(currentCleanWord.length);
         swRevealedIndices = maxInitialReveals >= 1 ? [0] : [];
 
@@ -456,6 +552,11 @@
         }
         renderSpeedWordMask();
 
+        if (isNewSession) {
+            await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+        }
+
+        swLocked = false;
         if (isNewSession || swMode !== 'timed60') swTimeRemaining = swTimeLimit;
         startSpeedWordTimer(false);
         setTimeout(() => inputEl?.focus(), 80);
@@ -671,6 +772,10 @@
             localStorage.setItem(BEST_KEY, String(swBestScore));
         }
 
+        if (isDuelMode && duelRoom) {
+            updateDuelState(duelRoom, myRole, swScore, swLives);
+        }
+
         setText('sw-streak', swStreak);
         setText('sw-score', swScore);
         setText('sw-best-score', swBestScore);
@@ -740,7 +845,7 @@
         }
         if (hiddenIndices.length === 0) return;
 
-        const randomPick = hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)];
+        const randomPick = hiddenIndices[Math.floor(nextRand() * hiddenIndices.length)];
         swRevealedIndices.push(randomPick);
         swHintCount += 1;
         swTimeRemaining = Math.max(0.1, swTimeRemaining - 2);
@@ -790,9 +895,16 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-        selectModeCard('timed60');
         selectTrackPill('all');
-        selectTimePill(60);
-        resetSpeedWordSession();
+
+        if (isDuelMode && duelRoom) {
+            initDuelListener();
+            selectModeCard('survival');
+            startSpeedWordRound(true);
+        } else {
+            selectModeCard('timed60');
+            selectTimePill(60);
+            resetSpeedWordSession();
+        }
     });
 })();
