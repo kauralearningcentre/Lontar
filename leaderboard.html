@@ -25,11 +25,11 @@
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                     <div class="max-w-xl">
                         <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-300 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full border border-white/15">
-                            <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Belajar &amp; Bermain
+                            <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Belajar & Bermain
                         </span>
                         <h1 class="font-serif font-bold text-2xl sm:text-4xl tracking-tight mt-3">Leaderboard Mingguan</h1>
                         <p class="text-emerald-100/85 text-xs sm:text-sm leading-relaxed mt-1.5">
-                            Apresiasi untuk siswa yang konsisten menyelesaikan modul, belajar, dan meraih skor terbaik di mini-game maupun Sentence Quest.
+                            Apresiasi untuk siswa yang konsisten menyelesaikan modul, belajar, dan meraih skor terbaik di mini-game, Sentence Quest, maupun Story Quest.
                         </p>
                     </div>
 
@@ -61,7 +61,7 @@
             </div>
         </section>
 
-        <!-- Category Switcher: Gabungan / Modul / Mini-Game / Sentence Quest -->
+        <!-- Category Switcher: Gabungan / Modul / Mini-Game / Sentence Quest / Story Quest -->
         <section class="bg-white rounded-2xl p-2.5 sm:p-3 border border-stone-200/80 shadow-xs space-y-2" aria-label="Kategori leaderboard">
             <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0" role="tablist">
                 <button id="tab-overall" type="button" role="tab" aria-selected="true" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold bg-resort-emerald text-white shadow-xs transition inline-flex items-center gap-2">
@@ -79,6 +79,10 @@
                 <button id="tab-sq" type="button" role="tab" aria-selected="false" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition inline-flex items-center gap-2">
                     <i class="fa-solid fa-feather-pointed text-amber-600" aria-hidden="true"></i>
                     <span>Sentence Quest</span>
+                </button>
+                <button id="tab-story" type="button" role="tab" aria-selected="false" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-emerald-600" aria-hidden="true"></i>
+                    <span>Story Quest</span>
                 </button>
             </div>
             <p id="leaderboard-mode-desc" class="text-xs text-stone-500 px-1 pt-1.5 border-t border-stone-100">
