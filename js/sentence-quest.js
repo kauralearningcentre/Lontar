@@ -106,6 +106,74 @@ async function syncSentenceQuestProgressToKaura(stageId, score, starsEarned, isB
     }
 }
 
+async function loadSentenceQuestProgressFromKaura() {
+    const apiUrl = (window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.apiUrl)
+        || APPS_SCRIPT_EVALUATOR_URL;
+    const session = window.KAURA_AUTH && typeof window.KAURA_AUTH.getSession === "function"
+        ? window.KAURA_AUTH.getSession()
+        : null;
+
+    if (!apiUrl || !session || !session.token) return;
+
+    try {
+        const url = `${apiUrl}?action=get_game_progress&game=sentence-quest&token=${encodeURIComponent(session.token)}`;
+        const resp = await fetch(url, {
+            method: "GET",
+            redirect: "follow"
+        });
+        if (!resp.ok) return;
+
+        const result = await resp.json();
+        if (!result || !result.success || !result.stageProgress) return;
+
+        let changed = false;
+
+        Object.entries(result.stageProgress).forEach(([stageId, remote]) => {
+            const local = gameState.stageProgress[stageId] || { unlocked: false, stars: 0, bestScore: 0 };
+            const remoteStars = Number(remote.stars) || 0;
+            const remoteBestScore = Number(remote.bestScore) || 0;
+            const mergedStars = Math.max(local.stars || 0, remoteStars);
+            const mergedScore = Math.max(local.bestScore || 0, remoteBestScore);
+            const shouldUnlock = Boolean(local.unlocked || remote.unlocked || mergedStars > 0);
+
+            if (
+                mergedStars !== (local.stars || 0) ||
+                mergedScore !== (local.bestScore || 0) ||
+                shouldUnlock !== Boolean(local.unlocked)
+            ) {
+                gameState.stageProgress[stageId] = {
+                    unlocked: shouldUnlock,
+                    stars: mergedStars,
+                    bestScore: mergedScore
+                };
+                changed = true;
+            }
+        });
+
+        // Pastikan stage berikutnya ikut terbuka jika stage sebelumnya sudah memiliki bintang
+        ALL_WORLDS.forEach(w => {
+            w.stages.forEach((st, idx) => {
+                const curr = gameState.stageProgress[st.id];
+                if (curr && (curr.stars || 0) > 0 && idx + 1 < w.stages.length) {
+                    const nextSt = w.stages[idx + 1];
+                    const nextProg = gameState.stageProgress[nextSt.id] || { unlocked: false, stars: 0, bestScore: 0 };
+                    if (!nextProg.unlocked) {
+                        gameState.stageProgress[nextSt.id] = { ...nextProg, unlocked: true };
+                        changed = true;
+                    }
+                }
+            });
+        });
+
+        if (changed) {
+            saveGameState();
+            renderWorldMap();
+        }
+    } catch (e) {
+        // Silent fallback: tetap gunakan progres localStorage jika offline
+    }
+}
+
 // =========================================================================
 // 2. RUNTIME STATE & SOUND EFFECTS (SINGLETON AUDIO CONTEXT)
 // =========================================================================
@@ -2378,4 +2446,5 @@ window.addEventListener("DOMContentLoaded", () => {
     updateTopBarUI();
     startCooldownTickerIfNeeded();
     renderWorldMap();
+    loadSentenceQuestProgressFromKaura();
 });
