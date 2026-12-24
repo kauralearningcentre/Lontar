@@ -1,5 +1,43 @@
+import {
+  listenDuelRoom,
+  updateDuelState,
+  hostRematchDuel,
+  hostChangeDuelGame,
+  deleteDuelRoom,
+  DUEL_GAMES
+} from "./duel-manager.js";
+import {
+  initDuelUI,
+  updateDuelHUD,
+  showDuelResultModal,
+  hideDuelResultModal,
+  showDuelCountdown
+} from "./duel-ui.js";
+
 (function () {
   const BEST_KEY = 'kaura_wb_best';
+  const MAX_DUEL_LIVES = 3;
+
+  // ================= DUEL MODE CONFIG =================
+  const urlParams = new URLSearchParams(window.location.search);
+  const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
+  const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
+  const myRole = urlParams.get('role') || 'p1';
+  const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
+  let duelSeed = Number(urlParams.get('seed')) || null;
+  let rngState = duelSeed || 123456;
+  let currentDuelRound = 1;
+  let wbLives = MAX_DUEL_LIVES;
+
+  function seededRandom() {
+    rngState = (rngState * 9301 + 49297) % 233280;
+    return rngState / 233280;
+  }
+
+  function nextRand() {
+    return isDuelMode && duelSeed ? seededRandom() : Math.random();
+  }
+  // ====================================================
 
   const wbMusicTracks = [
     {
@@ -72,6 +110,60 @@
   let sfxSynth = null;
 
   const byId = (id) => document.getElementById(id);
+
+  function initDuelListener() {
+    if (!isDuelMode || !duelRoom) return;
+
+    initDuelUI({
+      onRematch: () => hostRematchDuel(duelRoom, MAX_DUEL_LIVES),
+      onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_DUEL_LIVES),
+      onExit: () => {
+        if (myRole === 'p1') deleteDuelRoom(duelRoom);
+        window.location.href = 'index.html';
+      }
+    });
+
+    listenDuelRoom(duelRoom, (data) => {
+      if (!data) {
+        alert('Room duel telah ditutup oleh host.');
+        window.location.href = 'index.html';
+        return;
+      }
+
+      const me = data.players?.[myRole];
+      const enemy = data.players?.[enemyRole];
+      updateDuelHUD(me, enemy);
+
+      // A. Game berhenti dua belah pihak saat ada yang nyawanya habis / selesai
+      if (data.status === 'finished') {
+        wbRunning = false;
+        wbPaused = false;
+        cancelAnimationFrame(wbAnimId);
+        stopWordBlasterMusic();
+        syncHudDisplayMode(false);
+        byId('wb-canvas-wrapper')?.classList.remove('danger-glow');
+        byId('wb-gameover-overlay')?.classList.add('hidden');
+        byId('wb-pause-overlay')?.classList.add('hidden');
+        showDuelResultModal(data, myRole);
+      }
+
+      // B. Host memilih Main Lagi (Rematch)
+      if (data.status === 'playing' && (data.round || 1) > currentDuelRound) {
+        currentDuelRound = data.round;
+        if (data.seed) duelSeed = data.seed;
+        hideDuelResultModal();
+        startWordBlasterGame();
+      }
+
+      // C. Host memilih Ganti Game
+      if (data.status === 'switching_game' && data.nextGameType) {
+        const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
+        if (targetUrl) {
+          window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+        }
+      }
+    });
+  }
 
   function createWordBlasterRunId() {
     return `blaster_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -317,7 +409,7 @@
   function shuffleArray(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(nextRand() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
@@ -541,6 +633,9 @@
     if (wbScore >= 10) {
       wbScore -= 10;
       showScoreNotification(-10, wbScore, 'CLUE');
+      if (isDuelMode && duelRoom) {
+        updateDuelState(duelRoom, myRole, wbScore, wbLives);
+      }
     }
 
     const clueBanner = byId('wb-clue-banner');
@@ -612,12 +707,14 @@
       clearTimeout(wbWaveBannerTimeout);
       wbWaveBannerTimeout = null;
     }
+    if (isDuelMode && duelSeed) rngState = duelSeed;
     wbPaused = false;
     wbWave = 1;
     wbWaveSpawned = 0;
     wbWaveQuota = 5;
     wbScore = 0;
     wbCombo = 0;
+    wbLives = MAX_DUEL_LIVES;
     wbEmpCharges = 2;
     wbTotalKeys = 0;
     wbHitKeys = 0;
@@ -666,7 +763,7 @@
     renderWordBlasterScene();
   }
 
-  function startWordBlasterGame() {
+  async function startWordBlasterGame() {
     resetWordBlasterSession();
     if (!wbWordDeck.length) {
       alert('Kosakata belum tersedia. Periksa file js/word-blaster-data.js');
@@ -680,6 +777,10 @@
     }
 
     syncHudDisplayMode(true);
+
+    // Hitungan mundur 3.. 2.. 1.. GO! sebelum musuh pertama turun
+    await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+
     wbRunning = true;
     wbSpawnTimer = 0.25;
     wbLastFrameTime = performance.now();
@@ -734,6 +835,9 @@
       wbWordsSolved += 1;
       wbScore += 15;
       maybeUpdateBestScore();
+      if (isDuelMode && duelRoom) {
+        updateDuelState(duelRoom, myRole, wbScore, wbLives);
+      }
       showScoreNotification(15, wbScore, 'EMP BLAST');
       spawnWbExplosionParticles(target.x, target.y, '#38BDF8', 26);
       wbShockwaves.push({ x: target.x, y: target.y, radius: 10, maxRadius: 110, life: 1.0, color: '#38BDF8' });
@@ -766,7 +870,7 @@
 
     const rawAnswers = item.answers.map(a => String(a).toUpperCase().trim()).filter(Boolean);
     const margin = Math.min(72, Math.max(54, width * 0.18));
-    const x = margin + Math.random() * Math.max(40, width - margin * 2);
+    const x = margin + nextRand() * Math.max(40, width - margin * 2);
     const baseSpeed = (18 + wbWave * 2.8) * getWbSpeedMultiplier();
 
     wbEnemies.push({
@@ -779,7 +883,7 @@
       x,
       y: -22,
       speed: baseSpeed,
-      vx: (Math.random() - 0.5) * 10,
+      vx: (nextRand() - 0.5) * 10,
       hitFlash: 0,
       isBoss: item.word.length >= 10
     });
@@ -869,6 +973,10 @@
         wbScore += pointsEarned;
         maybeUpdateBestScore();
 
+        if (isDuelMode && duelRoom) {
+          updateDuelState(duelRoom, myRole, wbScore, wbLives);
+        }
+
         showScoreNotification(pointsEarned, wbScore, wbCombo > 1 ? `${wbCombo}x COMBO` : '');
         spawnWbExplosionParticles(destroyed.x, destroyed.y, '#34D399', 18);
         wbShockwaves.push({ x: destroyed.x, y: destroyed.y, radius: 6, maxRadius: 68, life: 1.0, color: '#34D399' });
@@ -903,6 +1011,11 @@
     const wrapper = byId('wb-canvas-wrapper');
     wrapper?.classList.remove('danger-glow');
 
+    saveWordBlasterScore();
+
+    // Pada mode Duel, modal pemenang otomatis dimunculkan oleh listener Firebase (duel-ui.js)
+    if (isDuelMode) return;
+
     const acc = wbTotalKeys > 0 ? Math.round((wbHitKeys / wbTotalKeys) * 100) : 100;
     if (byId('wb-gameover-word')) {
       byId('wb-gameover-word').textContent = `Kata "${killerEnemy.word}" berhasil menembus pertahananmu.`;
@@ -922,7 +1035,6 @@
       `).join('');
     }
 
-    saveWordBlasterScore();
     byId('wb-gameover-overlay')?.classList.remove('hidden');
   }
 
@@ -970,7 +1082,8 @@
     const margin = Math.min(68, Math.max(52, w * 0.16));
     let isAnyEnemyInDanger = false;
 
-    for (const e of wbEnemies) {
+    for (let i = wbEnemies.length - 1; i >= 0; i--) {
+      const e = wbEnemies[i];
       e.y += e.speed * dt;
       e.x += e.vx * dt;
       if (e.x < margin) {
@@ -985,6 +1098,27 @@
       if (e.y > defenseLineY * 0.72) isAnyEnemyInDanger = true;
 
       if (e.y >= defenseLineY) {
+        if (isDuelMode && duelRoom) {
+          // Mode Duel: kurangi 1 nyawa, hancurkan musuh yang menembus
+          wbLives = Math.max(0, wbLives - 1);
+          wbCombo = 0;
+          if (wbLockedEnemy === e) wbLockedEnemy = null;
+          wbEnemies.splice(i, 1);
+          spawnWbExplosionParticles(e.x, defenseLineY, '#F43F5E', 24);
+          wbFloatingTexts.push({ x: e.x, y: defenseLineY - 14, text: `-1 NYAWA!`, color: '#F43F5E', life: 1.2 });
+          wbScreenShake = 10;
+          playWrongSound();
+          updateDuelState(duelRoom, myRole, wbScore, wbLives);
+
+          if (wbLives <= 0) {
+            renderWordBlasterScene();
+            triggerWordBlasterGameOver(e);
+            return;
+          }
+          continue;
+        }
+
+        // Mode Solo: 1x tembus langsung game over
         spawnWbExplosionParticles(w / 2, shipY, '#F43F5E', 28);
         wbScreenShake = 10;
         renderWordBlasterScene();
@@ -1234,6 +1368,11 @@
   window.addEventListener('resize', syncMobileViewportHeight);
   window.addEventListener('DOMContentLoaded', () => {
     syncMobileViewportHeight();
-    resetWordBlasterSession();
+    if (isDuelMode && duelRoom) {
+      initDuelListener();
+      startWordBlasterGame();
+    } else {
+      resetWordBlasterSession();
+    }
   });
 })();
