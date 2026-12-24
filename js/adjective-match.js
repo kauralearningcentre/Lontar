@@ -28,7 +28,7 @@ import {
     const urlParams = new URLSearchParams(window.location.search);
     const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
     const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
-    const myRole = urlParams.get('role') || 'p1';
+    const myRole = urlParams.get('role') || 'p2';
     const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
     let duelSeed = Number(urlParams.get('seed')) || null;
     let rngState = duelSeed || 123456;
@@ -110,22 +110,52 @@ import {
         if (el) el.textContent = text;
     };
 
+    function lockModeControlsForDuel() {
+        if (!isDuelMode) return;
+
+        // 1. Sembunyikan & nonaktifkan tombol Ganti Mode untuk HOST & TAMU
+        document.querySelectorAll(
+            '[onclick*="openAdjectiveModeModal"], [onclick*="selectAdjectivePlayMode"]'
+        ).forEach(el => {
+            el.style.display = 'none';
+            el.disabled = true;
+        });
+
+        // 2. Kunci filter track & mode soal untuk tamu (p2)
+        if (myRole !== 'p1') {
+            document.querySelectorAll('.track-chip, .mode-seg').forEach(el => {
+                el.disabled = true;
+                el.style.pointerEvents = 'none';
+                el.style.opacity = '0.6';
+            });
+        }
+    }
+
     function initDuelListener() {
         if (!isDuelMode || !duelRoom) return;
 
         initDuelUI({
-            onRematch: () => hostRematchDuel(duelRoom, MAX_LIVES),
-            onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_LIVES),
-            onExit: () => {
+            myRole,
+            onRematch: () => {
+                if (myRole !== 'p1') return;
+                hostRematchDuel(duelRoom, MAX_LIVES);
+            },
+            onChangeGame: (newGame) => {
+                if (myRole !== 'p1') return;
+                hostChangeDuelGame(duelRoom, newGame, MAX_LIVES);
+            },
+            onExit: (target = 'index.html') => {
                 if (myRole === 'p1') deleteDuelRoom(duelRoom);
-                window.location.href = 'index.html';
+                window.location.href = target;
             }
         });
+
+        lockModeControlsForDuel();
 
         listenDuelRoom(duelRoom, (data) => {
             if (!data) {
                 alert('Room duel telah ditutup oleh host.');
-                window.location.href = 'index.html';
+                window.location.href = 'duel.html';
                 return;
             }
 
@@ -335,6 +365,7 @@ import {
     // 2. PLAY MODE MODAL, TRACK CHIPS & INDONESIAN CLUE TOGGLE
     // =========================================================================
     function openModeModal() {
+        if (isDuelMode) return;
         stopAutoAdvance();
         stopQuestionTimer();
         isRunOver = true;
@@ -348,6 +379,7 @@ import {
     }
 
     function selectPlayMode(selected) {
+        if (isDuelMode) return;
         playMode = selected === 'sprint' ? 'sprint' : 'survival';
         const modeModal = byId('mode-select-modal');
         if (modeModal) modeModal.classList.add('hidden');
@@ -364,6 +396,7 @@ import {
     }
 
     function selectTrack(track) {
+        if (isDuelMode && myRole !== 'p1') return;
         selectedTrack = track;
         syncTrackChipsUI(track);
 
@@ -375,6 +408,7 @@ import {
     }
 
     function selectMode(mode) {
+        if (isDuelMode && myRole !== 'p1') return;
         selectedMode = mode;
         document.querySelectorAll('.mode-seg').forEach(btn => {
             const active = btn.dataset.mode === mode;
@@ -448,7 +482,10 @@ import {
         stopAutoAdvance();
         stopQuestionTimer();
         speechPausedDecision = false;
-        if (isDuelMode && duelSeed) rngState = duelSeed;
+        if (isDuelMode) {
+            playMode = 'survival';
+            if (duelSeed) rngState = duelSeed;
+        }
 
         const modeModal = byId('mode-select-modal');
         const summaryModal = byId('sprint-summary-modal');
@@ -489,8 +526,10 @@ import {
         renderLives();
         updateHud();
 
-        // Hitungan mundur 3.. 2.. 1.. GO! sebelum soal & timer dimulai
-        await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+        // Hitungan mundur hanya aktif di Duel Mode agar mode Normal langsung jalan
+        if (isDuelMode) {
+            await showDuelCountdown(3, `Ronde ${currentDuelRound} • Bersiap!`);
+        }
 
         hasAnswered = false;
         advanceSprint();
