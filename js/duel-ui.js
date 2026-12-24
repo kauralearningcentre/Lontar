@@ -1,6 +1,7 @@
 /**
  * js/duel-ui.js
- * Auto-inject HUD, Modal Pemenang, Kontrol Host (Locked untuk p1), Countdown, dan Auto-Record ke Google Sheet
+ * Auto-inject HUD, Modal Pemenang, Kontrol Host (Locked untuk p1),
+ * Tombol Kembali ke Lobby, Countdown, dan Auto-Record ke Google Sheet
  */
 import { DUEL_GAMES } from "./duel-manager.js";
 
@@ -9,7 +10,6 @@ let lastRecordedKey = "";
 let currentRole = "p2"; // Default aman: anggap bukan host
 
 export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
-  // Deteksi role dari parameter atau URL
   const urlParams = new URLSearchParams(window.location.search);
   currentRole = myRole || urlParams.get("role") || "p2";
 
@@ -126,6 +126,11 @@ export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
       border: 1px solid #cbd5e1;
       font-size: 14px;
     }
+    .duel-action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
     .duel-btn {
       padding: 10px 16px;
       border: none;
@@ -138,7 +143,8 @@ export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
     .duel-btn:active { transform: scale(0.97); }
     .duel-btn-primary { background: #2563eb; color: #fff; }
     .duel-btn-secondary { background: #10b981; color: #fff; }
-    .duel-btn-exit { background: #f1f5f9; color: #475569; width: 100%; margin-top: 4px; }
+    .duel-btn-lobby { background: #4f46e5; color: #fff; flex: 1; }
+    .duel-btn-exit { background: #f1f5f9; color: #475569; flex: 1; }
     .duel-guest-msg {
       background: #fef9c3;
       color: #854d0e;
@@ -188,12 +194,10 @@ export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
 
   const isHost = currentRole === "p1";
 
-  // Buat opsi dropdown game secara dinamis dari DUEL_GAMES
   const gameOptions = Object.entries(DUEL_GAMES)
     .map(([key, info]) => `<option value="${key}">${info.title}</option>`)
     .join("");
 
-  // 2. Inject HTML HUD & Modal (Kontrol Host hanya dirender di DOM jika isHost === true)
   const hostControlsHTML = isHost
     ? `
       <div id="duel-host-controls" class="duel-host-controls">
@@ -237,13 +241,16 @@ export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
 
         ${hostControlsHTML}
 
-        <button id="btn-duel-exit" class="duel-btn duel-btn-exit">Keluar ke Menu</button>
+        <div class="duel-action-row">
+          <button id="btn-duel-lobby" class="duel-btn duel-btn-lobby">🏠 Kembali ke Lobby</button>
+          <button id="btn-duel-exit" class="duel-btn duel-btn-exit">Keluar</button>
+        </div>
       </div>
     </div>
   `;
   document.body.insertAdjacentHTML("beforeend", html);
 
-  // 3. Hubungkan event tombol dengan proteksi role
+  // Event listener dengan proteksi role
   if (isHost) {
     document.getElementById("btn-duel-rematch")?.addEventListener("click", () => {
       if (currentRole !== "p1") return;
@@ -257,14 +264,23 @@ export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
     });
   }
 
+  document.getElementById("btn-duel-lobby")?.addEventListener("click", () => {
+    if (onExit) {
+      onExit("duel.html");
+    } else {
+      window.location.href = "duel.html";
+    }
+  });
+
   document.getElementById("btn-duel-exit")?.addEventListener("click", () => {
-    if (onExit) onExit();
+    if (onExit) {
+      onExit("index.html");
+    } else {
+      window.location.href = "index.html";
+    }
   });
 }
 
-/**
- * Menampilkan / menyembunyikan HUD dan update skor + nyawa realtime
- */
 export function updateDuelHUD(me, opp) {
   const hud = document.getElementById("duel-hud");
   if (!hud) return;
@@ -284,9 +300,6 @@ export function updateDuelHUD(me, opp) {
   }
 }
 
-/**
- * Merekam hasil pertandingan Duel ke Google Sheets (hanya dari Host p1)
- */
 async function recordDuelMatchToSheet(room, myRole) {
   if (myRole !== "p1") return;
 
@@ -333,9 +346,6 @@ async function recordDuelMatchToSheet(room, myRole) {
   }
 }
 
-/**
- * Menampilkan modal pemenang di kedua belah pihak & memicu penyimpanan ke Sheet
- */
 export function showDuelResultModal(room, myRole) {
   const modal = document.getElementById("duel-result-modal");
   if (!modal) return;
@@ -381,9 +391,6 @@ export function hideDuelResultModal() {
   if (modal) modal.style.display = "none";
 }
 
-/**
- * Menampilkan hitungan mundur 3 - 2 - 1 - GO! sebelum game dimulai
- */
 export function showDuelCountdown(seconds = 3, label = "Bersiap...") {
   return new Promise((resolve) => {
     let overlay = document.getElementById("duel-countdown-overlay");
