@@ -1,3 +1,19 @@
+import {
+    listenDuelRoom,
+    updateDuelState,
+    hostRematchDuel,
+    hostChangeDuelGame,
+    deleteDuelRoom,
+    DUEL_GAMES
+} from "./duel-manager.js";
+import {
+    initDuelUI,
+    updateDuelHUD,
+    showDuelResultModal,
+    hideDuelResultModal,
+    showDuelCountdown
+} from "./duel-ui.js";
+
 (function () {
     const SPRINT_SIZE = 10;
     const MAX_LIVES = 3;
@@ -7,6 +23,26 @@
     const BEST_SPRINT_KEY = 'kaura_adj_best_sprint';
     const BEST_SURVIVAL_KEY = 'kaura_adj_best_survival';
     const TOTAL_XP_KEY = 'kaura_adj_total_xp';
+
+    // ================= DUEL MODE CONFIG =================
+    const urlParams = new URLSearchParams(window.location.search);
+    const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
+    const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
+    const myRole = urlParams.get('role') || 'p1';
+    const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
+    let duelSeed = Number(urlParams.get('seed')) || null;
+    let rngState = duelSeed || 123456;
+    let currentDuelRound = 1;
+
+    function seededRandom() {
+        rngState = (rngState * 9301 + 49297) % 233280;
+        return rngState / 233280;
+    }
+
+    function nextRand() {
+        return isDuelMode && duelSeed ? seededRandom() : Math.random();
+    }
+    // ====================================================
 
     const vocab = Array.isArray(window.adjectiveMatchData) ? window.adjectiveMatchData : [];
     const trackLabels = window.adjectiveMatchTracks || {
@@ -74,6 +110,61 @@
         if (el) el.textContent = text;
     };
 
+    function initDuelListener() {
+        if (!isDuelMode || !duelRoom) return;
+
+        initDuelUI({
+            onRematch: () => hostRematchDuel(duelRoom, MAX_LIVES),
+            onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_LIVES),
+            onExit: () => {
+                if (myRole === 'p1') deleteDuelRoom(duelRoom);
+                window.location.href = 'index.html';
+            }
+        });
+
+        listenDuelRoom(duelRoom, (data) => {
+            if (!data) {
+                alert('Room duel telah ditutup oleh host.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const me = data.players?.[myRole];
+            const enemy = data.players?.[enemyRole];
+            updateDuelHUD(me, enemy);
+
+            // A. Game berhenti dua belah pihak saat ada yang nyawanya habis / selesai
+            if (data.status === 'finished') {
+                stopAutoAdvance();
+                stopQuestionTimer();
+                pauseDecisionTimer();
+                isRunOver = true;
+                hasAnswered = true;
+                speechPausedDecision = false;
+                byId('feedback-drawer')?.classList.add('hidden');
+                byId('sprint-summary-modal')?.classList.add('hidden');
+                byId('mode-select-modal')?.classList.add('hidden');
+                showDuelResultModal(data, myRole);
+            }
+
+            // B. Host memilih Main Lagi (Rematch)
+            if (data.status === 'playing' && (data.round || 1) > currentDuelRound) {
+                currentDuelRound = data.round;
+                if (data.seed) duelSeed = data.seed;
+                hideDuelResultModal();
+                startNewRun();
+            }
+
+            // C. Host memilih Ganti Game
+            if (data.status === 'switching_game' && data.nextGameType) {
+                const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
+                if (targetUrl) {
+                    window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                }
+            }
+        });
+    }
+
     function createRunId() {
         return `adjmatch_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     }
@@ -84,7 +175,7 @@
     function shuffle(arr) {
         const copy = [...arr];
         for (let i = copy.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(nextRand() * (i + 1));
             [copy[i], copy[j]] = [copy[j], copy[i]];
         }
         return copy;
@@ -353,12 +444,16 @@
         ).join('');
     }
 
-    function startNewRun(customItems = null) {
+    async function startNewRun(customItems = null) {
         stopAutoAdvance();
         stopQuestionTimer();
         speechPausedDecision = false;
+        if (isDuelMode && duelSeed) rngState = duelSeed;
+
+        const modeModal = byId('mode-select-modal');
         const summaryModal = byId('sprint-summary-modal');
         const feedbackDrawer = byId('feedback-drawer');
+        if (modeModal) modeModal.classList.add('hidden');
         if (summaryModal) summaryModal.classList.add('hidden');
         if (feedbackDrawer) feedbackDrawer.classList.add('hidden');
 
@@ -378,6 +473,7 @@
         sprintCorrectCount = 0;
         missedInSprint.clear();
         isRunOver = false;
+        hasAnswered = true;
 
         currentRunId = createRunId();
         scoreSubmitted = false;
@@ -392,6 +488,11 @@
 
         renderLives();
         updateHud();
+
+        // Hitungan mundur 3.. 2.. 1.. GO! sebelum soal & timer dimulai
+        await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+
+        hasAnswered = false;
         advanceSprint();
     }
 
@@ -471,6 +572,14 @@
         updateHud();
         playChime(false);
         triggerHaptic([40, 50, 40]);
+
+        if (isDuelMode && duelRoom) {
+            updateDuelState(duelRoom, myRole, sprintScore, lives);
+            if (lives <= 0) {
+                saveSprintScore();
+                return;
+            }
+        }
 
         const item = currentCard.item;
         missedInSprint.set(item.id, item);
@@ -611,7 +720,7 @@
         if (drawer) drawer.classList.add('hidden');
 
         if (playMode === 'survival' && lives <= 0) {
-            openRunSummary();
+            if (!isDuelMode) openRunSummary();
             return;
         }
 
@@ -644,7 +753,7 @@
         }
 
         const modes = ['opposite', 'synonym', 'context'];
-        const activeMode = selectedMode === 'mixed' ? modes[Math.floor(Math.random() * modes.length)] : selectedMode;
+        const activeMode = selectedMode === 'mixed' ? modes[Math.floor(nextRand() * modes.length)] : selectedMode;
 
         setText('card-track-badge', trackLabels[item.track] || 'Hospitality');
         setText('card-id-text', item.clueId);
@@ -838,6 +947,10 @@
                 localStorage.setItem(BEST_SPRINT_KEY, String(bestSprintScore));
             }
 
+            if (isDuelMode && duelRoom) {
+                updateDuelState(duelRoom, myRole, sprintScore, lives);
+            }
+
             updateHud();
             showFloatingPoints(pts);
             playChime(true, isMilestone);
@@ -860,6 +973,15 @@
                 lives = Math.max(0, lives - 1);
                 renderLives();
                 updateHud();
+
+                if (isDuelMode && duelRoom) {
+                    updateDuelState(duelRoom, myRole, sprintScore, lives);
+                    if (lives <= 0) {
+                        saveSprintScore();
+                        return;
+                    }
+                }
+
                 showFeedbackPopup({
                     isCorrect: false,
                     customTitle: lives === 0 ? `Out of Lives! Answer: ${currentCard.correctValue}` : `Wrong! -1 Life • Answer: ${currentCard.correctValue}`,
@@ -1212,6 +1334,12 @@
     window.addEventListener('DOMContentLoaded', () => {
         updateMuteUI();
         applyIndonesianVisibility();
-        openModeModal();
+        if (isDuelMode && duelRoom) {
+            initDuelListener();
+            playMode = 'survival';
+            startNewRun();
+        } else {
+            openModeModal();
+        }
     });
 })();
