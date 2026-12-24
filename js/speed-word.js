@@ -159,7 +159,8 @@ import {
                     }
                 }
             }
-
+        }); // <-- pastikan penutup listenDuelRoom ini ada!
+    }       // <-- pastikan penutup initDuelListener() ini ada!
     function cleanWord(raw) {
         return String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
     }
