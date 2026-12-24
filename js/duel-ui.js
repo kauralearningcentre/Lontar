@@ -266,9 +266,9 @@ export function initDuelUI({ myRole, onRematch, onChangeGame, onExit }) {
 
   document.getElementById("btn-duel-lobby")?.addEventListener("click", () => {
     if (onExit) {
-      onExit("duel.html");
+      onExit("duel-lobby.html");
     } else {
-      window.location.href = "duel.html";
+      window.location.href = "duel-lobby.html";
     }
   });
 
