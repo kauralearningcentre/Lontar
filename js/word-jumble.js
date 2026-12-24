@@ -76,22 +76,31 @@ import {
         return result;
     };
 
-    function lockControlsForGuest() {
-        if (!isDuelMode || myRole === 'p1') return;
-        const moduleFilter = byId('module-filter');
-        const levelFilter = byId('level-filter');
-        [moduleFilter, levelFilter].forEach(el => {
-            if (el) {
+    function lockModeControlsForDuel() {
+        if (!isDuelMode) return;
+
+        // 1. Sembunyikan & nonaktifkan tombol Ganti Mode untuk HOST & TAMU
+        document.querySelectorAll('[onclick*="showJumbleMode"], [onclick*="selectJumbleMode"]').forEach(el => {
+            el.style.display = 'none';
+            el.disabled = true;
+        });
+
+        // 2. Kunci filter kategori & level untuk tamu (p2)
+        if (myRole !== 'p1') {
+            ['module-filter', 'level-filter'].forEach(id => {
+                const el = byId(id);
+                if (el) {
+                    el.disabled = true;
+                    el.style.pointerEvents = 'none';
+                    el.style.opacity = '0.6';
+                }
+            });
+            document.querySelectorAll('[onclick*="startJumbleRun"]').forEach(el => {
                 el.disabled = true;
                 el.style.pointerEvents = 'none';
-                el.style.opacity = '0.6';
-            }
-        });
-        document.querySelectorAll('[onclick*="showJumbleMode"], [onclick*="selectJumbleMode"], [onclick*="startJumbleRun"]').forEach(el => {
-            el.disabled = true;
-            el.style.pointerEvents = 'none';
-            el.style.opacity = '0.5';
-        });
+                el.style.opacity = '0.5';
+            });
+        }
     }
 
     function initDuelListener() {
@@ -107,21 +116,18 @@ import {
                 if (myRole !== 'p1') return;
                 hostChangeDuelGame(duelRoom, newGame, MAX_LIVES);
             },
-            onExit: () => {
+            onExit: (target = 'index.html') => {
                 if (myRole === 'p1') deleteDuelRoom(duelRoom);
-                window.location.href = 'index.html';
+                window.location.href = target;
             }
         });
 
-        lockControlsForGuest();
-
-        const oldBar = byId('duelScoreBar');
-        if (oldBar) oldBar.classList.add('hidden');
+        lockModeControlsForDuel();
 
         listenDuelRoom(duelRoom, (data) => {
             if (!data) {
                 alert('Room duel telah ditutup oleh host.');
-                window.location.href = 'index.html';
+                window.location.href = 'duel.html';
                 return;
             }
 
@@ -129,7 +135,6 @@ import {
             const enemy = data.players?.[enemyRole];
             updateDuelHUD(me, enemy);
 
-            // A. Game berhenti dua belah pihak saat ada yang nyawanya habis / selesai
             if (data.status === 'finished') {
                 clearPendingTimers();
                 locked = true;
@@ -138,7 +143,6 @@ import {
                 showDuelResultModal(data, myRole);
             }
 
-            // B. Host memilih Main Lagi (Rematch)
             if (data.status === 'playing' && (data.round || 1) > currentDuelRound) {
                 currentDuelRound = data.round;
                 if (data.seed) duelSeed = data.seed;
@@ -146,7 +150,6 @@ import {
                 startRun();
             }
 
-            // C. Host memilih Ganti Game
             if (data.status === 'switching_game' && data.nextGameType) {
                 const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
                 if (targetUrl) {
@@ -282,7 +285,10 @@ import {
 
     async function startRun() {
         clearPendingTimers();
-        if (isDuelMode && duelSeed) rngState = duelSeed;
+        if (isDuelMode) {
+            mode = 'survival';
+            if (duelSeed) rngState = duelSeed;
+        }
         byId('wj-skip-modal')?.classList.add('hidden');
         solved = 0;
         score = 0;
@@ -305,7 +311,6 @@ import {
         resetQueues();
         renderLives();
 
-        // Hitungan mundur hanya aktif di Duel Mode agar mode Normal langsung jalan
         if (isDuelMode) {
             await showDuelCountdown(3, `Ronde ${currentDuelRound} • Bersiap!`);
         }
@@ -315,13 +320,13 @@ import {
     }
 
     function selectMode(selectedMode) {
-        if (isDuelMode && myRole !== 'p1') return;
+        if (isDuelMode) return;
         mode = selectedMode;
         startRun();
     }
 
     function showMode() {
-        if (isDuelMode && myRole !== 'p1') return;
+        if (isDuelMode) return;
         clearPendingTimers();
         byId('wj-skip-modal')?.classList.add('hidden');
         locked = true;
