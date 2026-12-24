@@ -197,6 +197,8 @@ import {
                     }
                 }
             }
+        }); // <-- pastikan penutup listenDuelRoom ini ada!
+    }       // <-- pastikan penutup initDuelListener() ini ada!
     function createRunId() {
         return `adjmatch_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     }
