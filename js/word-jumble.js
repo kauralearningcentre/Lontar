@@ -22,7 +22,7 @@ import {
     const urlParams = new URLSearchParams(window.location.search);
     const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
     const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
-    const myRole = urlParams.get('role') || 'p1';
+    const myRole = urlParams.get('role') || 'p2';
     const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
     let duelSeed = Number(urlParams.get('seed')) || null;
     let rngState = duelSeed || 123456;
@@ -76,17 +76,44 @@ import {
         return result;
     };
 
+    function lockControlsForGuest() {
+        if (!isDuelMode || myRole === 'p1') return;
+        const moduleFilter = byId('module-filter');
+        const levelFilter = byId('level-filter');
+        [moduleFilter, levelFilter].forEach(el => {
+            if (el) {
+                el.disabled = true;
+                el.style.pointerEvents = 'none';
+                el.style.opacity = '0.6';
+            }
+        });
+        document.querySelectorAll('[onclick*="showJumbleMode"], [onclick*="selectJumbleMode"], [onclick*="startJumbleRun"]').forEach(el => {
+            el.disabled = true;
+            el.style.pointerEvents = 'none';
+            el.style.opacity = '0.5';
+        });
+    }
+
     function initDuelListener() {
         if (!isDuelMode || !duelRoom) return;
 
         initDuelUI({
-            onRematch: () => hostRematchDuel(duelRoom, MAX_LIVES),
-            onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_LIVES),
+            myRole,
+            onRematch: () => {
+                if (myRole !== 'p1') return;
+                hostRematchDuel(duelRoom, MAX_LIVES);
+            },
+            onChangeGame: (newGame) => {
+                if (myRole !== 'p1') return;
+                hostChangeDuelGame(duelRoom, newGame, MAX_LIVES);
+            },
             onExit: () => {
                 if (myRole === 'p1') deleteDuelRoom(duelRoom);
                 window.location.href = 'index.html';
             }
         });
+
+        lockControlsForGuest();
 
         const oldBar = byId('duelScoreBar');
         if (oldBar) oldBar.classList.add('hidden');
@@ -172,7 +199,7 @@ import {
     }
 
     function resetQueues() {
-        const track = byId('module-filter').value;
+        const track = byId('module-filter')?.value || 'all';
         queues = { 1: [], 2: [], 3: [] };
         vocab.filter(item => track === 'all' || item.track === track)
             .forEach(item => queues[levelForWord(item.word)].push(item));
@@ -180,13 +207,15 @@ import {
     }
 
     function difficulty() {
-        const selected = byId('level-filter').value;
+        const selected = byId('level-filter')?.value || 'progressive';
         if (selected !== 'progressive') return Number(selected);
         return solved < 5 ? 1 : solved < 10 ? 2 : 3;
     }
 
     function renderLives() {
-        byId('lives').innerHTML = mode === 'survival'
+        const livesEl = byId('lives');
+        if (!livesEl) return;
+        livesEl.innerHTML = mode === 'survival'
             ? Array.from({ length: MAX_LIVES }, (_, index) => `<i class="fa-${index < lives ? 'solid' : 'regular'} fa-heart"></i>`).join(' ')
             : '';
     }
@@ -215,7 +244,7 @@ import {
                 if (lives > 0) scheduleTransition(nextWord, 1200);
             } else {
                 combo = 0;
-                byId('combo').textContent = '0';
+                if (byId('combo')) byId('combo').textContent = '0';
                 scheduleTransition(nextWord, 1200);
             }
             return;
@@ -224,16 +253,16 @@ import {
         if (mode === 'survival') {
             loseLife();
             if (lives <= 0) return;
-            byId('wj-modal-reason').textContent = `Kata Dilewati • Sisa ${lives} Nyawa`;
+            if (byId('wj-modal-reason')) byId('wj-modal-reason').textContent = `Kata Dilewati • Sisa ${lives} Nyawa`;
         } else {
             combo = 0;
-            byId('combo').textContent = '0';
-            byId('wj-modal-reason').textContent = 'Kata Dilewati • Combo Direset';
+            if (byId('combo')) byId('combo').textContent = '0';
+            if (byId('wj-modal-reason')) byId('wj-modal-reason').textContent = 'Kata Dilewati • Combo Direset';
         }
 
         renderJumbleModalHearts();
-        byId('wj-modal-word').textContent = current.word;
-        byId('wj-modal-clue').textContent = current.clue || '-';
+        if (byId('wj-modal-word')) byId('wj-modal-word').textContent = current.word;
+        if (byId('wj-modal-clue')) byId('wj-modal-clue').textContent = current.clue || '-';
         modal.classList.remove('hidden');
         speakText(current.word, 0.9);
         setTimeout(() => byId('wj-modal-continue-btn')?.focus(), 80);
@@ -265,35 +294,39 @@ import {
         scoreSubmitting = false;
         locked = true;
         best = mode === 'survival' ? (Number(localStorage.getItem(BEST_KEY)) || 0) : 0;
-        byId('game-over').classList.add('hidden');
-        byId('mode-modal').classList.add('hidden');
-        byId('score').textContent = '0';
-        byId('best').textContent = String(best);
-        byId('combo').textContent = '0';
-        byId('solved').textContent = '0';
-        byId('score-submit-status').textContent = '';
+        byId('game-over')?.classList.add('hidden');
+        byId('mode-modal')?.classList.add('hidden');
+        if (byId('score')) byId('score').textContent = '0';
+        if (byId('best')) byId('best').textContent = String(best);
+        if (byId('combo')) byId('combo').textContent = '0';
+        if (byId('solved')) byId('solved').textContent = '0';
+        if (byId('score-submit-status')) byId('score-submit-status').textContent = '';
         document.querySelectorAll('[data-survival]').forEach(el => el.classList.toggle('hidden', mode !== 'survival'));
         resetQueues();
         renderLives();
 
-        // Hitungan mundur 3.. 2.. 1.. GO! sebelum soal & timer dimulai
-        await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+        // Hitungan mundur hanya aktif di Duel Mode agar mode Normal langsung jalan
+        if (isDuelMode) {
+            await showDuelCountdown(3, `Ronde ${currentDuelRound} • Bersiap!`);
+        }
 
         locked = false;
         nextWord();
     }
 
     function selectMode(selectedMode) {
+        if (isDuelMode && myRole !== 'p1') return;
         mode = selectedMode;
         startRun();
     }
 
     function showMode() {
+        if (isDuelMode && myRole !== 'p1') return;
         clearPendingTimers();
         byId('wj-skip-modal')?.classList.add('hidden');
         locked = true;
-        byId('game-over').classList.add('hidden');
-        byId('mode-modal').classList.remove('hidden');
+        byId('game-over')?.classList.add('hidden');
+        byId('mode-modal')?.classList.remove('hidden');
     }
 
     function nextWord() {
@@ -303,9 +336,9 @@ import {
         if (!queues[currentLevel].length) resetQueues();
         if (!queues[currentLevel].length) {
             locked = true;
-            byId('clue').textContent = 'Belum ada kosakata untuk filter ini.';
-            byId('slots').replaceChildren();
-            byId('letters').replaceChildren();
+            if (byId('clue')) byId('clue').textContent = 'Belum ada kosakata untuk filter ini.';
+            byId('slots')?.replaceChildren();
+            byId('letters')?.replaceChildren();
             return;
         }
 
@@ -331,12 +364,15 @@ import {
         hintsUsedInWord = 0;
         locked = false;
 
-        byId('hint-btn').disabled = hints <= 0;
-        byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
-        byId('track-badge').textContent = current.track === 'hosp' ? 'Hospitality' : 'General';
-        byId('level-badge').textContent = ['', 'Level 1 • Mudah', 'Level 2 • Menengah', 'Level 3 • Mahir'][currentLevel];
-        byId('clue').textContent = current.clue;
-        byId('feedback').classList.add('hidden');
+        const hintBtn = byId('hint-btn');
+        if (hintBtn) {
+            hintBtn.disabled = hints <= 0;
+            hintBtn.innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
+        }
+        if (byId('track-badge')) byId('track-badge').textContent = current.track === 'hosp' ? 'Hospitality' : 'General';
+        if (byId('level-badge')) byId('level-badge').textContent = ['', 'Level 1 • Mudah', 'Level 2 • Menengah', 'Level 3 • Mahir'][currentLevel];
+        if (byId('clue')) byId('clue').textContent = current.clue;
+        byId('feedback')?.classList.add('hidden');
         renderBoard();
         startTimer(currentLevel === 2 ? 30 : currentLevel === 3 ? 25 : 0);
     }
@@ -348,29 +384,37 @@ import {
         locked = true;
 
         const feedback = byId('feedback');
-        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-amber-50 text-amber-900 border-amber-200 animate-pop-in';
-        feedback.textContent = mode === 'survival'
-            ? `Kata dilewati (-1 nyawa). Jawaban benar: ${current.word}`
-            : `Kata dilewati. Jawaban benar: ${current.word}`;
-        feedback.classList.remove('hidden');
+        if (feedback) {
+            feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-amber-50 text-amber-900 border-amber-200 animate-pop-in';
+            feedback.textContent = mode === 'survival'
+                ? `Kata dilewati (-1 nyawa). Jawaban benar: ${current.word}`
+                : `Kata dilewati. Jawaban benar: ${current.word}`;
+            feedback.classList.remove('hidden');
+        }
 
         openSkipModal();
     }
 
     function renderBoard() {
-        byId('slots').innerHTML = answer.map((tile, index) => {
-            const gap = wordBreaks.includes(index)
-                ? '<span aria-hidden="true" class="word-gap">·</span>'
-                : '';
-            const slot = tile
-                ? `<button type="button" aria-label="Huruf ${tile.char}, ketuk untuk menghapus" onclick="removeJumbleTile(${index})" class="btn-pill jumble-letter rounded-xl bg-resort-emerald text-white font-mono font-bold">${tile.char}</button>`
-                : '<span class="jumble-letter rounded-xl border-2 border-stone-300 bg-white text-stone-300 flex items-center justify-center font-bold">_</span>';
-            return gap + slot;
-        }).join('');
-        byId('letters').innerHTML = tiles.map((tile, index) => tile.used
-            ? '<span aria-hidden="true" class="jumble-letter"></span>'
-            : `<button type="button" aria-label="Pilih huruf ${tile.char}" onclick="pickJumbleTile(${index})" class="btn-pill jumble-letter rounded-xl bg-white border-2 border-stone-300 font-mono font-bold hover:border-amber-500">${tile.char}</button>`
-        ).join('');
+        const slotsEl = byId('slots');
+        const lettersEl = byId('letters');
+        if (slotsEl) {
+            slotsEl.innerHTML = answer.map((tile, index) => {
+                const gap = wordBreaks.includes(index)
+                    ? '<span aria-hidden="true" class="word-gap">·</span>'
+                    : '';
+                const slot = tile
+                    ? `<button type="button" aria-label="Huruf ${tile.char}, ketuk untuk menghapus" onclick="removeJumbleTile(${index})" class="btn-pill jumble-letter rounded-xl bg-resort-emerald text-white font-mono font-bold">${tile.char}</button>`
+                    : '<span class="jumble-letter rounded-xl border-2 border-stone-300 bg-white text-stone-300 flex items-center justify-center font-bold">_</span>';
+                return gap + slot;
+            }).join('');
+        }
+        if (lettersEl) {
+            lettersEl.innerHTML = tiles.map((tile, index) => tile.used
+                ? '<span aria-hidden="true" class="jumble-letter"></span>'
+                : `<button type="button" aria-label="Pilih huruf ${tile.char}" onclick="pickJumbleTile(${index})" class="btn-pill jumble-letter rounded-xl bg-white border-2 border-stone-300 font-mono font-bold hover:border-amber-500">${tile.char}</button>`
+            ).join('');
+        }
     }
 
     function pickTile(index) {
@@ -388,7 +432,7 @@ import {
         if (locked || !answer[index]) return;
         answer[index].used = false;
         answer[index] = null;
-        byId('feedback').classList.add('hidden');
+        byId('feedback')?.classList.add('hidden');
         renderBoard();
     }
 
@@ -396,7 +440,7 @@ import {
         if (locked) return;
         answer.forEach(tile => { if (tile) tile.used = false; });
         answer = new Array(target.length).fill(null);
-        byId('feedback').classList.add('hidden');
+        byId('feedback')?.classList.add('hidden');
         renderBoard();
     }
 
@@ -411,8 +455,11 @@ import {
         answer[index] = correctTile;
         hints--;
         hintsUsedInWord++;
-        byId('hint-btn').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
-        byId('hint-btn').disabled = hints <= 0;
+        const hintBtn = byId('hint-btn');
+        if (hintBtn) {
+            hintBtn.innerHTML = `<i class="fa-solid fa-lightbulb"></i> Bantuan (${hints})`;
+            hintBtn.disabled = hints <= 0;
+        }
         renderBoard();
         if (!answer.includes(null)) checkAnswer();
     }
@@ -448,28 +495,32 @@ import {
                     updateDuelState(duelRoom, myRole, score, lives);
                 }
             }
-            byId('score').textContent = String(score);
-            byId('best').textContent = String(best);
-            byId('combo').textContent = String(combo);
-            byId('solved').textContent = String(solved);
-            feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-emerald-50 text-resort-emerald border-emerald-200';
-            feedback.textContent = `Benar! ${current.word}${mode === 'survival' ? ` (+${points} poin)` : ''}`;
-            feedback.classList.remove('hidden');
+            if (byId('score')) byId('score').textContent = String(score);
+            if (byId('best')) byId('best').textContent = String(best);
+            if (byId('combo')) byId('combo').textContent = String(combo);
+            if (byId('solved')) byId('solved').textContent = String(solved);
+            if (feedback) {
+                feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-emerald-50 text-resort-emerald border-emerald-200';
+                feedback.textContent = `Benar! ${current.word}${mode === 'survival' ? ` (+${points} poin)` : ''}`;
+                feedback.classList.remove('hidden');
+            }
             speakText(current.word, 0.95);
             scheduleTransition(nextWord, 1200);
             return;
         }
 
-        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-rose-50 text-rose-700 border-rose-200';
-        feedback.textContent = 'Belum tepat, susun hurufnya lagi.';
-        feedback.classList.remove('hidden');
+        if (feedback) {
+            feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-rose-50 text-rose-700 border-rose-200';
+            feedback.textContent = 'Belum tepat, susun hurufnya lagi.';
+            feedback.classList.remove('hidden');
+        }
         if (mode === 'survival') loseLife();
     }
 
     function loseLife() {
         lives = Math.max(0, lives - 1);
         combo = 0;
-        byId('combo').textContent = '0';
+        if (byId('combo')) byId('combo').textContent = '0';
         renderLives();
 
         if (isDuelMode && duelRoom) {
@@ -480,15 +531,15 @@ import {
             locked = true;
             clearInterval(timerId);
             timerId = null;
-            byId('final-score').textContent = String(score);
-            byId('final-best').textContent = String(best);
+            if (byId('final-score')) byId('final-score').textContent = String(score);
+            if (byId('final-best')) byId('final-best').textContent = String(best);
             saveSurvivalScore();
 
             if (!isDuelMode) {
                 if (gameOverTimeoutId) clearTimeout(gameOverTimeoutId);
                 gameOverTimeoutId = setTimeout(() => {
                     gameOverTimeoutId = null;
-                    byId('game-over').classList.remove('hidden');
+                    byId('game-over')?.classList.remove('hidden');
                 }, 700);
             }
         }
@@ -496,7 +547,7 @@ import {
 
     async function saveSurvivalScore() {
         const status = byId('score-submit-status');
-        if (scoreSubmitted || scoreSubmitting) return;
+        if (!status || scoreSubmitted || scoreSubmitting) return;
 
         if (score <= 0) {
             status.textContent = 'Skor 0 tidak dicatat ke leaderboard.';
@@ -564,9 +615,11 @@ import {
         updateTimerUI();
 
         const feedback = byId('feedback');
-        feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-rose-50 text-rose-800 border-rose-200 animate-pop-in';
-        feedback.textContent = `Waktu habis! (-1 nyawa) Jawaban benar: ${current.word}`;
-        feedback.classList.remove('hidden');
+        if (feedback) {
+            feedback.className = 'p-3 rounded-2xl text-center text-xs font-extrabold border bg-rose-50 text-rose-800 border-rose-200 animate-pop-in';
+            feedback.textContent = `Waktu habis! (-1 nyawa) Jawaban benar: ${current.word}`;
+            feedback.classList.remove('hidden');
+        }
 
         loseLife();
         if (lives > 0) {
@@ -593,12 +646,12 @@ import {
         timerId = null;
         timerEndMs = 0;
         if (mode !== 'survival' || !seconds) {
-            wrap.classList.add('hidden');
+            wrap?.classList.add('hidden');
             remainingSeconds = 0;
             maxSeconds = 0;
             return;
         }
-        wrap.classList.remove('hidden');
+        wrap?.classList.remove('hidden');
         maxSeconds = seconds;
         remainingSeconds = seconds;
         timerEndMs = Date.now() + (seconds * 1000);
@@ -607,8 +660,8 @@ import {
     }
 
     function updateTimerUI() {
-        byId('timer-text').textContent = `${remainingSeconds}s`;
-        byId('timer-bar').style.width = `${Math.max(0, remainingSeconds / maxSeconds * 100)}%`;
+        if (byId('timer-text')) byId('timer-text').textContent = `${remainingSeconds}s`;
+        if (byId('timer-bar')) byId('timer-bar').style.width = `${Math.max(0, remainingSeconds / maxSeconds * 100)}%`;
     }
 
     function speakText(text, rate) {
@@ -621,7 +674,11 @@ import {
     }
 
     function speakWord() { if (current) speakText(current.word, 0.95); }
-    function refreshAfterFilterChange() { resetQueues(); nextWord(); }
+    function refreshAfterFilterChange() {
+        if (isDuelMode && myRole !== 'p1') return;
+        resetQueues();
+        nextWord();
+    }
 
     window.pickJumbleTile = pickTile;
     window.removeJumbleTile = removeTile;
@@ -660,11 +717,11 @@ import {
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-        if (!vocab.length) {
+        if (!vocab.length && byId('clue')) {
             byId('clue').textContent = 'Belum ada kosakata game. Periksa js/word-jumble-data.js.';
         }
         best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        byId('best').textContent = String(best);
+        if (byId('best')) byId('best').textContent = String(best);
         renderLives();
 
         if (isDuelMode && duelRoom) {
