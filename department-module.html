@@ -43,7 +43,7 @@
                             Pilih Departemen Kamu
                         </h1>
                         <p class="text-emerald-50/90 text-sm sm:text-base mt-2 max-w-xl leading-relaxed">
-                            Klik salah satu kartu departemen di bawah untuk langsung masuk ke daftar materi dan latihan kuis khusus divisi tersebut.
+                            Klik salah satu kartu departemen di bawah untuk langsung masuk ke daftar materi dan latihan kuis khusus divisi tersebut. Selesaikan kuis dengan skor <b>100%</b> untuk membuka modul berikutnya.
                         </p>
                     </div>
                     <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-inner">
@@ -103,7 +103,7 @@
                         <div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden mb-2">
                             <div id="dept-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
                         </div>
-                        <p class="text-[11px] text-emerald-100/80 font-medium">Selesaikan kuis untuk menuntaskan modul</p>
+                        <p class="text-[11px] text-emerald-100/80 font-medium">Wajib skor 100% untuk membuka modul berikutnya</p>
                     </div>
                 </div>
             </div>
@@ -159,6 +159,8 @@
 
     <!-- LOGIKA LANGSUNG DI DALAM HTML -->
     <script>
+        const PASS_SCORE_REQUIRED = 100; // Wajib 100% untuk lulus & membuka modul selanjutnya
+
         const DEPT_LIST = [
             {
                 id: "fo",
@@ -246,11 +248,11 @@
 
         function escapeDeptHtml(value) {
             return String(value ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """)
+                .replace(/'/g, "'");
         }
 
         function loadDeptData() {
@@ -266,9 +268,56 @@
             ];
             try {
                 const saved = JSON.parse(localStorage.getItem("kaura_completed_modules") || "[]");
-                deptCompleted = Array.isArray(saved) ? saved : [];
+                deptCompleted = Array.isArray(saved) ? saved.map(String) : [];
             } catch {
                 deptCompleted = [];
+            }
+        }
+
+        // --- SISTEM SECURITY: MODUL BERURUTAN PER DEPARTEMEN (WAJIB 100%) ---
+        function isDeptModuleLocked(modId) {
+            const mod = deptModules.find(m => String(m.id) === String(modId));
+            if (!mod) return false;
+
+            const trackMods = deptModules.filter(m => m.track === mod.track);
+            const idx = trackMods.findIndex(m => String(m.id) === String(modId));
+
+            // Modul pertama di setiap departemen selalu terbuka
+            if (idx <= 0) return false;
+
+            // Modul selanjutnya hanya terbuka jika modul sebelumnya sudah selesai (100%)
+            const prevMod = trackMods[idx - 1];
+            return !deptCompleted.includes(String(prevMod.id));
+        }
+
+        function getPrevDeptModule(modId) {
+            const mod = deptModules.find(m => String(m.id) === String(modId));
+            if (!mod) return null;
+            const trackMods = deptModules.filter(m => m.track === mod.track);
+            const idx = trackMods.findIndex(m => String(m.id) === String(modId));
+            return idx > 0 ? trackMods[idx - 1] : null;
+        }
+
+        async function loadDeptProgressFromSheet() {
+            const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+            if (!session || !session.token || !window.KAURA_AUTH_CONFIG?.apiUrl) return;
+
+            try {
+                const url = `${window.KAURA_AUTH_CONFIG.apiUrl}?action=get_module_progress&token=${encodeURIComponent(session.token)}`;
+                const response = await fetch(url, { method: "GET", redirect: "follow" });
+                const result = await response.json();
+                if (result && result.success && Array.isArray(result.moduleIds)) {
+                    const merged = Array.from(new Set([...deptCompleted, ...result.moduleIds.map(String)]));
+                    deptCompleted = merged;
+                    localStorage.setItem("kaura_completed_modules", JSON.stringify(deptCompleted));
+                    renderDeptHub();
+                    if (activeDeptId) {
+                        updateDeptHeroAndProgress();
+                        renderDepartmentPath();
+                    }
+                }
+            } catch (e) {
+                console.error("Gagal mengambil progres departemen:", e);
             }
         }
 
@@ -289,6 +338,8 @@
             } else {
                 showDeptSection("tab-dept-hub");
             }
+
+            loadDeptProgressFromSheet();
         }
 
         function renderDeptHub() {
@@ -349,11 +400,18 @@
 
         function openDepartment(deptId) {
             activeDeptId = deptId;
+            const meta = DEPT_LIST.find(d => d.id === deptId) || DEPT_LIST[0];
             const searchEl = document.getElementById("dept-search-input");
             if (searchEl) searchEl.value = "";
             updateDeptHeroAndProgress();
             renderDepartmentPath();
             showDeptSection("tab-learn");
+
+            if (typeof window.updateTrackedTab === "function") {
+                window.updateTrackedTab(`Department Module — ${meta.label}`, "", {
+                    category: `dept-${meta.id}`
+                });
+            }
         }
 
         function backToDeptHub() {
@@ -404,42 +462,57 @@
 
             container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">` + filtered.map(mod => {
                 const isDone = deptCompleted.includes(String(mod.id));
+                const isLocked = isDeptModuleLocked(mod.id);
+                const prevMod = isLocked ? getPrevDeptModule(mod.id) : null;
+                const safePrevLabel = prevMod ? escapeDeptHtml(prevMod.code || prevMod.shortTitle || "modul sebelumnya") : "modul sebelumnya";
                 const safeId = escapeDeptHtml(mod.id);
                 const phraseCount = Array.isArray(mod.keyPhrases) ? mod.keyPhrases.length : 0;
                 const quizCount = Array.isArray(mod.quizzes) ? mod.quizzes.length : 0;
-                const iconClass = mod.icon || "fa-book-open";
+                const iconClass = isLocked ? "fa-lock" : (mod.icon || "fa-book-open");
 
                 return `
-                    <div class="resort-card group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-resort-emerald/50">
+                    <div class="resort-card group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${isLocked ? "opacity-75 bg-stone-50 border-stone-200" : "hover:border-resort-emerald/50"}">
                         <div>
                             <div class="flex items-start justify-between gap-3 mb-4">
-                                <div class="w-11 h-11 rounded-2xl ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-emerald-50 text-resort-emerald group-hover:bg-resort-emerald group-hover:text-amber-300"} flex items-center justify-center text-lg shrink-0 transition-colors">
+                                <div class="w-11 h-11 rounded-2xl ${isDone ? "bg-emerald-100 text-resort-emerald" : (isLocked ? "bg-stone-200 text-stone-500" : "bg-emerald-50 text-resort-emerald group-hover:bg-resort-emerald group-hover:text-amber-300")} flex items-center justify-center text-lg shrink-0 transition-colors">
                                     <i class="fa-solid ${escapeDeptHtml(iconClass)}"></i>
                                 </div>
                                 <div class="flex flex-col items-end gap-1">
-                                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${isDone ? "bg-emerald-100 text-resort-emerald" : "bg-amber-50 text-amber-900 border border-amber-200"}">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${isDone ? "bg-emerald-100 text-resort-emerald" : (isLocked ? "bg-stone-200 text-stone-600" : "bg-amber-50 text-amber-900 border border-amber-200")}">
                                         ${escapeDeptHtml(mod.code)}
                                     </span>
-                                    ${isDone ? '<span class="text-[11px] font-bold text-resort-emerald"><i class="fa-solid fa-circle-check mr-0.5"></i> Selesai</span>' : ""}
+                                    ${isDone
+                                        ? '<span class="text-[11px] font-bold text-resort-emerald"><i class="fa-solid fa-circle-check mr-0.5"></i> Selesai (100%)</span>'
+                                        : (isLocked ? '<span class="text-[11px] font-bold text-stone-500"><i class="fa-solid fa-lock mr-0.5"></i> Terkunci</span>' : "")
+                                    }
                                 </div>
                             </div>
-                            <h3 class="font-serif font-bold text-lg text-resort-charcoal leading-snug group-hover:text-resort-emerald transition-colors">${escapeDeptHtml(mod.title)}</h3>
-                            <p class="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed line-clamp-3">${escapeDeptHtml(mod.goal)}</p>
+                            <h3 class="font-serif font-bold text-lg ${isLocked ? "text-stone-500" : "text-resort-charcoal group-hover:text-resort-emerald"} leading-snug transition-colors">${escapeDeptHtml(mod.title)}</h3>
+                            <p class="text-xs sm:text-sm ${isLocked ? "text-stone-400" : "text-stone-600"} mt-2 leading-relaxed line-clamp-3">${escapeDeptHtml(mod.goal)}</p>
                         </div>
 
-                        <div class="space-y-3 pt-3 border-t border-stone-100">
+                        <div class="space-y-3 pt-3 border-t ${isLocked ? "border-stone-200" : "border-stone-100"}">
                             <div class="flex items-center gap-3 text-[11px] font-semibold text-stone-500">
                                 <span><i class="fa-regular fa-comment-dots text-resort-emerald mr-1"></i>${phraseCount} Frasa</span>
                                 <span><i class="fa-regular fa-circle-check text-amber-600 mr-1"></i>${quizCount} Kuis</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
+                            ${isLocked
+                                ? `
+                                <button type="button" disabled class="w-full py-2.5 px-3 rounded-full bg-stone-200 text-stone-500 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
+                                    <i class="fa-solid fa-lock"></i> Selesaikan ${safePrevLabel} (100%) dulu
                                 </button>
-                                <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-play"></i> Mulai Kuis
-                                </button>
-                            </div>
+                                `
+                                : `
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" onclick="openDeptDetail('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-sand hover:bg-stone-200 text-resort-charcoal border border-stone-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-book-open text-resort-emerald"></i> Baca Materi
+                                    </button>
+                                    <button type="button" onclick="startQuiz('${safeId}')" class="btn-pill py-2.5 px-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-play"></i> Mulai Kuis
+                                    </button>
+                                </div>
+                                `
+                            }
                         </div>
                     </div>
                 `;
@@ -477,6 +550,12 @@
         }
 
         function openDeptDetail(modId) {
+            if (isDeptModuleLocked(modId)) {
+                const prev = getPrevDeptModule(modId);
+                deptShowToast(`Selesaikan ${prev ? (prev.code || prev.shortTitle) : "modul sebelumnya"} dengan skor 100% terlebih dahulu.`);
+                return;
+            }
+
             const mod = deptModules.find(m => String(m.id) === String(modId));
             if (!mod) return;
 
@@ -575,6 +654,15 @@
                     </div>
                 </div>
             `;
+
+            if (typeof window.updateTrackedModule === "function") {
+                const modLabel = `${mod.code || "DEPT"} — ${mod.shortTitle || mod.title || mod.id}`;
+                window.updateTrackedModule(modLabel, {
+                    id: String(mod.id),
+                    category: `dept-${String(mod.track || activeDeptId || "general")}`
+                });
+            }
+
             showDeptSection("tab-module-detail");
         }
 
@@ -586,6 +674,12 @@
 
         /* --- KUIS INTERAKTIF --- */
         function startQuiz(modId) {
+            if (isDeptModuleLocked(modId)) {
+                const prev = getPrevDeptModule(modId);
+                deptShowToast(`Selesaikan ${prev ? (prev.code || prev.shortTitle) : "modul sebelumnya"} dengan skor 100% terlebih dahulu.`);
+                return;
+            }
+
             const mod = deptModules.find(m => String(m.id) === String(modId));
             if (!mod || !Array.isArray(mod.quizzes) || !mod.quizzes.length) return;
             currentDeptQuizMod = mod;
@@ -710,14 +804,58 @@
                     renderDeptQuizQuestion();
                 } else {
                     closeQuiz();
-                    if (!deptCompleted.includes(String(currentDeptQuizMod.id))) {
-                        deptCompleted.push(String(currentDeptQuizMod.id));
-                        localStorage.setItem("kaura_completed_modules", JSON.stringify(deptCompleted));
-                    }
+                    const modIdStr = String(currentDeptQuizMod.id);
+                    const modLabel = `${currentDeptQuizMod.code || "DEPT"} — ${currentDeptQuizMod.shortTitle || currentDeptQuizMod.title || modIdStr}`;
+                    const modCategory = `dept-${String(currentDeptQuizMod.track || activeDeptId || "general")}`;
                     const acc = Math.round((deptQuizScore / currentDeptQuizMod.quizzes.length) * 100);
-                    document.getElementById("complete-accuracy").textContent = `${acc}%`;
-                    document.getElementById("complete-modal")?.classList.remove("hidden");
-                    document.getElementById("complete-modal")?.classList.add("flex");
+                    const passed = acc >= PASS_SCORE_REQUIRED;
+
+                    if (passed) {
+                        if (!deptCompleted.includes(modIdStr)) {
+                            deptCompleted.push(modIdStr);
+                            localStorage.setItem("kaura_completed_modules", JSON.stringify(deptCompleted));
+                        }
+
+                        // 1. Kirim progres ke Google Sheets agar dihitung di leaderboard
+                        const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
+                        if (session && session.token && window.KAURA_AUTH_CONFIG?.apiUrl) {
+                            fetch(window.KAURA_AUTH_CONFIG.apiUrl, {
+                                method: "POST",
+                                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                                body: JSON.stringify({
+                                    action: "record_module_progress",
+                                    token: session.token,
+                                    moduleId: modIdStr,
+                                    moduleTitle: modLabel,
+                                    category: modCategory,
+                                    score: acc
+                                }),
+                                redirect: "follow"
+                            }).then(r => r.json()).then(res => {
+                                if (res && res.success && typeof window.invalidateLeaderboardCache === "function") {
+                                    window.invalidateLeaderboardCache();
+                                }
+                            }).catch(() => {});
+                        }
+
+                        // 2. Kirim event ke analytics.js (Google Sheets & Firestore)
+                        if (typeof window.trackKauraEvent === "function") {
+                            window.trackKauraEvent({
+                                action: "module_complete",
+                                category: modCategory,
+                                itemId: modIdStr,
+                                itemTitle: modLabel,
+                                score: acc,
+                                completed: true
+                            });
+                        }
+
+                        document.getElementById("complete-accuracy").textContent = `${acc}%`;
+                        document.getElementById("complete-modal")?.classList.remove("hidden");
+                        document.getElementById("complete-modal")?.classList.add("flex");
+                    } else {
+                        deptShowToast(`Skor kamu ${acc}%. Wajib 100% untuk menyelesaikan modul dan membuka modul berikutnya.`);
+                    }
                 }
             }
         }
