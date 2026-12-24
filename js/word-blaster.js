@@ -22,7 +22,7 @@ import {
   const urlParams = new URLSearchParams(window.location.search);
   const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
   const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
-  const myRole = urlParams.get('role') || 'p1';
+  const myRole = urlParams.get('role') || 'p2';
   const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
   let duelSeed = Number(urlParams.get('seed')) || null;
   let rngState = duelSeed || 123456;
@@ -111,22 +111,60 @@ import {
 
   const byId = (id) => document.getElementById(id);
 
+  function lockModeControlsForDuel() {
+    if (!isDuelMode) return;
+
+    // 1. Kunci kecepatan ke 'normal' untuk HOST & TAMU agar adil
+    const speedFilter = byId('wb-speed-filter');
+    if (speedFilter) {
+      speedFilter.value = 'normal';
+      speedFilter.disabled = true;
+      speedFilter.style.pointerEvents = 'none';
+      speedFilter.style.opacity = '0.6';
+    }
+
+    // 2. Sembunyikan & nonaktifkan tombol Pause / Reset untuk HOST & TAMU saat duel
+    document.querySelectorAll('[onclick*="resetWordBlasterSession"], [onclick*="toggleWordBlasterPause"]').forEach(el => {
+      el.style.display = 'none';
+      el.disabled = true;
+    });
+
+    // 3. Kunci filter kategori untuk tamu (p2)
+    if (myRole !== 'p1') {
+      const trackFilter = byId('wb-track-filter');
+      if (trackFilter) {
+        trackFilter.disabled = true;
+        trackFilter.style.pointerEvents = 'none';
+        trackFilter.style.opacity = '0.6';
+      }
+    }
+  }
+
   function initDuelListener() {
     if (!isDuelMode || !duelRoom) return;
 
     initDuelUI({
-      onRematch: () => hostRematchDuel(duelRoom, MAX_DUEL_LIVES),
-      onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_DUEL_LIVES),
-      onExit: () => {
+      myRole,
+      onRematch: () => {
+        if (myRole !== 'p1') return;
+        hostRematchDuel(duelRoom, MAX_DUEL_LIVES);
+      },
+      onChangeGame: (newGame) => {
+        if (myRole !== 'p1') return;
+        hostChangeDuelGame(duelRoom, newGame, MAX_DUEL_LIVES);
+      },
+      onExit: (target = 'index.html') => {
         if (myRole === 'p1') deleteDuelRoom(duelRoom);
-        window.location.href = 'index.html';
+        window.location.href = target;
       }
     });
+
+    lockModeControlsForDuel();
 
     listenDuelRoom(duelRoom, (data) => {
       if (!data) {
         alert('Room duel telah ditutup oleh host.');
-        window.location.href = 'index.html';
+        window.location.href = 'duel.html';
         return;
       }
 
@@ -178,6 +216,7 @@ import {
   }
 
   function getSpeedMode() {
+    if (isDuelMode) return 'normal';
     return byId('wb-speed-filter')?.value || 'normal';
   }
 
@@ -778,8 +817,10 @@ import {
 
     syncHudDisplayMode(true);
 
-    // Hitungan mundur 3.. 2.. 1.. GO! sebelum musuh pertama turun
-    await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+    // Hitungan mundur hanya aktif di Duel Mode agar mode Normal langsung jalan
+    if (isDuelMode) {
+      await showDuelCountdown(3, `Ronde ${currentDuelRound} • Bersiap!`);
+    }
 
     wbRunning = true;
     wbSpawnTimer = 0.25;
@@ -793,7 +834,7 @@ import {
   }
 
   function toggleWordBlasterPause(forcePause = null) {
-    if (!wbRunning) return;
+    if (isDuelMode || !wbRunning) return;
     const nextPausedState = typeof forcePause === 'boolean' ? forcePause : !wbPaused;
     if (nextPausedState === wbPaused) return;
     wbPaused = nextPausedState;
@@ -1013,7 +1054,6 @@ import {
 
     saveWordBlasterScore();
 
-    // Pada mode Duel, modal pemenang otomatis dimunculkan oleh listener Firebase (duel-ui.js)
     if (isDuelMode) return;
 
     const acc = wbTotalKeys > 0 ? Math.round((wbHitKeys / wbTotalKeys) * 100) : 100;
@@ -1099,7 +1139,6 @@ import {
 
       if (e.y >= defenseLineY) {
         if (isDuelMode && duelRoom) {
-          // Mode Duel: kurangi 1 nyawa, hancurkan musuh yang menembus
           wbLives = Math.max(0, wbLives - 1);
           wbCombo = 0;
           if (wbLockedEnemy === e) wbLockedEnemy = null;
@@ -1118,7 +1157,6 @@ import {
           continue;
         }
 
-        // Mode Solo: 1x tembus langsung game over
         spawnWbExplosionParticles(w / 2, shipY, '#F43F5E', 28);
         wbScreenShake = 10;
         renderWordBlasterScene();
@@ -1352,7 +1390,7 @@ import {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && wbRunning && !wbPaused) {
+    if (!isDuelMode && document.hidden && wbRunning && !wbPaused) {
       toggleWordBlasterPause(true);
     }
   });
