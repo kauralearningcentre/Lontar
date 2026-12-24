@@ -2,7 +2,7 @@
  * js/app.js
  * Logika Utama Aplikasi: Text-to-Speech (Normal & Pelan), Render Modul (dengan Sistem Kunci Per Departemen),
  * Kuis Interaktif (termasuk Audio), Buku Saku, Word Bank (+ Extra Mini-Game),
- * Roleplay, & Sinkronisasi Progress Google Sheets.
+ * Roleplay, & Sinkronisasi Progress Google Sheets (Umum, Hospitality, & Semua Departemen).
  */
 
 let completedModules = JSON.parse(localStorage.getItem('kaura_completed_modules') || '[]');
@@ -61,9 +61,13 @@ function backToWelcomeHub() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-async function syncModuleProgressToSheet(moduleId, moduleTitle = '', category = '') {
+// --- SINKRONISASI PROGRES MODUL KE GOOGLE SHEETS ---
+async function syncModuleProgressToSheet(moduleId, moduleTitle = '', category = '', score = null) {
     const session = window.KAURA_AUTH && window.KAURA_AUTH.getSession();
     if (!session || !session.token || !moduleId) return null;
+
+    // Pastikan category tidak kosong (fallback ke trackFilter aktif jika tidak ada)
+    const finalCategory = String(category || currentTrackFilter || activeMainPage || 'general').trim();
 
     try {
         const response = await fetch(KAURA_GAS_URL, {
@@ -73,14 +77,19 @@ async function syncModuleProgressToSheet(moduleId, moduleTitle = '', category = 
                 action: 'record_module_progress',
                 token: session.token,
                 moduleId: String(moduleId),
-                moduleTitle: moduleTitle,
-                category: category
+                moduleTitle: String(moduleTitle || ''),
+                category: finalCategory,
+                score: score === null || score === undefined ? null : Number(score)
             }),
             redirect: 'follow'
         });
 
         const result = await response.json();
-        if (!result.success) {
+        if (result && result.success) {
+            if (typeof window.invalidateLeaderboardCache === 'function') {
+                window.invalidateLeaderboardCache();
+            }
+        } else if (result) {
             console.error('Gagal menyimpan progres modul:', result.message);
         }
         return result;
@@ -134,7 +143,7 @@ function isModuleLocked(modId) {
 
     const idx = deptList.findIndex(m => String(m.id) === String(modId));
 
-    // Modul pertama (index 0) di setiap departemen (r0, hk0, fb0, kit0, spa0, sec0, eng0)
+    // Modul pertama (index 0) di setiap departemen (r0, hk0, fb0, kit0, spa0, sec0, eng0, dll.)
     // SELALU TERBUKA secara default
     if (idx <= 0) return false;
 
@@ -277,11 +286,11 @@ function renderLearningPath() {
         : (typeof escapeHTML === 'function'
             ? escapeHTML
             : (v => String(v ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;')));
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"')
+                .replace(/'/g, ''')));
 
     const sourceList = Array.isArray(window.modulesData)
         ? window.modulesData
@@ -502,8 +511,12 @@ function openModuleDetail(modId) {
             </div>
         </div>
     `;
+
     if (typeof window.updateTrackedModule === 'function') {
-        window.updateTrackedModule(`${mod.code} — ${mod.shortTitle}`);
+        window.updateTrackedModule(`${mod.code} — ${mod.shortTitle}`, {
+            id: String(mod.id),
+            category: String(mod.track || currentTrackFilter || 'general')
+        });
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -673,16 +686,29 @@ function handleQuizAction() {
             renderQuizQuestion();
         } else {
             closeQuiz();
-            if (!completedModules.includes(String(currentQuizModule.id))) {
-                completedModules.push(String(currentQuizModule.id));
+            const modIdStr = String(currentQuizModule.id);
+            const modLabel = `${currentQuizModule.code} — ${currentQuizModule.shortTitle}`;
+            const modCategory = String(currentQuizModule.track || currentTrackFilter || 'general');
+            const acc = Math.round((quizScore / currentQuizModule.quizzes.length) * 100);
+
+            if (!completedModules.includes(modIdStr)) {
+                completedModules.push(modIdStr);
                 localStorage.setItem('kaura_completed_modules', JSON.stringify(completedModules));
             }
-            const acc = Math.round((quizScore / currentQuizModule.quizzes.length) * 100);
-            syncModuleProgressToSheet(
-                currentQuizModule.id,
-                `${currentQuizModule.code} — ${currentQuizModule.shortTitle}`,
-                currentQuizModule.track || ''
-            );
+
+            syncModuleProgressToSheet(modIdStr, modLabel, modCategory, acc);
+
+            if (typeof window.trackKauraEvent === 'function') {
+                window.trackKauraEvent({
+                    action: 'module_complete',
+                    category: modCategory,
+                    itemId: modIdStr,
+                    itemTitle: modLabel,
+                    score: acc,
+                    completed: true
+                });
+            }
+
             document.getElementById('complete-accuracy').textContent = `${acc}%`;
             document.getElementById('complete-modal')?.classList.remove('hidden');
             document.getElementById('complete-modal')?.classList.add('flex');
