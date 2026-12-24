@@ -150,12 +150,15 @@ import {
             // C. Host memilih Ganti Game
             if (data.status === 'switching_game' && data.nextGameType) {
                 const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
+                const currentPath = window.location.pathname;
                 if (targetUrl) {
-                    window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                    if (currentPath.endsWith(targetUrl)) {
+                        if (myRole === 'p1') hostRematchDuel(duelRoom, MAX_SURVIVAL_LIVES);
+                    } else {
+                        window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                    }
                 }
             }
-        });
-    }
 
     function cleanWord(raw) {
         return String(raw || '').replace(/[^A-Za-z]/g, '').toUpperCase();
