@@ -24,7 +24,7 @@ import {
     const urlParams = new URLSearchParams(window.location.search);
     const isDuelMode = urlParams.get('mode') === 'duel' || urlParams.has('duelRoom');
     const duelRoom = urlParams.get('room') || urlParams.get('duelRoom') || '';
-    const myRole = urlParams.get('role') || 'p1';
+    const myRole = urlParams.get('role') || 'p2';
     const enemyRole = myRole === 'p1' ? 'p2' : 'p1';
     let duelSeed = Number(urlParams.get('seed')) || null;
     let rngState = duelSeed || 123456;
@@ -71,22 +71,57 @@ import {
 
     const byId = (id) => document.getElementById(id);
 
+    function lockModeControlsForDuel() {
+        if (!isDuelMode) return;
+
+        // Sembunyikan & nonaktifkan tombol Ganti Mode / Menu / Akhiri untuk HOST & TAMU
+        const mobileMenuBtn = byId('sw-mobile-menu-btn');
+        if (mobileMenuBtn) {
+            mobileMenuBtn.style.display = 'none';
+            mobileMenuBtn.disabled = true;
+        }
+        document.querySelectorAll(
+            '[onclick*="resetSpeedWordSession"], [onclick*="endSpeedWordGame"], [onclick*="selectModeCard"], [onclick*="selectTimePill"]'
+        ).forEach(el => {
+            el.style.display = 'none';
+            el.disabled = true;
+        });
+
+        // Kunci filter kategori untuk tamu (p2)
+        if (myRole !== 'p1') {
+            document.querySelectorAll('.track-pill').forEach(el => {
+                el.disabled = true;
+                el.style.pointerEvents = 'none';
+                el.style.opacity = '0.6';
+            });
+        }
+    }
+
     function initDuelListener() {
         if (!isDuelMode || !duelRoom) return;
 
         initDuelUI({
-            onRematch: () => hostRematchDuel(duelRoom, MAX_SURVIVAL_LIVES),
-            onChangeGame: (newGame) => hostChangeDuelGame(duelRoom, newGame, MAX_SURVIVAL_LIVES),
-            onExit: () => {
+            myRole,
+            onRematch: () => {
+                if (myRole !== 'p1') return;
+                hostRematchDuel(duelRoom, MAX_SURVIVAL_LIVES);
+            },
+            onChangeGame: (newGame) => {
+                if (myRole !== 'p1') return;
+                hostChangeDuelGame(duelRoom, newGame, MAX_SURVIVAL_LIVES);
+            },
+            onExit: (target = 'index.html') => {
                 if (myRole === 'p1') deleteDuelRoom(duelRoom);
-                window.location.href = 'index.html';
+                window.location.href = target;
             }
         });
+
+        lockModeControlsForDuel();
 
         listenDuelRoom(duelRoom, (data) => {
             if (!data) {
                 alert('Room duel telah ditutup oleh host.');
-                window.location.href = 'index.html';
+                window.location.href = 'duel.html';
                 return;
             }
 
@@ -294,6 +329,7 @@ import {
     }
 
     function selectModeCard(mode) {
+        if (isDuelMode) return;
         swMode = mode;
         document.querySelectorAll('.mode-card').forEach(el => {
             el.classList.remove('border-resort-emerald', 'bg-emerald-50/60', 'ring-2', 'ring-emerald-200/70');
@@ -311,6 +347,7 @@ import {
     }
 
     function selectTrackPill(track) {
+        if (isDuelMode && myRole !== 'p1') return;
         swTrack = track;
         document.querySelectorAll('.track-pill').forEach(el => {
             el.classList.remove('border-resort-emerald', 'bg-emerald-50', 'text-resort-emerald');
@@ -324,6 +361,7 @@ import {
     }
 
     function selectTimePill(seconds) {
+        if (isDuelMode) return;
         swTimeLimit = seconds;
         swTimeRemaining = seconds;
         document.querySelectorAll('.time-pill').forEach(el => {
@@ -376,6 +414,7 @@ import {
     }
 
     function resetSpeedWordSession() {
+        if (isDuelMode) return;
         clearTransitionTimeout();
         stopSpeedWordTimer();
         recentWords = [];
@@ -415,6 +454,7 @@ import {
     }
 
     function endSpeedWordGame() {
+        if (isDuelMode) return;
         clearTransitionTimeout();
         stopSpeedWordTimer();
         if (!currentSwItem && swScore === 0 && swSolved === 0) {
@@ -482,7 +522,12 @@ import {
     async function startSpeedWordRound(isNewSession = false) {
         clearTransitionTimeout();
         if (isNewSession) {
-            if (isDuelMode && duelSeed) rngState = duelSeed;
+            if (isDuelMode) {
+                swMode = 'survival';
+                swTimeLimit = 15;
+                swTimeRemaining = 15;
+                if (duelSeed) rngState = duelSeed;
+            }
             recentWords = [];
             swStreak = 0;
             swMaxStreak = 0;
@@ -539,7 +584,9 @@ import {
         toggleClass('sw-summary-overlay', ['hidden']);
         toggleClass('sw-play-area', [], ['hidden']);
         toggleClass('sw-feedback', ['hidden']);
-        toggleClass('sw-mobile-menu-btn', [], ['hidden']);
+        if (!isDuelMode) {
+            toggleClass('sw-mobile-menu-btn', [], ['hidden']);
+        }
 
         setText('sw-cat-badge', currentSwItem.category || 'Umum');
         setText('sw-first-letter', currentCleanWord[0] || '?');
@@ -552,8 +599,8 @@ import {
         }
         renderSpeedWordMask();
 
-        if (isNewSession) {
-            await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+        if (isNewSession && isDuelMode) {
+            await showDuelCountdown(3, `Ronde ${currentDuelRound} • Bersiap!`);
         }
 
         swLocked = false;
@@ -899,7 +946,9 @@ import {
 
         if (isDuelMode && duelRoom) {
             initDuelListener();
-            selectModeCard('survival');
+            swMode = 'survival';
+            swTimeLimit = 15;
+            swTimeRemaining = 15;
             startSpeedWordRound(true);
         } else {
             selectModeCard('timed60');
