@@ -152,12 +152,15 @@ import {
 
             if (data.status === 'switching_game' && data.nextGameType) {
                 const targetUrl = DUEL_GAMES[data.nextGameType]?.url;
+                const currentPath = window.location.pathname;
                 if (targetUrl) {
-                    window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                    if (currentPath.endsWith(targetUrl)) {
+                        if (myRole === 'p1') hostRematchDuel(duelRoom, MAX_LIVES);
+                    } else {
+                        window.location.href = `${targetUrl}?mode=duel&duelRoom=${duelRoom}&role=${myRole}&seed=${data.seed}`;
+                    }
                 }
             }
-        });
-    }
 
     function clearPendingTimers() {
         clearInterval(timerId);
