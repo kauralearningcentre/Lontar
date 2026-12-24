@@ -10,7 +10,8 @@ import {
     initDuelUI,
     updateDuelHUD,
     showDuelResultModal,
-    hideDuelResultModal
+    hideDuelResultModal,
+    showDuelCountdown
 } from "./duel-ui.js";
 
 (function () {
@@ -250,7 +251,7 @@ import {
         if (current && current.word) speakText(current.word, 0.9);
     }
 
-    function startRun() {
+    async function startRun() {
         clearPendingTimers();
         if (isDuelMode && duelSeed) rngState = duelSeed;
         byId('wj-skip-modal')?.classList.add('hidden');
@@ -262,7 +263,7 @@ import {
         currentRunId = createRunId();
         scoreSubmitted = false;
         scoreSubmitting = false;
-        locked = false;
+        locked = true;
         best = mode === 'survival' ? (Number(localStorage.getItem(BEST_KEY)) || 0) : 0;
         byId('game-over').classList.add('hidden');
         byId('mode-modal').classList.add('hidden');
@@ -274,6 +275,11 @@ import {
         document.querySelectorAll('[data-survival]').forEach(el => el.classList.toggle('hidden', mode !== 'survival'));
         resetQueues();
         renderLives();
+
+        // Hitungan mundur 3.. 2.. 1.. GO! sebelum soal & timer dimulai
+        await showDuelCountdown(3, isDuelMode ? `Ronde ${currentDuelRound} • Bersiap!` : 'Bersiap...');
+
+        locked = false;
         nextWord();
     }
 
