@@ -481,41 +481,37 @@
     <!-- MODAL KUIS & NOTIFIKASI GLOBAL -->
     <div id="app-modals"></div>
 
-    <!-- POP-UP PEMENANG LEADERBOARD MINGGUAN (JUARA 1, 2, 3 MINGGU LALU) -->
+    <!-- POP-UP PEMENANG LEADERBOARD MINGGUAN (JUARA 1, 2, 3 MINGGU LALU • PERSONAL & GENERAL) -->
     <div id="winner-popup-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="winner-popup-heading">
         <div id="winner-popup-card" class="relative w-full max-w-md rounded-3xl bg-white shadow-2xl border-2 border-amber-300 overflow-hidden transform scale-95 transition-all duration-300 text-center">
             <button type="button" onclick="closeWinnerPopup()" aria-label="Tutup" class="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
 
-            <div class="bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] pt-8 pb-6 px-6 text-white relative overflow-hidden">
+            <div class="bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] pt-7 pb-5 px-6 text-white relative overflow-hidden">
                 <div class="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-amber-400/20 blur-2xl"></div>
                 <div class="pointer-events-none absolute -bottom-10 -right-10 w-32 h-32 rounded-full bg-amber-400/20 blur-2xl"></div>
 
                 <div class="relative z-10">
-                    <div id="winner-popup-icon-wrap" class="w-16 h-16 mx-auto rounded-2xl bg-amber-400 text-resort-charcoal flex items-center justify-center text-3xl shadow-lg border-2 border-amber-200 mb-3 animate-bounce">
+                    <div id="winner-popup-icon-wrap" class="w-14 h-14 mx-auto rounded-2xl bg-amber-400 text-resort-charcoal flex items-center justify-center text-2xl shadow-lg border-2 border-amber-200 mb-3">
                         <i id="winner-popup-icon" class="fa-solid fa-trophy"></i>
                     </div>
                     <span id="winner-popup-badge" class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
-                        <i class="fa-solid fa-crown"></i> Pemenang Mingguan
+                        <i class="fa-solid fa-crown"></i> Leaderboard Minggu Lalu
                     </span>
-                    <h2 id="winner-popup-heading" class="font-serif font-extrabold text-2xl mt-2.5 text-white">
-                        Selamat, Juara 1!
+                    <h2 id="winner-popup-heading" class="font-serif font-extrabold text-xl sm:text-2xl mt-2 text-white">
+                        Juara 1, 2 & 3 Minggu Lalu
                     </h2>
                     <p id="winner-popup-week" class="text-xs text-emerald-100/90 mt-1"></p>
                 </div>
             </div>
 
-            <div class="p-6 space-y-4">
-                <div>
-                    <p id="winner-popup-name" class="font-serif font-bold text-xl text-resort-emerald">Nama Pemenang</p>
-                    <p id="winner-popup-score" class="text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 inline-block px-3 py-1 rounded-full mt-1.5">
-                        0 Poin
-                    </p>
-                </div>
-                <p id="winner-popup-message" class="text-sm text-stone-600 leading-relaxed">
-                    Luar biasa! Kamu berhasil menempati 3 besar Leaderboard Mingguan periode lalu di Kaura Learning Centre. Pertahankan semangat belajarmu!
+            <div class="p-5 sm:p-6 space-y-4">
+                <p id="winner-popup-message" class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    Berikut adalah 3 siswa peraih poin tertinggi di Kaura Learning Centre minggu lalu. Ayo tingkatkan belajarmu minggu ini!
                 </p>
+
+                <div id="winner-popup-podium-list" class="space-y-2.5 text-left"></div>
 
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
                     <button type="button" onclick="closeWinnerPopup()" class="btn-pill w-full sm:w-auto px-5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors">
@@ -587,37 +583,100 @@
             }
         }
 
-        // --- LOGIKA POP-UP JUARA 1, 2, 3 MINGGU SEBELUMNYA ---
+        // --- LOGIKA POP-UP JUARA 1, 2, 3 MINGGU SEBELUMNYA (PERSONAL & GENERAL) ---
         const RANK_CONFIG = {
             1: {
                 badge: "Juara 1 Mingguan",
                 heading: "Selamat, Juara 1!",
                 iconClass: "fa-crown",
-                wrapClass: "bg-amber-400 text-resort-charcoal border-amber-200",
-                scoreClass: "text-amber-800 bg-amber-50 border-amber-200",
-                message: "Luar biasa! Kamu berhasil menempati peringkat #1 Leaderboard Mingguan periode lalu di Kaura Learning Centre. Pertahankan semangat belajarmu!"
+                wrapClass: "bg-amber-400 text-resort-charcoal border-amber-200 animate-bounce",
+                message: "Luar biasa! Kamu berhasil menempati peringkat #1 minggu lalu. Berikut daftar lengkap 3 besar minggu lalu:"
             },
             2: {
                 badge: "Juara 2 Mingguan",
                 heading: "Selamat, Juara 2!",
                 iconClass: "fa-medal",
-                wrapClass: "bg-stone-200 text-resort-charcoal border-white",
-                scoreClass: "text-stone-800 bg-stone-100 border-stone-300",
-                message: "Hebat sekali! Kamu berhasil menempati peringkat #2 Leaderboard Mingguan periode lalu di Kaura Learning Centre. Terus tingkatkan performamu!"
+                wrapClass: "bg-stone-200 text-resort-charcoal border-white animate-bounce",
+                message: "Hebat sekali! Kamu berhasil menempati peringkat #2 minggu lalu. Berikut daftar lengkap 3 besar minggu lalu:"
             },
             3: {
                 badge: "Juara 3 Mingguan",
                 heading: "Selamat, Juara 3!",
                 iconClass: "fa-award",
-                wrapClass: "bg-orange-300 text-resort-charcoal border-orange-100",
-                scoreClass: "text-orange-900 bg-orange-50 border-orange-200",
-                message: "Keren! Kamu berhasil menempati peringkat #3 Leaderboard Mingguan periode lalu di Kaura Learning Centre. Ayo kejar puncak di minggu ini!"
+                wrapClass: "bg-orange-300 text-resort-charcoal border-orange-100 animate-bounce",
+                message: "Keren! Kamu berhasil menempati peringkat #3 minggu lalu. Berikut daftar lengkap 3 besar minggu lalu:"
             }
         };
 
-        function openWinnerPopup(rank, winnerName, winnerPoints, weekRange = "") {
-            const cfg = RANK_CONFIG[rank];
-            if (!cfg) return;
+        const GENERAL_CONFIG = {
+            badge: "Pengumuman Mingguan",
+            heading: "Pemenang Minggu Lalu",
+            iconClass: "fa-trophy",
+            wrapClass: "bg-amber-400 text-resort-charcoal border-amber-200",
+            message: "Selamat kepada para pemenang Leaderboard minggu lalu! Ayo terus belajar dan main mini-game untuk masuk 3 besar minggu ini."
+        };
+
+        function buildPodiumList(topThree = [], matchedRank = 0) {
+            const listEl = document.getElementById('winner-popup-podium-list');
+            if (!listEl) return;
+            listEl.replaceChildren();
+
+            const rowStyles = [
+                { bg: "bg-amber-50 border-amber-300", badge: "bg-amber-400 text-resort-charcoal", icon: "fa-crown" },
+                { bg: "bg-stone-50 border-stone-300", badge: "bg-stone-200 text-stone-800", icon: "fa-medal" },
+                { bg: "bg-orange-50 border-orange-200", badge: "bg-orange-200 text-orange-900", icon: "fa-award" }
+            ];
+
+            topThree.forEach((entry, idx) => {
+                const rank = idx + 1;
+                const style = rowStyles[idx] || rowStyles[2];
+                const isSelf = rank === matchedRank;
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border ${style.bg} ${isSelf ? 'ring-2 ring-resort-emerald' : ''}`;
+
+                const left = document.createElement('div');
+                left.className = "flex items-center gap-3 min-w-0";
+
+                const rankBadge = document.createElement('span');
+                rankBadge.className = `w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-xs font-extrabold ${style.badge}`;
+                rankBadge.innerHTML = `<i class="fa-solid ${style.icon}"></i>`;
+
+                const nameWrap = document.createElement('div');
+                nameWrap.className = "min-w-0";
+
+                const nameEl = document.createElement('p');
+                nameEl.className = "text-sm font-bold text-resort-charcoal truncate";
+                nameEl.textContent = entry.username || "Siswa";
+                if (isSelf) {
+                    const youTag = document.createElement('span');
+                    youTag.className = "ml-1.5 px-1.5 py-0.5 rounded-full bg-resort-emerald text-white text-[9px] font-extrabold uppercase align-middle";
+                    youTag.textContent = "Kamu";
+                    nameEl.appendChild(youTag);
+                }
+
+                const labelEl = document.createElement('p');
+                labelEl.className = "text-[10px] font-bold uppercase tracking-wider text-stone-500";
+                labelEl.textContent = `Juara ${rank}`;
+
+                nameWrap.appendChild(nameEl);
+                nameWrap.appendChild(labelEl);
+                left.appendChild(rankBadge);
+                left.appendChild(nameWrap);
+
+                const pointsEl = document.createElement('span');
+                pointsEl.className = "text-xs font-extrabold text-resort-emerald tabular-nums shrink-0";
+                pointsEl.textContent = `${Number(entry.points || 0).toFixed(1)} poin`;
+
+                row.appendChild(left);
+                row.appendChild(pointsEl);
+                listEl.appendChild(row);
+            });
+        }
+
+        function openWinnerPopup(result) {
+            const isSelfWinner = result.isTopThreeWinner && result.matchedRank >= 1 && result.matchedRank <= 3;
+            const cfg = isSelfWinner ? RANK_CONFIG[result.matchedRank] : GENERAL_CONFIG;
 
             const overlay = document.getElementById('winner-popup-overlay');
             const card = document.getElementById('winner-popup-card');
@@ -626,22 +685,17 @@
             const badge = document.getElementById('winner-popup-badge');
             const heading = document.getElementById('winner-popup-heading');
             const weekEl = document.getElementById('winner-popup-week');
-            const nameEl = document.getElementById('winner-popup-name');
-            const scoreEl = document.getElementById('winner-popup-score');
             const msgEl = document.getElementById('winner-popup-message');
             if (!overlay || !card) return;
 
-            if (iconWrap) iconWrap.className = `w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl shadow-lg border-2 mb-3 animate-bounce ${cfg.wrapClass}`;
+            if (iconWrap) iconWrap.className = `w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl shadow-lg border-2 mb-3 ${cfg.wrapClass}`;
             if (icon) icon.className = `fa-solid ${cfg.iconClass}`;
             if (badge) badge.innerHTML = `<i class="fa-solid ${cfg.iconClass}"></i> ${cfg.badge}`;
             if (heading) heading.textContent = cfg.heading;
-            if (weekEl) weekEl.textContent = weekRange ? `Periode: ${weekRange}` : "";
-            if (nameEl) nameEl.textContent = winnerName;
-            if (scoreEl) {
-                scoreEl.className = `text-xs font-extrabold uppercase tracking-wider border inline-block px-3 py-1 rounded-full mt-1.5 ${cfg.scoreClass}`;
-                scoreEl.textContent = `${Number(winnerPoints).toFixed(1)} Poin • Peringkat #${rank}`;
-            }
+            if (weekEl) weekEl.textContent = result.weekRange ? `Periode: ${result.weekRange}` : "";
             if (msgEl) msgEl.textContent = cfg.message;
+
+            buildPodiumList(result.topThree || [], isSelfWinner ? result.matchedRank : 0);
 
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
@@ -676,28 +730,23 @@
         });
 
         window.addEventListener('DOMContentLoaded', async () => {
+            const isFreshLogin = sessionStorage.getItem('kaura_just_logged_in') === 'true';
+            if (!isFreshLogin) return;
+
             const helper = window.KauraLeaderboardHelper;
             if (!helper || typeof helper.getWeeklyTopThree !== 'function') return;
 
             try {
                 const previousWeekDate = helper.addDays(new Date(), -7);
                 const result = await helper.getWeeklyTopThree(previousWeekDate);
-                if (!result || !result.isTopThreeWinner || !result.matchedEntry) return;
+                if (!result || !Array.isArray(result.topThree) || !result.topThree.length) return;
 
-                const sessionKey = `kaura_top3_popup_prev_${result.weekRange}_rank_${result.matchedRank}`;
-                if (!sessionStorage.getItem(sessionKey)) {
-                    setTimeout(() => {
-                        openWinnerPopup(
-                            result.matchedRank,
-                            result.matchedEntry.username,
-                            result.matchedEntry.points,
-                            result.weekRange
-                        );
-                        sessionStorage.setItem(sessionKey, 'true');
-                    }, 600);
-                }
+                sessionStorage.removeItem('kaura_just_logged_in');
+                setTimeout(() => {
+                    openWinnerPopup(result);
+                }, 600);
             } catch (err) {
-                console.warn("Gagal memeriksa pemenang 3 besar minggu sebelumnya:", err);
+                console.warn("Gagal memuat pemenang 3 besar minggu sebelumnya:", err);
             }
         });
     </script>
