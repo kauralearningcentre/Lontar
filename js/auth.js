@@ -1,6 +1,6 @@
 /**
- * Kaura Learning Centre authentication helpers.
- * Set KAURA_AUTH_API_URL after deploying the Google Apps Script Web App.
+- Kaura Learning Centre authentication helpers.
+- Set KAURA_AUTH_API_URL after deploying the Google Apps Script Web App.
  */
 window.KAURA_AUTH_CONFIG = {
     apiUrl: "https://script.google.com/macros/s/AKfycbwFixhNpoRuojtIE9lYqUdH7GruLhnI3B663_TvPFNYsrKsDrzRQ0RqMRV1TkBW8c7MAQ/exec",
@@ -50,6 +50,12 @@ window.KAURA_AUTH = {
             throw new Error("Login berhasil, tetapi server tidak mengembalikan token sesi.");
         }
         localStorage.setItem(window.KAURA_AUTH_CONFIG.sessionKey, JSON.stringify(session));
+
+        try {
+            sessionStorage.setItem("kaura_just_logged_in", "true");
+        } catch (_) {
+            // Abaikan jika sessionStorage diblokir browser
+        }
     },
 
     recordActivity() {
@@ -65,6 +71,16 @@ window.KAURA_AUTH = {
 
     logout(redirect = true) {
         localStorage.removeItem(window.KAURA_AUTH_CONFIG.sessionKey);
+        try {
+            sessionStorage.removeItem("kaura_just_logged_in");
+            Object.keys(sessionStorage).forEach((key) => {
+                if (key.startsWith("kaura_top3_popup_")) {
+                    sessionStorage.removeItem(key);
+                }
+            });
+        } catch (_) {
+            // Abaikan jika sessionStorage diblokir browser
+        }
         if (redirect) {
             window.location.replace(window.KAURA_AUTH_CONFIG.loginPage);
         }
