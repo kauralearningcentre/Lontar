@@ -481,9 +481,59 @@
     <!-- MODAL KUIS & NOTIFIKASI GLOBAL -->
     <div id="app-modals"></div>
 
+    <!-- POP-UP PEMENANG LEADERBOARD MINGGUAN (JUARA 1, 2, 3 MINGGU LALU) -->
+    <div id="winner-popup-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="winner-popup-heading">
+        <div id="winner-popup-card" class="relative w-full max-w-md rounded-3xl bg-white shadow-2xl border-2 border-amber-300 overflow-hidden transform scale-95 transition-all duration-300 text-center">
+            <button type="button" onclick="closeWinnerPopup()" aria-label="Tutup" class="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <div class="bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] pt-8 pb-6 px-6 text-white relative overflow-hidden">
+                <div class="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-amber-400/20 blur-2xl"></div>
+                <div class="pointer-events-none absolute -bottom-10 -right-10 w-32 h-32 rounded-full bg-amber-400/20 blur-2xl"></div>
+
+                <div class="relative z-10">
+                    <div id="winner-popup-icon-wrap" class="w-16 h-16 mx-auto rounded-2xl bg-amber-400 text-resort-charcoal flex items-center justify-center text-3xl shadow-lg border-2 border-amber-200 mb-3 animate-bounce">
+                        <i id="winner-popup-icon" class="fa-solid fa-trophy"></i>
+                    </div>
+                    <span id="winner-popup-badge" class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                        <i class="fa-solid fa-crown"></i> Pemenang Mingguan
+                    </span>
+                    <h2 id="winner-popup-heading" class="font-serif font-extrabold text-2xl mt-2.5 text-white">
+                        Selamat, Juara 1!
+                    </h2>
+                    <p id="winner-popup-week" class="text-xs text-emerald-100/90 mt-1"></p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <p id="winner-popup-name" class="font-serif font-bold text-xl text-resort-emerald">Nama Pemenang</p>
+                    <p id="winner-popup-score" class="text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 inline-block px-3 py-1 rounded-full mt-1.5">
+                        0 Poin
+                    </p>
+                </div>
+                <p id="winner-popup-message" class="text-sm text-stone-600 leading-relaxed">
+                    Luar biasa! Kamu berhasil menempati 3 besar Leaderboard Mingguan periode lalu di Kaura Learning Centre. Pertahankan semangat belajarmu!
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+                    <button type="button" onclick="closeWinnerPopup()" class="btn-pill w-full sm:w-auto px-5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors">
+                        Tutup
+                    </button>
+                    <a href="leaderboard.html" onclick="closeWinnerPopup()" class="btn-pill w-full sm:w-auto px-6 py-2.5 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors">
+                        <span>Lihat Leaderboard</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODUL JAVASCRIPT TERPUSAT -->
     <script type="module" src="js/analytics.js"></script>
     <script src="js/data-modules.js"></script>
+    <script src="js/leaderboard.js"></script>
     <script src="js/app.js"></script>
     <script>
         renderKauraLayout("Beranda Belajar", "fa-house");
@@ -536,6 +586,120 @@
                 }
             }
         }
+
+        // --- LOGIKA POP-UP JUARA 1, 2, 3 MINGGU SEBELUMNYA ---
+        const RANK_CONFIG = {
+            1: {
+                badge: "Juara 1 Mingguan",
+                heading: "Selamat, Juara 1!",
+                iconClass: "fa-crown",
+                wrapClass: "bg-amber-400 text-resort-charcoal border-amber-200",
+                scoreClass: "text-amber-800 bg-amber-50 border-amber-200",
+                message: "Luar biasa! Kamu berhasil menempati peringkat #1 Leaderboard Mingguan periode lalu di Kaura Learning Centre. Pertahankan semangat belajarmu!"
+            },
+            2: {
+                badge: "Juara 2 Mingguan",
+                heading: "Selamat, Juara 2!",
+                iconClass: "fa-medal",
+                wrapClass: "bg-stone-200 text-resort-charcoal border-white",
+                scoreClass: "text-stone-800 bg-stone-100 border-stone-300",
+                message: "Hebat sekali! Kamu berhasil menempati peringkat #2 Leaderboard Mingguan periode lalu di Kaura Learning Centre. Terus tingkatkan performamu!"
+            },
+            3: {
+                badge: "Juara 3 Mingguan",
+                heading: "Selamat, Juara 3!",
+                iconClass: "fa-award",
+                wrapClass: "bg-orange-300 text-resort-charcoal border-orange-100",
+                scoreClass: "text-orange-900 bg-orange-50 border-orange-200",
+                message: "Keren! Kamu berhasil menempati peringkat #3 Leaderboard Mingguan periode lalu di Kaura Learning Centre. Ayo kejar puncak di minggu ini!"
+            }
+        };
+
+        function openWinnerPopup(rank, winnerName, winnerPoints, weekRange = "") {
+            const cfg = RANK_CONFIG[rank];
+            if (!cfg) return;
+
+            const overlay = document.getElementById('winner-popup-overlay');
+            const card = document.getElementById('winner-popup-card');
+            const iconWrap = document.getElementById('winner-popup-icon-wrap');
+            const icon = document.getElementById('winner-popup-icon');
+            const badge = document.getElementById('winner-popup-badge');
+            const heading = document.getElementById('winner-popup-heading');
+            const weekEl = document.getElementById('winner-popup-week');
+            const nameEl = document.getElementById('winner-popup-name');
+            const scoreEl = document.getElementById('winner-popup-score');
+            const msgEl = document.getElementById('winner-popup-message');
+            if (!overlay || !card) return;
+
+            if (iconWrap) iconWrap.className = `w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl shadow-lg border-2 mb-3 animate-bounce ${cfg.wrapClass}`;
+            if (icon) icon.className = `fa-solid ${cfg.iconClass}`;
+            if (badge) badge.innerHTML = `<i class="fa-solid ${cfg.iconClass}"></i> ${cfg.badge}`;
+            if (heading) heading.textContent = cfg.heading;
+            if (weekEl) weekEl.textContent = weekRange ? `Periode: ${weekRange}` : "";
+            if (nameEl) nameEl.textContent = winnerName;
+            if (scoreEl) {
+                scoreEl.className = `text-xs font-extrabold uppercase tracking-wider border inline-block px-3 py-1 rounded-full mt-1.5 ${cfg.scoreClass}`;
+                scoreEl.textContent = `${Number(winnerPoints).toFixed(1)} Poin • Peringkat #${rank}`;
+            }
+            if (msgEl) msgEl.textContent = cfg.message;
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            requestAnimationFrame(() => {
+                overlay.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            });
+        }
+
+        function closeWinnerPopup() {
+            const overlay = document.getElementById('winner-popup-overlay');
+            const card = document.getElementById('winner-popup-card');
+            if (!overlay || !card) return;
+
+            overlay.classList.add('opacity-0');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }, 300);
+        }
+
+        document.getElementById('winner-popup-overlay')?.addEventListener('click', (e) => {
+            if (e.target.id === 'winner-popup-overlay') closeWinnerPopup();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeWinnerPopup();
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const helper = window.KauraLeaderboardHelper;
+            if (!helper || typeof helper.getWeeklyTopThree !== 'function') return;
+
+            try {
+                const previousWeekDate = helper.addDays(new Date(), -7);
+                const result = await helper.getWeeklyTopThree(previousWeekDate);
+                if (!result || !result.isTopThreeWinner || !result.matchedEntry) return;
+
+                const sessionKey = `kaura_top3_popup_prev_${result.weekRange}_rank_${result.matchedRank}`;
+                if (!sessionStorage.getItem(sessionKey)) {
+                    setTimeout(() => {
+                        openWinnerPopup(
+                            result.matchedRank,
+                            result.matchedEntry.username,
+                            result.matchedEntry.points,
+                            result.weekRange
+                        );
+                        sessionStorage.setItem(sessionKey, 'true');
+                    }, 600);
+                }
+            } catch (err) {
+                console.warn("Gagal memeriksa pemenang 3 besar minggu sebelumnya:", err);
+            }
+        });
     </script>
 </body>
 </html>
