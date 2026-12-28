@@ -1007,6 +1007,53 @@
         }
     }
 
-    updateTabUI();
-    loadLeaderboard();
+    // Helper untuk halaman lain (seperti index.html) mengecek apakah user yang login masuk Juara 1, 2, atau 3 pada minggu tertentu
+    window.KauraLeaderboardHelper = {
+        getWeekStart,
+        addDays,
+        dateString,
+        formatWeekRange,
+        normalizeEntry,
+        sortForActiveTab,
+        isCurrentUser,
+        async getWeeklyTopThree(targetDate = new Date(), { forceRefresh = false } = {}) {
+            if (!apiUrl) return null;
+            const weekStart = getWeekStart(targetDate);
+            const entries = await fetchWeek(weekStart, new AbortController().signal, { forceRefresh });
+            if (!entries.length) return null;
+
+            const prevTab = activeTab;
+            activeTab = "overall";
+            const sorted = sortForActiveTab(entries);
+            activeTab = prevTab;
+
+            const topThree = sorted.slice(0, 3);
+            currentUserIdentifiers = getCurrentUserIdentifiers();
+
+            let matchedRank = 0;
+            let matchedEntry = null;
+            for (let i = 0; i < topThree.length; i++) {
+                if (isCurrentUser(topThree[i])) {
+                    matchedRank = i + 1;
+                    matchedEntry = topThree[i];
+                    break;
+                }
+            }
+
+            return {
+                topThree,
+                winner: topThree[0] || null,
+                matchedRank,
+                matchedEntry,
+                weekRange: formatWeekRange(weekStart),
+                isTopThreeWinner: matchedRank >= 1 && matchedRank <= 3
+            };
+        }
+    };
+
+    // Hanya jalankan render/fetch penuh halaman leaderboard jika elemen utamanya ada di DOM
+    if (rowsContainer || podiumContainer || previousPodiumContainer || weekLabel) {
+        updateTabUI();
+        loadLeaderboard();
+    }
 })();
