@@ -36,7 +36,7 @@ const KAURA_MENU = [
             { id: "dnav-home", href: "index.html", icon: "fa-house", label: "Beranda Pilihan", style: "default" },
             { id: "dnav-gen", href: "general-module.html", icon: "fa-graduation-cap", label: "General Module", style: "default" },
             { id: "dnav-hosp", href: "index.html?view=hosp", icon: "fa-bell-concierge", label: "Hospitality Module", style: "default" },
-            { id: "dnav-dept", href: "department-module.html", icon: "fa-sitemap", label: "Department Module", style: "default", tag: "Baru" },
+            { id: "dnav-dept", href: "department-module.html", icon: "fa-sitemap", label: "Department Module", style: "default" },
             { id: "dnav-leaderboard", href: "leaderboard.html", icon: "fa-trophy", label: "Leaderboard Mingguan", style: "default" }
         ]
     },
@@ -52,7 +52,7 @@ const KAURA_MENU = [
     {
         category: "Mini-Game Latihan",
         items: [
-            { id: "dnav-duel", href: "duel-lobby.html", icon: "fa-bolt", label: "Duel Arena (1v1)", style: "game", tag: "Duel" },
+            { id: "dnav-duel", href: "duel-lobby.html", icon: "fa-bolt", label: "Duel Arena (1v1)", style: "game", tag: "Baru" },
             { id: "dnav-gameshub", href: "index.html?view=games", icon: "fa-grip", label: "Semua Mini-Game (6)", style: "default" },
             { id: "dnav-jumble", href: "word-jumble.html", icon: "fa-gamepad", label: "Word Jumble", style: "game" },
             { id: "dnav-speedword", href: "speed-word.html", icon: "fa-stopwatch", label: "Speed Word", style: "game" },
@@ -63,9 +63,9 @@ const KAURA_MENU = [
         ]
     },
     {
-        category: "Petualangan",
+        category: "Weekly Challenge",
         items: [
-            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-compass", label: "Coming Soon", style: "game" }
+            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-compass", label: "Weekly Challenge", style: "game", tag: "Baru" }
         ]
     },
     {
