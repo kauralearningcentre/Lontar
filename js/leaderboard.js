@@ -98,29 +98,12 @@
         }
     }
 
-    tabOverall?.addEventListener("click", function () {
-        setActiveTab("overall");
-    });
-
-    tabModules?.addEventListener("click", function () {
-        setActiveTab("modules");
-    });
-
-    tabGames?.addEventListener("click", function () {
-        setActiveTab("games");
-    });
-
-    tabSq?.addEventListener("click", function () {
-        setActiveTab("sq");
-    });
-
-    tabStory?.addEventListener("click", function () {
-        setActiveTab("story");
-    });
-
-    tabWc?.addEventListener("click", function () {
-        setActiveTab("wc");
-    });
+    tabOverall?.addEventListener("click", () => setActiveTab("overall"));
+    tabModules?.addEventListener("click", () => setActiveTab("modules"));
+    tabGames?.addEventListener("click", () => setActiveTab("games"));
+    tabSq?.addEventListener("click", () => setActiveTab("sq"));
+    tabStory?.addEventListener("click", () => setActiveTab("story"));
+    tabWc?.addEventListener("click", () => setActiveTab("wc"));
 
     previousButton?.addEventListener("click", function () {
         selectedWeekStart = addDays(selectedWeekStart, -7);
@@ -157,25 +140,16 @@
                 if (trimmed && !trimmed.startsWith("{") && !trimmed.startsWith("[")) {
                     identifiers.add(normalizeIdentity(trimmed));
                 } else if (trimmed.startsWith("{")) {
-                    try {
-                        addCandidate(JSON.parse(trimmed));
-                    } catch (_) {
-                        // Ignore malformed JSON string
-                    }
+                    try { addCandidate(JSON.parse(trimmed)); } catch (_) {}
                 }
                 return;
             }
             if (typeof candidate === "object") {
                 const userObj = candidate.user || candidate.currentUser || candidate.profile || candidate;
                 [
-                    userObj.username,
-                    userObj.userName,
-                    userObj.user_name,
-                    userObj.name,
-                    userObj.fullName,
-                    userObj.full_name,
-                    userObj.displayName,
-                    userObj.accountName
+                    userObj.username, userObj.userName, userObj.user_name,
+                    userObj.name, userObj.fullName, userObj.full_name,
+                    userObj.displayName, userObj.accountName
                 ].forEach((val) => {
                     if (typeof val === "string" && val.trim()) {
                         identifiers.add(normalizeIdentity(val));
@@ -184,47 +158,20 @@
             }
         };
 
-        [
-            window.KAURA_AUTH,
-            window.kauraAuth,
-            window.CURRENT_USER,
-            window.currentUser
-        ].forEach((globalAuth) => {
-            if (!globalAuth) return;
-            addCandidate(globalAuth);
-            if (typeof globalAuth.getSession === "function") {
-                try {
-                    addCandidate(globalAuth.getSession());
-                } catch (_) {
-                    // Ignore helper errors
+        [window.KAURA_AUTH, window.kauraAuth, window.CURRENT_USER, window.currentUser].forEach((g) => {
+            if (!g) return;
+            addCandidate(g);
+            ["getSession", "getUser", "getCurrentUser"].forEach((fn) => {
+                if (typeof g[fn] === "function") {
+                    try { addCandidate(g[fn]()); } catch (_) {}
                 }
-            }
-            if (typeof globalAuth.getUser === "function") {
-                try {
-                    addCandidate(globalAuth.getUser());
-                } catch (_) {
-                    // Ignore helper errors
-                }
-            }
-            if (typeof globalAuth.getCurrentUser === "function") {
-                try {
-                    addCandidate(globalAuth.getCurrentUser());
-                } catch (_) {
-                    // Ignore helper errors
-                }
-            }
+            });
         });
 
         const storageKeys = [
             window.KAURA_AUTH_CONFIG && window.KAURA_AUTH_CONFIG.sessionKey,
-            "kaura_auth_session",
-            "kaura_user",
-            "kauraUser",
-            "kaura_auth_user",
-            "kaura_session",
-            "user",
-            "currentUser",
-            "username"
+            "kaura_auth_session", "kaura_user", "kauraUser",
+            "kaura_auth_user", "kaura_session", "user", "currentUser", "username"
         ].filter(Boolean);
 
         [window.localStorage, window.sessionStorage].forEach((storage) => {
@@ -233,9 +180,7 @@
                 try {
                     const raw = storage.getItem(key);
                     if (raw) addCandidate(raw);
-                } catch (_) {
-                    // Ignore storage access errors
-                }
+                } catch (_) {}
             });
         });
 
@@ -274,9 +219,7 @@
 
     function displayDate(date) {
         return new Intl.DateTimeFormat("id-ID", {
-            day: "numeric",
-            month: "short",
-            year: "numeric"
+            day: "numeric", month: "short", year: "numeric"
         }).format(date);
     }
 
@@ -392,26 +335,14 @@
             learningSeconds = Number.isFinite(parsedHours) && parsedHours >= 0 ? parsedHours * 3600 : NaN;
         }
 
-        const wordJumbleScore = parseNonNegativeNumber(
-            entry.wordJumbleScore ?? entry.word_jumble_score,
-            0
-        );
-        const speedWordScore = parseNonNegativeNumber(
-            entry.speedWordScore ?? entry.speed_word_score,
-            0
-        );
+        const wordJumbleScore = parseNonNegativeNumber(entry.wordJumbleScore ?? entry.word_jumble_score, 0);
+        const speedWordScore = parseNonNegativeNumber(entry.speedWordScore ?? entry.speed_word_score, 0);
         const storyTranslateScore = parseNonNegativeNumber(
             entry.storyTranslateScore ?? entry.story_translate_score ?? entry.storyQuestScore ?? entry.story_quest_score,
             0
         );
-        const wordBlasterScore = parseNonNegativeNumber(
-            entry.wordBlasterScore ?? entry.word_blaster_score,
-            0
-        );
-        const adjectiveMatchScore = parseNonNegativeNumber(
-            entry.adjectiveMatchScore ?? entry.adjective_match_score,
-            0
-        );
+        const wordBlasterScore = parseNonNegativeNumber(entry.wordBlasterScore ?? entry.word_blaster_score, 0);
+        const adjectiveMatchScore = parseNonNegativeNumber(entry.adjectiveMatchScore ?? entry.adjective_match_score, 0);
         const sentenceQuestScore = parseNonNegativeNumber(
             entry.sentenceQuestScore ?? entry.sentence_quest_score ?? entry.sentenceQuest,
             0
@@ -481,10 +412,8 @@
             points: 0
         };
 
-        const serverPoints = Number(entry.totalPoints ?? entry.points);
-        normalized.points = Number.isFinite(serverPoints) && serverPoints >= 0
-            ? Math.round(serverPoints * 100) / 100
-            : calculatePoints(normalized);
+        // Selalu hitung ulang di frontend agar Weekly Challenge selalu terjumlah ke Total Poin
+        normalized.points = calculatePoints(normalized);
 
         return normalized;
     }
@@ -548,21 +477,11 @@
     }
 
     function getPrimaryMetricText(entry) {
-        if (activeTab === "modules") {
-            return `${entry.moduleCount} modul`;
-        }
-        if (activeTab === "games") {
-            return `${entry.totalGameScore} skor`;
-        }
-        if (activeTab === "sq") {
-            return `${entry.sentenceQuestScore} SQ`;
-        }
-        if (activeTab === "story") {
-            return `${entry.storyTranslateScore} Story`;
-        }
-        if (activeTab === "wc") {
-            return `${entry.weeklyChallengePoints} poin`;
-        }
+        if (activeTab === "modules") return `${entry.moduleCount} modul`;
+        if (activeTab === "games") return `${entry.totalGameScore} skor`;
+        if (activeTab === "sq") return `${entry.sentenceQuestScore} SQ`;
+        if (activeTab === "story") return `${entry.storyTranslateScore} Story`;
+        if (activeTab === "wc") return `${entry.weeklyChallengePoints} poin`;
         return `${entry.points.toFixed(1)} poin`;
     }
 
@@ -582,15 +501,12 @@
     function createHighlightStat(label, value) {
         const box = document.createElement("div");
         box.className = "rounded-xl bg-stone-50/90 border border-stone-200/70 px-2.5 py-2 text-center";
-
         const valueEl = document.createElement("div");
         valueEl.className = "text-xs font-extrabold text-resort-charcoal tabular-nums";
         valueEl.textContent = value;
-
         const labelEl = document.createElement("div");
         labelEl.className = "text-[10px] font-medium text-stone-500 mt-0.5";
         labelEl.textContent = label;
-
         box.appendChild(valueEl);
         box.appendChild(labelEl);
         return box;
@@ -604,20 +520,14 @@
             section.classList.add("hidden");
             return;
         }
-
         section.classList.remove("hidden");
 
-        const orderedItems = entries.map((entry, idx) => ({
-            entry,
-            rank: String(idx + 1)
-        }));
-
+        const orderedItems = entries.map((entry, idx) => ({ entry, rank: String(idx + 1) }));
         const cardStyles = {
             "1": "order-1 md:order-2 md:-translate-y-2 border-amber-300 bg-gradient-to-b from-amber-50/90 via-white to-white shadow-lg ring-2 ring-amber-300/60",
             "2": "order-2 md:order-1 border-stone-200 bg-white shadow-sm",
             "3": "order-3 md:order-3 border-orange-200/90 bg-gradient-to-b from-orange-50/60 via-white to-white shadow-sm"
         };
-
         const badgeStyles = {
             "1": "bg-amber-100 text-amber-900 border border-amber-200/80",
             "2": "bg-stone-100 text-stone-700 border border-stone-200/70",
@@ -625,7 +535,6 @@
         };
 
         const fragment = document.createDocumentFragment();
-
         orderedItems.forEach(({ entry, rank }) => {
             const isSelf = isCurrentUser(entry);
             const card = document.createElement("article");
@@ -634,7 +543,6 @@
 
             const iconWrap = document.createElement("div");
             iconWrap.className = "w-12 h-12 rounded-2xl bg-white border border-stone-200/70 shadow-xs mx-auto flex items-center justify-center";
-
             const icon = document.createElement("i");
             icon.className = `fa-solid ${getMedalIconClass(rank)} text-xl`;
             icon.setAttribute("aria-hidden", "true");
@@ -649,9 +557,7 @@
             const nameEl = document.createElement("h3");
             nameEl.className = "font-serif font-extrabold text-lg sm:text-xl text-resort-charcoal mt-1.5 break-words";
             nameEl.textContent = entry.username;
-            if (isSelf) {
-                nameEl.appendChild(createYouBadge("podium"));
-            }
+            if (isSelf) nameEl.appendChild(createYouBadge("podium"));
             card.appendChild(nameEl);
 
             const pointsEl = document.createElement("p");
@@ -725,93 +631,76 @@
     function renderTableHeader() {
         if (!theadEl) return;
         if (activeTab === "modules") {
-            theadEl.innerHTML = `
-                <tr>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Modul Selesai</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Waktu Belajar</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Badge</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Poin Modul</th>
-                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
-                </tr>
-            `;
-            return;
-        }
-
-        if (activeTab === "games") {
-            theadEl.innerHTML = `
-                <tr>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Word Jumble</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Speed Word</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Story Translate</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Word Blaster</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Adj. Match</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
-                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Skor Game</th>
-                </tr>
-            `;
-            return;
-        }
-
-        if (activeTab === "sq") {
-            theadEl.innerHTML = `
-                <tr>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Sentence Quest</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
-                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
-                </tr>
-            `;
-            return;
-        }
-
-        if (activeTab === "story") {
-            theadEl.innerHTML = `
-                <tr>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Story Quest</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
-                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
-                </tr>
-            `;
-            return;
-        }
-
-        if (activeTab === "wc") {
-            theadEl.innerHTML = `
-                <tr>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
-                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Benar MC (×15)</th>
-                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Essay (maks 65)</th>
-                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin WC</th>
-                </tr>
-            `;
-            return;
-        }
-
-        theadEl.innerHTML = `
-            <tr>
+            theadEl.innerHTML = `<tr>
                 <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
                 <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Modul</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold">Belajar</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Modul Selesai</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Waktu Belajar</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold">Badge</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Jumble</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Speed Word</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Story Translate</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
-                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Weekly Ch.</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Poin Modul</th>
                 <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
-            </tr>
-        `;
+            </tr>`;
+            return;
+        }
+        if (activeTab === "games") {
+            theadEl.innerHTML = `<tr>
+                <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Word Jumble</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Speed Word</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Story Translate</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Word Blaster</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Adj. Match</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
+                <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Skor Game</th>
+            </tr>`;
+            return;
+        }
+        if (activeTab === "sq") {
+            theadEl.innerHTML = `<tr>
+                <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Sentence Quest</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
+                <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
+            </tr>`;
+            return;
+        }
+        if (activeTab === "story") {
+            theadEl.innerHTML = `<tr>
+                <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Skor Story Quest</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold">Total Skor 6 Game</th>
+                <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin Mingguan</th>
+            </tr>`;
+            return;
+        }
+        if (activeTab === "wc") {
+            theadEl.innerHTML = `<tr>
+                <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Benar MC (×15)</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Essay (maks 65)</th>
+                <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin WC</th>
+            </tr>`;
+            return;
+        }
+        theadEl.innerHTML = `<tr>
+            <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+            <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-resort-emerald">Modul</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold">Belajar</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold">Badge</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Jumble</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Speed Word</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Story Translate</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
+            <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Weekly Ch.</th>
+            <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
+        </tr>`;
     }
 
     function renderRows(entries) {
@@ -852,9 +741,7 @@
                     ? "px-5 py-3.5 text-sm font-extrabold text-emerald-950 sticky left-0 bg-emerald-50/95 z-10 border-l-4 border-emerald-600"
                     : "px-5 py-3.5 text-sm font-bold text-resort-charcoal sticky left-0 bg-white z-10";
                 nameCell.appendChild(document.createTextNode(entry.username));
-                if (isSelf) {
-                    nameCell.appendChild(createYouBadge("table"));
-                }
+                if (isSelf) nameCell.appendChild(createYouBadge("table"));
                 row.appendChild(nameCell);
 
                 if (activeTab === "modules") {
@@ -915,13 +802,11 @@
 
     function renderActiveViews() {
         currentUserIdentifiers = getCurrentUserIdentifiers();
-        const sortedCurrent = sortForActiveTab(currentWeekData);
-        renderRows(sortedCurrent);
+        renderRows(sortForActiveTab(currentWeekData));
 
         if (previousWinnersSection && previousWinnersSection.dataset.ready === "true") {
-            const sortedPrevious = sortForActiveTab(previousWeekData);
             renderPodium(
-                sortedPrevious.slice(0, 3),
+                sortForActiveTab(previousWeekData).slice(0, 3),
                 previousPodiumContainer,
                 previousPodiumSection
             );
@@ -933,35 +818,26 @@
         url.searchParams.set("action", "get_weekly_leaderboard");
         url.searchParams.set("weekStart", dateString(weekStart));
         url.searchParams.set("weekEnd", dateString(weekEnd));
-        if (forceRefresh) {
-            url.searchParams.set("nocache", "1");
-        }
+        if (forceRefresh) url.searchParams.set("nocache", "1");
         return url.href;
     }
 
     async function fetchWeek(weekStart, signal, { forceRefresh = false } = {}) {
         const key = dateString(weekStart);
-        if (!forceRefresh && weekCache.has(key)) {
-            return weekCache.get(key);
-        }
+        if (!forceRefresh && weekCache.has(key)) return weekCache.get(key);
 
         const weekEnd = addDays(weekStart, 6);
         const endpoint = buildEndpointUrl(weekStart, weekEnd, { forceRefresh });
 
         const response = await fetch(endpoint, { signal });
-        if (!response.ok) {
-            throw new Error("Server leaderboard tidak dapat dihubungi.");
-        }
+        if (!response.ok) throw new Error("Server leaderboard tidak dapat dihubungi.");
 
         const result = await response.json();
         if (result.success !== true || !Array.isArray(result.leaderboard)) {
             throw new Error(result.message || "Respons Apps Script belum menyediakan data leaderboard mingguan.");
         }
 
-        const normalized = result.leaderboard
-            .map(normalizeEntry)
-            .filter(Boolean);
-
+        const normalized = result.leaderboard.map(normalizeEntry).filter(Boolean);
         weekCache.set(key, normalized);
         return normalized;
     }
@@ -970,9 +846,7 @@
         if (previousButton) previousButton.disabled = disabled;
         if (currentButton) currentButton.disabled = disabled;
         if (refreshButton) refreshButton.disabled = disabled;
-        if (nextButton) {
-            nextButton.disabled = disabled || selectedWeekStart.getTime() >= currentWeekStart.getTime();
-        }
+        if (nextButton) nextButton.disabled = disabled || selectedWeekStart.getTime() >= currentWeekStart.getTime();
     }
 
     function getErrorMessage(reason, fallback) {
@@ -982,9 +856,7 @@
     }
 
     async function loadLeaderboard({ forceRefresh = false } = {}) {
-        if (activeController) {
-            activeController.abort();
-        }
+        if (activeController) activeController.abort();
         const controller = new AbortController();
         activeController = controller;
 
@@ -993,9 +865,7 @@
         const previousWeekStart = addDays(selectedWeekStart, -7);
         const currentWeekStart = getWeekStart(new Date());
 
-        if (weekLabel) {
-            weekLabel.textContent = formatWeekRange(selectedWeekStart);
-        }
+        if (weekLabel) weekLabel.textContent = formatWeekRange(selectedWeekStart);
         updateCurrentWeekButtonState(currentWeekStart);
 
         setNavigationDisabled(true, currentWeekStart);
@@ -1031,9 +901,7 @@
                 currentWeekData = [];
                 const msg = getErrorMessage(currentResult.reason, "Gagal memuat leaderboard.");
                 renderTableMessage("Data belum dapat ditampilkan.");
-                if (msg) {
-                    applyStatusBox(statusBox, msg, "error");
-                }
+                if (msg) applyStatusBox(statusBox, msg, "error");
             }
 
             if (previousWinnersSection) {
@@ -1046,37 +914,20 @@
 
             if (previousResult.status === "fulfilled") {
                 previousWeekData = previousResult.value;
-                renderPodium(
-                    sortForActiveTab(previousWeekData).slice(0, 3),
-                    previousPodiumContainer,
-                    previousPodiumSection
-                );
+                renderPodium(sortForActiveTab(previousWeekData).slice(0, 3), previousPodiumContainer, previousPodiumSection);
                 if (!previousWeekData.length) {
-                    applyStatusBox(
-                        previousWinnersStatus,
-                        "Belum ada data pemenang untuk minggu sebelumnya.",
-                        "info",
-                        "mb-4"
-                    );
+                    applyStatusBox(previousWinnersStatus, "Belum ada data pemenang untuk minggu sebelumnya.", "info", "mb-4");
                 }
             } else {
                 previousWeekData = [];
-                const prevMsg = getErrorMessage(
-                    previousResult.reason,
-                    "Gagal memuat pemenang minggu sebelumnya."
-                );
-                if (prevMsg) {
-                    applyStatusBox(previousWinnersStatus, prevMsg, "error", "mb-4");
-                }
+                const prevMsg = getErrorMessage(previousResult.reason, "Gagal memuat pemenang minggu sebelumnya.");
+                if (prevMsg) applyStatusBox(previousWinnersStatus, prevMsg, "error", "mb-4");
             }
         } finally {
-            if (currentRequestId === requestId) {
-                setNavigationDisabled(false, currentWeekStart);
-            }
+            if (currentRequestId === requestId) setNavigationDisabled(false, currentWeekStart);
         }
     }
 
-    // Helper untuk halaman lain (seperti index.html) mengecek apakah user yang login masuk Juara 1, 2, atau 3 pada minggu tertentu
     window.KauraLeaderboardHelper = {
         getWeekStart,
         addDays,
@@ -1120,7 +971,6 @@
         }
     };
 
-    // Hanya jalankan render/fetch penuh halaman leaderboard jika elemen utamanya ada di DOM
     if (rowsContainer || podiumContainer || previousPodiumContainer || weekLabel) {
         updateTabUI();
         loadLeaderboard();
