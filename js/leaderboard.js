@@ -22,6 +22,7 @@
     const tabGames = document.getElementById("tab-games");
     const tabSq = document.getElementById("tab-sq");
     const tabStory = document.getElementById("tab-story");
+    const tabWc = document.getElementById("tab-wc");
 
     const weekCache = new Map();
 
@@ -30,7 +31,7 @@
         weekCache.clear();
     };
 
-    let activeTab = "overall"; // "overall" | "modules" | "games" | "sq" | "story"
+    let activeTab = "overall"; // "overall" | "modules" | "games" | "sq" | "story" | "wc"
     let selectedWeekStart = getWeekStart(new Date());
     let requestId = 0;
     let activeController = null;
@@ -51,7 +52,8 @@
             { id: "modules", el: tabModules },
             { id: "games", el: tabGames },
             { id: "sq", el: tabSq },
-            { id: "story", el: tabStory }
+            { id: "story", el: tabStory },
+            { id: "wc", el: tabWc }
         ];
 
         tabs.forEach(({ id, el }) => {
@@ -72,8 +74,10 @@
                 modeDesc.textContent = "Peringkat khusus Sentence Quest (diurutkan dari perolehan skor & bintang Grammar Arena pada minggu terpilih).";
             } else if (activeTab === "story") {
                 modeDesc.textContent = "Peringkat khusus Story Quest (diurutkan dari skor Story Quest / Story Translate pada minggu terpilih).";
+            } else if (activeTab === "wc") {
+                modeDesc.textContent = "Peringkat khusus Weekly Challenge (19 MC × 15 poin + 1 Essay maks. 65 poin = maks. 350 poin).";
             } else {
-                modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, dan 6 mini-game.";
+                modeDesc.textContent = "Peringkat berdasarkan total poin gabungan modul, waktu belajar, badge, 6 mini-game, dan Weekly Challenge.";
             }
         }
 
@@ -86,6 +90,8 @@
                 otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas khusus Sentence Quest minggu ini.";
             } else if (activeTab === "story") {
                 otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas khusus Story Quest minggu ini.";
+            } else if (activeTab === "wc") {
+                otherDesc.textContent = "Daftar peserta peringkat ke-4 ke atas khusus Weekly Challenge minggu ini.";
             } else {
                 otherDesc.textContent = "Daftar peserta setelah posisi tiga besar pada periode ini.";
             }
@@ -110,6 +116,10 @@
 
     tabStory?.addEventListener("click", function () {
         setActiveTab("story");
+    });
+
+    tabWc?.addEventListener("click", function () {
+        setActiveTab("wc");
     });
 
     previousButton?.addEventListener("click", function () {
@@ -310,7 +320,8 @@
         if (activeTab === "games") return 9;
         if (activeTab === "sq") return 5;
         if (activeTab === "story") return 5;
-        return 12;
+        if (activeTab === "wc") return 5;
+        return 13;
     }
 
     function renderTableMessage(message, colspan = getColumnCountForTab()) {
@@ -337,7 +348,8 @@
         storyTranslateScore,
         wordBlasterScore,
         adjectiveMatchScore,
-        sentenceQuestScore
+        sentenceQuestScore,
+        weeklyChallengePoints = 0
     }) {
         const totalGameScore = wordJumbleScore
             + speedWordScore
@@ -348,6 +360,7 @@
 
         return Math.round((
             (moduleCount * 25)
+            + weeklyChallengePoints
             + ((learningSeconds / 3600) * 15)
             + (achievements * 4)
             + (totalGameScore / 120)
@@ -404,6 +417,19 @@
             0
         );
 
+        const weeklyChallengeMcCorrect = parseNonNegativeNumber(
+            entry.weeklyChallengeMcCorrect ?? entry.wcMcCorrect ?? entry.skorMC,
+            0
+        );
+        const weeklyChallengeEssayPoints = parseNonNegativeNumber(
+            entry.weeklyChallengeEssayPoints ?? entry.wcEssayPoints ?? entry.poinEssay,
+            0
+        );
+        const weeklyChallengeRawTotal = entry.weeklyChallengePoints ?? entry.wcPoints ?? entry.totalPoinWc;
+        const weeklyChallengePoints = (weeklyChallengeRawTotal != null && weeklyChallengeRawTotal !== "")
+            ? Math.min(350, parseNonNegativeNumber(weeklyChallengeRawTotal, 0))
+            : Math.min(350, (Math.min(19, weeklyChallengeMcCorrect) * 15) + Math.min(65, weeklyChallengeEssayPoints));
+
         if (
             !Number.isFinite(moduleCount) ||
             !Number.isFinite(learningSeconds) ||
@@ -413,7 +439,10 @@
             !Number.isFinite(storyTranslateScore) ||
             !Number.isFinite(wordBlasterScore) ||
             !Number.isFinite(adjectiveMatchScore) ||
-            !Number.isFinite(sentenceQuestScore)
+            !Number.isFinite(sentenceQuestScore) ||
+            !Number.isFinite(weeklyChallengeMcCorrect) ||
+            !Number.isFinite(weeklyChallengeEssayPoints) ||
+            !Number.isFinite(weeklyChallengePoints)
         ) {
             return null;
         }
@@ -445,6 +474,9 @@
             wordBlasterScore,
             adjectiveMatchScore,
             sentenceQuestScore,
+            weeklyChallengeMcCorrect: Math.round(weeklyChallengeMcCorrect),
+            weeklyChallengeEssayPoints: Math.round(weeklyChallengeEssayPoints),
+            weeklyChallengePoints: Math.round(weeklyChallengePoints * 100) / 100,
             totalGameScore,
             points: 0
         };
@@ -496,12 +528,21 @@
                 || a.username.localeCompare(b.username, "id")
             );
         }
+        if (activeTab === "wc") {
+            return list.sort((a, b) =>
+                b.weeklyChallengePoints - a.weeklyChallengePoints
+                || b.points - a.points
+                || b.moduleCount - a.moduleCount
+                || a.username.localeCompare(b.username, "id")
+            );
+        }
         return list.sort((a, b) =>
             b.points - a.points
             || b.moduleCount - a.moduleCount
             || b.learningSeconds - a.learningSeconds
             || b.achievements - a.achievements
             || b.totalGameScore - a.totalGameScore
+            || b.weeklyChallengePoints - a.weeklyChallengePoints
             || a.username.localeCompare(b.username, "id")
         );
     }
@@ -518,6 +559,9 @@
         }
         if (activeTab === "story") {
             return `${entry.storyTranslateScore} Story`;
+        }
+        if (activeTab === "wc") {
+            return `${entry.weeklyChallengePoints} poin`;
         }
         return `${entry.points.toFixed(1)} poin`;
     }
@@ -632,11 +676,15 @@
                 primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
                 primaryStats.appendChild(createHighlightStat("Skor Story", `${entry.storyTranslateScore} pts`));
                 primaryStats.appendChild(createHighlightStat("Total Game", `${entry.totalGameScore} pts`));
+            } else if (activeTab === "wc") {
+                primaryStats.className = "grid grid-cols-2 gap-2 mt-4";
+                primaryStats.appendChild(createHighlightStat("Benar MC", `${entry.weeklyChallengeMcCorrect} / 19`));
+                primaryStats.appendChild(createHighlightStat("Essay", `${entry.weeklyChallengeEssayPoints} / 65`));
             } else {
                 primaryStats.className = "grid grid-cols-3 gap-2 mt-4";
                 primaryStats.appendChild(createHighlightStat("Modul", `${entry.moduleCount} modul`));
                 primaryStats.appendChild(createHighlightStat("Belajar", formatDuration(entry.learningSeconds)));
-                primaryStats.appendChild(createHighlightStat("Badge", `${entry.achievements} badge`));
+                primaryStats.appendChild(createHighlightStat("Weekly Ch.", `${entry.weeklyChallengePoints} poin`));
             }
             card.appendChild(primaryStats);
 
@@ -648,11 +696,12 @@
                 ["ST", entry.storyTranslateScore],
                 ["WB", entry.wordBlasterScore],
                 ["AM", entry.adjectiveMatchScore],
-                ["SQ", entry.sentenceQuestScore]
+                ["SQ", entry.sentenceQuestScore],
+                ["WC", entry.weeklyChallengePoints]
             ];
             gameItems.forEach(([code, score], idx) => {
                 const span = document.createElement("span");
-                if ((code === "SQ" || code === "ST") && score > 0) {
+                if ((code === "SQ" || code === "ST" || code === "WC") && score > 0) {
                     span.className = "font-bold text-resort-emerald";
                 }
                 span.textContent = `${code} ${score}`;
@@ -733,6 +782,19 @@
             return;
         }
 
+        if (activeTab === "wc") {
+            theadEl.innerHTML = `
+                <tr>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
+                    <th scope="col" class="px-5 py-3.5 font-extrabold sticky left-0 bg-stone-50/95 z-10">Siswa</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Benar MC (×15)</th>
+                    <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Essay (maks 65)</th>
+                    <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin WC</th>
+                </tr>
+            `;
+            return;
+        }
+
         theadEl.innerHTML = `
             <tr>
                 <th scope="col" class="px-5 py-3.5 font-extrabold w-20 text-center">Rank</th>
@@ -746,6 +808,7 @@
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Word Blaster</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-stone-400">Adj. Match</th>
                 <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Sentence Quest</th>
+                <th scope="col" class="px-4 py-3.5 font-extrabold text-amber-700">Weekly Ch.</th>
                 <th scope="col" class="px-6 py-3.5 font-extrabold text-right text-resort-emerald">Total Poin</th>
             </tr>
         `;
@@ -812,6 +875,9 @@
                 } else if (activeTab === "story") {
                     createCell(row, `${entry.storyTranslateScore} pts`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
                     createCell(row, `${entry.totalGameScore} pts`, "px-4 py-3.5 text-sm text-stone-700 tabular-nums");
+                } else if (activeTab === "wc") {
+                    createCell(row, `${entry.weeklyChallengeMcCorrect} / 19`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
+                    createCell(row, `${entry.weeklyChallengeEssayPoints} pts`, "px-4 py-3.5 text-sm font-semibold text-stone-700 tabular-nums");
                 } else {
                     createCell(row, `${entry.moduleCount} modul`, "px-4 py-3.5 text-sm font-semibold text-resort-emerald tabular-nums");
                     createCell(row, formatDuration(entry.learningSeconds), "px-4 py-3.5 text-sm font-medium text-stone-700 tabular-nums");
@@ -822,6 +888,7 @@
                     createCell(row, `${entry.wordBlasterScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.adjectiveMatchScore}`, "px-4 py-3.5 text-sm text-stone-600 tabular-nums");
                     createCell(row, `${entry.sentenceQuestScore}`, "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
+                    createCell(row, entry.weeklyChallengePoints > 0 ? `${entry.weeklyChallengePoints}` : "-", "px-4 py-3.5 text-sm font-bold text-amber-700 tabular-nums");
                 }
 
                 const pointsCell = document.createElement("td");
@@ -832,7 +899,9 @@
                     : "inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-sm font-extrabold text-resort-emerald tabular-nums";
                 pointsBadge.textContent = activeTab === "games"
                     ? `${entry.totalGameScore} skor`
-                    : `${entry.points.toFixed(1)} poin`;
+                    : activeTab === "wc"
+                        ? `${entry.weeklyChallengePoints} poin`
+                        : `${entry.points.toFixed(1)} poin`;
                 pointsCell.appendChild(pointsBadge);
                 row.appendChild(pointsCell);
 
