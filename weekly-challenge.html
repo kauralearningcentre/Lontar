@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Challenge — Kaura Learning Centre</title>
+    <script src="js/auth.js"></script>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='3'/%3E%3Cpath d='M16 22c5.5-2.5 11.5-2.5 16 0 4.5-2.5 10.5-2.5 16 0v22c-5.5-2.5-11.5-2.5-16 0-4.5-2.5-10.5-2.5-16 0V22z' fill='%23FCD34D'/%3E%3Cpath d='M32 22v22' stroke='%23064E3B' stroke-width='2.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/layout.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .slide {
+            display: none;
+            animation: fadeSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .slide.active {
+            display: block;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .opsi {
+            transition: all 0.15s ease;
+        }
+        .opsi:has(input:checked) {
+            border-color: #064E3B;
+            background-color: #ECFDF5;
+            color: #064E3B;
+            font-weight: 600;
+        }
+        .q-dot {
+            transition: all 0.15s ease;
+        }
+        .q-dot.active {
+            outline: 3px solid rgba(6, 78, 59, 0.28);
+            outline-offset: 1px;
+            transform: scale(1.06);
+        }
+        .q-dot.answered {
+            background-color: #064E3B;
+            border-color: #064E3B;
+            color: #FFFFFF;
+        }
+        .q-dot.result-correct {
+            background-color: #16A34A;
+            border-color: #16A34A;
+            color: #FFFFFF;
+        }
+        .q-dot.result-wrong {
+            background-color: #DC2626;
+            border-color: #DC2626;
+            color: #FFFFFF;
+        }
+        .q-dot.result-saved {
+            background-color: #D97706;
+            border-color: #D97706;
+            color: #FFFFFF;
+        }
+        .spinner {
+            width: 34px;
+            height: 34px;
+            border: 3.5px solid #E7E5E4;
+            border-top-color: #064E3B;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-resort-emerald selection:text-white pb-16">
+
+    <!-- HEADER & SIDE DRAWER MENU (OTOMATIS DARI js/layout.js) -->
+    <div id="app-layout"></div>
+
+    <main class="max-w-3xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 space-y-5">
+
+        <!-- Tombol Kembali -->
+        <div>
+            <a href="index.html" class="btn-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-300 text-xs font-bold text-resort-charcoal hover:bg-stone-100 shadow-sm">
+                <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                <span>Kembali ke Beranda</span>
+            </a>
+        </div>
+
+        <!-- Hero Banner (Sama persis dengan gaya index.html) -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-resort-emerald via-[#065F46] to-[#022C22] text-white p-6 sm:p-8 shadow-md border border-emerald-900">
+            <div class="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl"></div>
+            <div class="relative z-10">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/15">
+                    <i class="fa-solid fa-bolt"></i> Weekly Challenge
+                </span>
+                <h1 class="font-serif font-extrabold text-2xl sm:text-3xl mt-3 leading-tight text-white">
+                    Tantangan Mingguan Siswa
+                </h1>
+                <p class="text-emerald-50/90 text-sm mt-2 leading-relaxed max-w-xl">
+                    Kerjakan satu per satu. Klik nomor soal di bawah untuk langsung lompat ke pertanyaan yang masih kosong.
+                </p>
+            </div>
+        </div>
+
+        <!-- Input Nama Lengkap (Otomatis terisi jika sudah login) -->
+        <div class="resort-card rounded-3xl p-5 sm:p-6">
+            <label for="nama" class="block text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">
+                Nama Lengkap Siswa
+            </label>
+            <input type="text" id="nama" placeholder="Masukkan nama lengkapmu..." autocomplete="name"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-stone-50 text-sm font-semibold text-resort-charcoal focus:outline-none focus:border-resort-emerald focus:bg-white transition-colors">
+        </div>
+
+        <!-- Panel Indikator & Navigasi Nomor Soal -->
+        <div id="statusPanel" class="hidden resort-card rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span id="answeredCount" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-resort-emerald text-xs font-extrabold">
+                    <i class="fa-solid fa-circle-check"></i> Dijawab: 0 / 0
+                </span>
+                <span id="emptyCount" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 text-stone-600 text-xs font-extrabold">
+                    <i class="fa-regular fa-circle"></i> Kosong: 0
+                </span>
+            </div>
+
+            <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden mb-4">
+                <div id="progressFill" class="h-full bg-gradient-to-r from-resort-emerald to-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2.5">
+                Klik nomor untuk lompat ke soal:
+            </p>
+            <div id="qNavGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-2"></div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="resort-card rounded-3xl p-10 text-center">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-sm font-semibold text-stone-500">Memuat soal dari Google Sheets...</p>
+        </div>
+
+        <!-- Container Slide Soal -->
+        <form id="quizForm"></form>
+
+        <!-- Tombol Navigasi Previous / Next / Submit -->
+        <div id="slideControls" class="hidden items-center justify-between gap-3 pt-1">
+            <button type="button" id="btnPrev" onclick="prevSlide()"
+                class="btn-pill inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white border border-stone-300 text-xs sm:text-sm font-bold text-resort-charcoal hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm">
+                <i class="fa-solid fa-arrow-left text-resort-emerald"></i>
+                <span>Sebelumnya</span>
+            </button>
+
+            <button type="button" id="btnNext" onclick="nextSlide()"
+                class="btn-pill inline-flex items-center gap-2 px-6 py-3 rounded-full bg-resort-emerald hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-sm">
+                <span>Selanjutnya</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+
+            <button type="button" id="btnSubmit" onclick="kirimJawaban()" style="display:none;"
+                class="btn-pill inline-flex items-center gap-2 px-6 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-resort-charcoal text-xs sm:text-sm font-extrabold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Kirim Jawaban</span>
+            </button>
+        </div>
+
+        <!-- Banner Hasil Setelah Submit -->
+        <div id="resultBanner" class="hidden rounded-3xl p-6 text-center bg-emerald-50 border-2 border-emerald-200 shadow-sm">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-resort-emerald text-amber-300 flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h3 id="resultTitle" class="font-serif font-extrabold text-xl text-resort-emerald"></h3>
+            <p id="resultSub" class="text-xs sm:text-sm text-emerald-900/80 mt-1"></p>
+        </div>
+
+    </main>
+
+    <div id="app-modals"></div>
+
+    <script>
+        renderKauraLayout("Weekly Challenge", "fa-bolt");
+
+        // Isi nama otomatis jika siswa sudah login di Kaura
+        const activeUser = typeof getActiveKauraUser === 'function' ? getActiveKauraUser() : null;
+        if (activeUser && activeUser.name) {
+            const namaInput = document.getElementById('nama');
+            if (namaInput) namaInput.value = activeUser.name;
+        }
+
+        const API_URL = 'https://script.google.com/macros/s/AKfycbzPgHNVpWV-Po_2NYLCCHcHOAuKwD8BPN6-uCAz2UNqiz08th1Hx6z3q3fh7jMGzc8m/exec';
+        let dataSoal = [];
+        let currentIndex = 0;
+        let isSubmitted = false;
+
+        async function loadSoal() {
+            const loading = document.getElementById('loading');
+            try {
+                const res = await fetch(API_URL);
+                if (!res.ok) throw new Error('Network error');
+                const soal = await res.json();
+                renderSoal(soal);
+            } catch (err) {
+                loading.innerHTML = `<p class="text-sm font-bold text-red-600"><i class="fa-solid fa-circle-exclamation mr-1"></i> Gagal memuat soal. Pastikan koneksi internet aktif dan Code.gs sudah di-deploy ulang.</p>`;
+                console.error(err);
+            }
+        }
+
+        function renderSoal(soal) {
+            dataSoal = soal;
+            const loading = document.getElementById('loading');
+
+            if (!soal || soal.length === 0) {
+                loading.innerHTML = `<p class="text-sm font-semibold text-stone-600">Belum ada soal ditemukan. Pastikan nama tab di Google Sheets adalah <strong>"Soal"</strong>.</p>`;
+                return;
+            }
+
+            loading.style.display = 'none';
+            const form = document.getElementById('quizForm');
+            const navGrid = document.getElementById('qNavGrid');
+            let htmlAll = '';
+            let navHtml = '';
+
+            soal.forEach((s, i) => {
+                const tipe = (s.tipe || '').toString().trim().toLowerCase();
+                const isMC = tipe === 'mc';
+                const labelTipe = isMC ? 'Multiple Choice' : 'Essay';
+                const badgeClass = isMC
+                    ? 'bg-emerald-50 text-resort-emerald border border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200';
+
+                navHtml += `
+                    <button type="button" id="dot-${i}" onclick="goToSlide(${i})"
+                        class="q-dot h-9 rounded-xl border border-stone-300 bg-stone-50 text-stone-600 text-xs font-extrabold cursor-pointer">
+                        ${i + 1}
+                    </button>`;
+
+                let html = `
+                    <div class="resort-card slide rounded-3xl p-5 sm:p-7 border-l-4 border-l-transparent" id="card-${i}">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400">
+                                Soal ${i + 1} dari ${soal.length}
+                            </span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${badgeClass}">
+                                ${labelTipe}
+                            </span>
+                        </div>
+                        <p class="font-serif font-bold text-base sm:text-lg text-resort-charcoal leading-relaxed mb-5">
+                            ${s.pertanyaan}
+                        </p>`;
+
+                if (isMC) {
+                    html += `<div class="space-y-2.5">`;
+                    ['a', 'b', 'c', 'd'].forEach(opt => {
+                        if (s['opsi_' + opt] !== undefined && s['opsi_' + opt] !== '') {
+                            html += `
+                                <label class="opsi flex items-center gap-3 p-3.5 rounded-2xl border border-stone-200 bg-stone-50/70 cursor-pointer hover:border-resort-emerald hover:bg-emerald-50/40 text-sm">
+                                    <input type="radio" name="q${i}" value="${opt.toUpperCase()}" onchange="updateStatus()"
+                                        class="w-4 h-4 accent-[#064E3B] shrink-0 cursor-pointer">
+                                    <span class="font-extrabold text-resort-emerald min-w-[18px]">${opt.toUpperCase()}.</span>
+                                    <span>${s['opsi_' + opt]}</span>
+                                </label>`;
+                        }
+                    });
+                    html += `</div>`;
+                } else {
+                    html += `
+                        <textarea name="q${i}" rows="5" placeholder="Tulis jawabanmu di sini..." oninput="updateStatus()"
+                            class="w-full p-4 rounded-2xl border border-stone-300 bg-stone-50 text-sm text-resort-charcoal focus:outline-none focus:border-resort-emerald focus:bg-white transition-colors resize-y"></textarea>`;
+                }
+
+                html += `<div id="bahas-${i}" class="hidden mt-4 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed"></div></div>`;
+                htmlAll += html;
+            });
+
+            form.innerHTML = htmlAll;
+            navGrid.innerHTML = navHtml;
+
+            document.getElementById('statusPanel').classList.remove('hidden');
+            const controls = document.getElementById('slideControls');
+            controls.classList.remove('hidden');
+            controls.classList.add('flex');
+
+            goToSlide(0);
+            updateStatus();
+        }
+
+        function isQuestionAnswered(i) {
+            const s = dataSoal[i];
+            const tipe = (s.tipe || '').toString().trim().toLowerCase();
+            if (tipe === 'mc') {
+                return !!document.querySelector(`input[name="q${i}"]:checked`);
+            } else {
+                const el = document.querySelector(`textarea[name="q${i}"]`);
+                return el && el.value.trim().length > 0;
+            }
+        }
+
+        function updateStatus() {
+            let answered = 0;
+            const total = dataSoal.length;
+
+            dataSoal.forEach((_, i) => {
+                const dot = document.getElementById(`dot-${i}`);
+                if (!dot) return;
+                const done = isQuestionAnswered(i);
+                if (done) answered++;
+                if (!isSubmitted) {
+                    dot.classList.toggle('answered', done);
+                }
+            });
+
+            const empty = total - answered;
+            const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+
+            document.getElementById('answeredCount').innerHTML = `<i class="fa-solid fa-circle-check"></i> Dijawab: ${answered} / ${total}`;
+            document.getElementById('emptyCount').innerHTML = `<i class="fa-regular fa-circle"></i> Kosong: ${empty}`;
+            document.getElementById('progressFill').style.width = `${pct}%`;
+        }
+
+        function goToSlide(index) {
+            if (index < 0 || index >= dataSoal.length) return;
+            currentIndex = index;
+
+            dataSoal.forEach((_, i) => {
+                document.getElementById(`card-${i}`).classList.toggle('active', i === index);
+                document.getElementById(`dot-${i}`).classList.toggle('active', i === index);
+            });
+
+            document.getElementById('btnPrev').disabled = index === 0;
+            const isLast = index === dataSoal.length - 1;
+            document.getElementById('btnNext').style.display = isLast ? 'none' : 'inline-flex';
+            document.getElementById('btnSubmit').style.display = (!isSubmitted && isLast) ? 'inline-flex' : 'none';
+        }
+
+        function prevSlide() { goToSlide(currentIndex - 1); }
+        function nextSlide() { goToSlide(currentIndex + 1); }
+
+        async function kirimJawaban() {
+            const nama = document.getElementById('nama').value.trim();
+            if (!nama) {
+                alert('Silakan isi Nama Lengkap terlebih dahulu!');
+                document.getElementById('nama').focus();
+                return;
+            }
+
+            const unansweredIndices = [];
+            dataSoal.forEach((_, i) => {
+                if (!isQuestionAnswered(i)) unansweredIndices.push(i + 1);
+            });
+
+            if (unansweredIndices.length > 0) {
+                const proceed = confirm(
+                    `Masih ada ${unansweredIndices.length} soal yang kosong: No. ${unansweredIndices.join(', ')}.\n\nTetap kirim sekarang?`
+                );
+                if (!proceed) {
+                    goToSlide(unansweredIndices[0] - 1);
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan...</span>`;
+
+            let skorMC = 0;
+            let totalMC = 0;
+            let detailJawaban = [];
+
+            dataSoal.forEach((s, i) => {
+                const tipe = (s.tipe || '').toString().trim().toLowerCase();
+                const card = document.getElementById(`card-${i}`);
+                const bahas = document.getElementById(`bahas-${i}`);
+                const dot = document.getElementById(`dot-${i}`);
+                let jawabanUser = '';
+
+                if (tipe === 'mc') {
+                    totalMC++;
+                    const terpilih = document.querySelector(`input[name="q${i}"]:checked`);
+                    jawabanUser = terpilih ? terpilih.value : '';
+                    const kunci = (s.jawaban_benar || '').toString().trim().toUpperCase();
+
+                    if (jawabanUser === kunci) {
+                        skorMC++;
+                        card.style.borderLeftColor = '#16A34A';
+                        dot.classList.add('result-correct');
+                        bahas.className = 'mt-4 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed bg-green-50 border border-green-200 text-green-800';
+                        bahas.innerHTML = `<strong><i class="fa-solid fa-check mr-1"></i> Benar!</strong> ${s.pembahasan || ''}`;
+                    } else {
+                        card.style.borderLeftColor = '#DC2626';
+                        dot.classList.add('result-wrong');
+                        bahas.className = 'mt-4 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed bg-red-50 border border-red-200 text-red-800';
+                        bahas.innerHTML = `<strong><i class="fa-solid fa-xmark mr-1"></i> Kurang tepat.</strong> Kunci: <strong>${kunci}</strong>. ${s.pembahasan || ''}`;
+                    }
+                } else {
+                    const teks = document.querySelector(`textarea[name="q${i}"]`);
+                    jawabanUser = teks ? teks.value.trim() : '';
+                    card.style.borderLeftColor = '#D97706';
+                    dot.classList.add('result-saved');
+                    bahas.className = 'mt-4 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed bg-amber-50 border border-amber-200 text-amber-900';
+                    bahas.innerHTML = `<strong><i class="fa-solid fa-bookmark mr-1"></i> Tersimpan!</strong> Jawaban essay akan dinilai oleh pengajar.`;
+                }
+
+                bahas.classList.remove('hidden');
+                detailJawaban.push({ no: i + 1, tipe: tipe, jawaban: jawabanUser });
+            });
+
+            const infoSkor = totalMC > 0
+                ? `Skor Pilihan Ganda: ${skorMC} / ${totalMC}`
+                : `Semua jawaban essay diterima`;
+
+            const banner = document.getElementById('resultBanner');
+            const title = document.getElementById('resultTitle');
+            const sub = document.getElementById('resultSub');
+            banner.classList.remove('hidden');
+            title.textContent = infoSkor;
+            sub.textContent = 'Menyimpan jawaban ke Google Sheets...';
+
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        nama: nama,
+                        skorMC: skorMC,
+                        totalMC: totalMC,
+                        detailJawaban: detailJawaban
+                    })
+                });
+
+                isSubmitted = true;
+                sub.textContent = 'Berhasil disimpan! Klik nomor soal di atas untuk meninjau jawaban dan pembahasannya.';
+                btn.style.display = 'none';
+            } catch (err) {
+                sub.textContent = `Gagal menyimpan: ${err.message}`;
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-rotate-right"></i> <span>Coba Lagi</span>`;
+                console.error(err);
+            }
+        }
+
+        loadSoal();
+    </script>
+</body>
+</html>
