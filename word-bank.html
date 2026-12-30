@@ -7,40 +7,257 @@
     <script src="js/auth.js"></script>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23064E3B' stroke='%23FCD34D' stroke-width='2'/%3E%3Cpath d='M15 20c7-3 13-2 17 1v25c-5-3-11-4-17-1zm34 0c-7-3-13-2-17 1v25c5-3 11-4 17-1z' fill='%23FCD34D'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'resort-emerald': '#064E3B',
+                        'resort-gold': '#D97706',
+                        'resort-charcoal': '#1C1917',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Fallback & UX Enhancements untuk Flashcard 3D */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1); }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .is-flipped { transform: rotateY(180deg); }
+    </style>
 </head>
-<body class="antialiased selection:bg-resort-emerald selection:text-white pb-12">
+<body class="bg-stone-50 text-stone-800 antialiased selection:bg-resort-emerald selection:text-white pb-16">
     <div id="app-layout"></div>
-    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8">
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         <section id="tab-vocab" class="tab-content">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
-                <div><span class="text-xs font-bold uppercase tracking-widest text-resort-gold">Daily Vocabulary</span><h2 class="font-serif font-bold text-2xl sm:text-3xl text-resort-charcoal mt-1">Word Bank & Kartu Hafalan</h2></div>
-                <div class="grid grid-cols-2 sm:inline-flex bg-stone-200/80 p-1 rounded-full"><button onclick="setVocabMode('flashcard')" class="px-4 py-2 rounded-full text-xs font-bold bg-resort-emerald text-white">Kartu Balik</button><button onclick="setVocabMode('list')" class="px-4 py-2 rounded-full text-xs font-bold text-stone-700">Daftar Kamus</button></div>
+            
+            <!-- Header & Mode Switcher -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-resort-gold bg-amber-50 border border-amber-200/60 px-2.5 py-1 rounded-full">
+                        <i class="fa-solid fa-sparkles"></i> Daily Vocabulary
+                    </span>
+                    <h2 class="font-serif font-extrabold text-2xl sm:text-3xl text-resort-charcoal mt-2 tracking-tight">
+                        Word Bank & Kartu Hafalan
+                    </h2>
+                    <p class="text-sm text-stone-500 mt-1">
+                        Kumpulan kosakata dari modul utama & mini-game.
+                        <span id="vocab-total-badge" class="inline-flex items-center ml-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-resort-emerald border border-emerald-200/60">
+                            Memuat...
+                        </span>
+                    </p>
+                </div>
+
+                <!-- Segmented Control Mode -->
+                <div class="grid grid-cols-2 sm:inline-flex bg-stone-200/80 p-1 rounded-2xl shadow-inner w-full md:w-auto">
+                    <button id="btn-mode-flashcard" onclick="handleModeSwitch('flashcard')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-resort-emerald text-white shadow-sm">
+                        <i class="fa-solid fa-clone"></i> Kartu Balik
+                    </button>
+                    <button id="btn-mode-list" onclick="handleModeSwitch('list')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900">
+                        <i class="fa-solid fa-list"></i> Daftar Kamus
+                    </button>
+                </div>
             </div>
-            <div class="flex flex-col sm:flex-row gap-3 mb-6">
-                <select id="vocab-module-filter" onchange="filterVocab()" class="w-full sm:w-80 px-4 py-3 bg-white border border-stone-300 rounded-2xl font-bold text-sm"></select>
-                <div class="relative flex-1 hidden" id="vocab-search-wrapper"><input type="text" id="vocab-search" onkeyup="filterVocab()" placeholder="Cari kosakata..." class="w-full px-4 py-3 bg-white border border-stone-300 rounded-2xl text-sm"></div>
+
+            <!-- Filter & Search Bar -->
+            <div class="bg-white border border-stone-200/80 rounded-2xl p-3 sm:p-4 shadow-sm mb-6">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative sm:w-80">
+                        <i class="fa-solid fa-filter absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none"></i>
+                        <select id="vocab-module-filter" onchange="filterVocab(); syncVocabUX();" class="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-semibold text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-resort-emerald/20 focus:border-resort-emerald transition-all cursor-pointer"></select>
+                    </div>
+                    <div class="relative flex-1" id="vocab-search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none"></i>
+                        <input type="text" id="vocab-search" onkeyup="filterVocab(); toggleClearBtn();" placeholder="Cari kosakata Inggris atau artinya..." class="w-full pl-10 pr-10 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm text-stone-700 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-resort-emerald/20 focus:border-resort-emerald transition-all">
+                        <button id="vocab-search-clear" onclick="clearVocabSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-stone-200/80 text-stone-500 hover:bg-stone-300 hover:text-stone-700 flex items-center justify-center text-xs transition-colors" aria-label="Hapus pencarian">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
+
+            <!-- Flashcard Mode Area -->
             <div id="vocab-flashcard-area" class="flex flex-col items-center py-2">
-                <div class="w-full max-w-lg perspective-1000 mb-5"><div id="flashcard-inner" onclick="flipFlashcard()" class="relative w-full h-72 transform-style-3d cursor-pointer">
-                    <div class="absolute inset-0 backface-hidden bg-white border border-stone-300 rounded-3xl p-6 flex flex-col items-center justify-between shadow-md"><span id="fc-mod-badge" class="text-[11px] font-bold uppercase text-resort-emerald bg-emerald-50 px-3 py-1 rounded-full">Module</span><h3 id="fc-en" class="font-extrabold text-2xl sm:text-3xl text-resort-charcoal text-center">Hello</h3><div class="grid grid-cols-2 gap-2 w-full max-w-xs" onclick="event.stopPropagation()"><button onclick="speakFlashcard(0.95)" class="btn-pill bg-resort-emerald text-white py-2 px-4 rounded-full font-bold text-xs">Normal</button><button onclick="speakFlashcard(0.65)" class="btn-pill bg-amber-100 text-amber-950 py-2 px-4 rounded-full font-bold text-xs">🐢 Pelan</button></div></div>
-                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-resort-emerald text-white rounded-3xl p-6 flex flex-col items-center justify-center shadow-md text-center"><h3 id="fc-id" class="font-extrabold text-xl sm:text-2xl">Halo</h3><p id="fc-en-sub" class="text-sm text-emerald-100 mt-2">Hello</p></div>
-                </div></div>
-                <div class="flex items-center justify-between w-full max-w-xs gap-4"><button onclick="prevFlashcard()" class="w-11 h-11 rounded-full bg-white border border-stone-300 flex items-center justify-center"><i class="fa-solid fa-arrow-left"></i></button><span id="fc-counter" class="font-bold text-sm">1 / 1</span><button onclick="nextFlashcard()" class="w-11 h-11 rounded-full bg-resort-emerald text-white flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button></div>
+                
+                <!-- 3D Flip Card -->
+                <div class="w-full max-w-lg perspective-1000 mb-4">
+                    <div id="flashcard-inner" onclick="flipFlashcard()" class="relative w-full h-80 transform-style-3d cursor-pointer group select-none">
+                        
+                        <!-- Sisi Depan (Inggris) -->
+                        <div class="absolute inset-0 backface-hidden bg-white border border-stone-200/90 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between shadow-lg shadow-stone-200/60 group-hover:border-emerald-300 transition-colors">
+                            <div class="w-full flex items-center justify-between">
+                                <span id="fc-mod-badge" class="text-[11px] font-bold uppercase tracking-wider text-resort-emerald bg-emerald-50 border border-emerald-200/50 px-3 py-1 rounded-full">Module</span>
+                                <span class="text-[11px] font-medium text-stone-400 flex items-center gap-1">
+                                    <i class="fa-solid fa-hand-pointer"></i> Ketuk untuk arti
+                                </span>
+                            </div>
+
+                            <h3 id="fc-en" class="font-extrabold text-3xl sm:text-4xl text-resort-charcoal text-center tracking-tight break-words px-2">Hello</h3>
+
+                            <div class="grid grid-cols-2 gap-2.5 w-full max-w-xs" onclick="event.stopPropagation()">
+                                <button onclick="speakFlashcard(0.95)" class="flex items-center justify-center gap-1.5 bg-resort-emerald hover:bg-emerald-900 active:scale-95 text-white py-2.5 px-4 rounded-xl font-bold text-xs shadow-sm transition-all">
+                                    <i class="fa-solid fa-volume-high"></i> Normal
+                                </button>
+                                <button onclick="speakFlashcard(0.65)" class="flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 py-2.5 px-4 rounded-xl font-bold text-xs shadow-sm transition-all">
+                                    <span>🐢</span> Pelan
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Sisi Belakang (Indonesia) -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-resort-emerald to-emerald-950 text-white rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center shadow-xl text-center">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300/90 mb-3">Arti Bahasa Indonesia</span>
+                            <h3 id="fc-id" class="font-extrabold text-2xl sm:text-3xl leading-snug">Halo</h3>
+                            <div class="w-12 h-0.5 bg-emerald-400/30 my-4 rounded-full"></div>
+                            <p id="fc-en-sub" class="text-sm font-medium text-emerald-100/90">Hello</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation & Progress -->
+                <div class="w-full max-w-xs flex flex-col items-center gap-3 mt-2">
+                    <div class="w-full bg-stone-200/80 h-1.5 rounded-full overflow-hidden">
+                        <div id="fc-progress-bar" class="bg-resort-emerald h-full rounded-full transition-all duration-300" style="width: 10%;"></div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between w-full gap-4">
+                        <button onclick="prevFlashcard(); setTimeout(syncVocabUX, 30);" class="w-12 h-12 rounded-2xl bg-white border border-stone-200 text-stone-700 hover:border-resort-emerald hover:text-resort-emerald active:scale-95 shadow-sm flex items-center justify-center transition-all" aria-label="Kartu sebelumnya">
+                            <i class="fa-solid fa-arrow-left"></i>
+                        </button>
+                        
+                        <div class="text-center">
+                            <span id="fc-counter" class="font-extrabold text-sm text-resort-charcoal">1 / 1</span>
+                            <p class="hidden sm:block text-[10px] text-stone-400 mt-0.5">
+                                Panah <kbd class="px-1.5 py-0.5 bg-stone-200/70 rounded text-stone-600">←</kbd> <kbd class="px-1.5 py-0.5 bg-stone-200/70 rounded text-stone-600">→</kbd> • <kbd class="px-1.5 py-0.5 bg-stone-200/70 rounded text-stone-600">Spasi</kbd> balik
+                            </p>
+                        </div>
+
+                        <button onclick="nextFlashcard(); setTimeout(syncVocabUX, 30);" class="w-12 h-12 rounded-2xl bg-resort-emerald hover:bg-emerald-900 active:scale-95 text-white shadow-sm flex items-center justify-center transition-all" aria-label="Kartu berikutnya">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div id="vocab-list" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+            <!-- List / Dictionary Mode Area -->
+            <div id="vocab-list" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
         </section>
     </main>
+
     <div id="app-modals"></div>
+
+    <!-- Core Scripts -->
     <script type="module" src="js/analytics.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/data-modules.js"></script>
     <script src="js/vocab-normalizer.js"></script>
+
+    <!-- 1. Muat data mini-game terlebih dahulu -->
+    <script src="js/word-jumble-data.js"></script>
+    <script src="js/speed-word-data.js"></script>
+    <script src="js/word-blaster-data.js"></script>
+    <script src="js/adjective-match-data.js"></script>
+
+    <!-- 2. Muat penggabung kosakata -->
+    <script src="js/extra-word-bank.js"></script>
+
+    <!-- 3. Muat app.js dan jalankan halaman -->
     <script src="js/app.js"></script>
-    <script>renderKauraLayout("Word Bank", "fa-layer-group"); initVocabPage();</script>
+    <script>
+        renderKauraLayout("Word Bank", "fa-layer-group");
+        initVocabPage();
+
+        // UX Helper: Sinkronisasi tampilan tombol mode
+        function handleModeSwitch(mode) {
+            if (typeof setVocabMode === "function") setVocabMode(mode);
+            const btnCard = document.getElementById("btn-mode-flashcard");
+            const btnList = document.getElementById("btn-mode-list");
+            const activeCls = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-resort-emerald text-white shadow-sm";
+            const inactiveCls = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900";
+            if (mode === "flashcard") {
+                btnCard.className = activeCls;
+                btnList.className = inactiveCls;
+            } else {
+                btnList.className = activeCls;
+                btnCard.className = inactiveCls;
+            }
+        }
+
+        // UX Helper: Tombol hapus pencarian
+        function toggleClearBtn() {
+            const input = document.getElementById("vocab-search");
+            const btn = document.getElementById("vocab-search-clear");
+            if (!input || !btn) return;
+            btn.classList.toggle("hidden", input.value.trim().length === 0);
+        }
+
+        function clearVocabSearch() {
+            const input = document.getElementById("vocab-search");
+            if (!input) return;
+            input.value = "";
+            toggleClearBtn();
+            if (typeof filterVocab === "function") filterVocab();
+            input.focus();
+            syncVocabUX();
+        }
+
+        // UX Helper: Update progress bar & badge total kosakata
+        function syncVocabUX() {
+            const counterEl = document.getElementById("fc-counter");
+            const barEl = document.getElementById("fc-progress-bar");
+            if (counterEl && barEl) {
+                const parts = counterEl.textContent.split("/").map(s => parseInt(s.trim(), 10));
+                if (parts.length === 2 && parts[1] > 0) {
+                    const pct = Math.min(100, Math.max(0, (parts[0] / parts[1]) * 100));
+                    barEl.style.width = pct + "%";
+                }
+            }
+
+            const totalBadge = document.getElementById("vocab-total-badge");
+            if (totalBadge && typeof window.getAllKauraWords === "function") {
+                const total = window.getAllKauraWords().length;
+                totalBadge.textContent = `${total} kosakata`;
+            } else if (totalBadge && Array.isArray(window.extraWordBank)) {
+                totalBadge.textContent = `+${window.extraWordBank.length} ekstra`;
+            }
+        }
+
+        // UX Helper: Navigasi Keyboard untuk Flashcard
+        document.addEventListener("keydown", function (e) {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+            if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+            const area = document.getElementById("vocab-flashcard-area");
+            if (!area || area.classList.contains("hidden")) return;
+
+            if (e.key === "ArrowRight") {
+                if (typeof nextFlashcard === "function") nextFlashcard();
+                setTimeout(syncVocabUX, 30);
+            } else if (e.key === "ArrowLeft") {
+                if (typeof prevFlashcard === "function") prevFlashcard();
+                setTimeout(syncVocabUX, 30);
+            } else if (e.key === " ") {
+                e.preventDefault();
+                if (typeof flipFlashcard === "function") flipFlashcard();
+            }
+        });
+
+        // Jalankan sinkronisasi awal
+        setTimeout(syncVocabUX, 100);
+    </script>
 </body>
 </html>
