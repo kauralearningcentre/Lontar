@@ -63,7 +63,7 @@
 
                 <!-- Segmented Control Mode -->
                 <div class="grid grid-cols-2 sm:inline-flex bg-stone-200/80 p-1 rounded-2xl shadow-inner w-full md:w-auto">
-                    <button id="btn-mode-flashcard" onclick="handleModeSwitch('flashcard')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-resort-emerald text-white shadow-sm">
+                    <button id="btn-mode-flashcard" onclick="handleModeSwitch('flashcard')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900">
                         <i class="fa-solid fa-clone"></i> Kartu Balik
                     </button>
                     <button id="btn-mode-list" onclick="handleModeSwitch('list')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900">
@@ -179,25 +179,51 @@
     <script src="js/app.js"></script>
     <script>
         renderKauraLayout("Word Bank", "fa-layer-group");
-        initVocabPage();
+        if (typeof initVocabPage === "function") initVocabPage();
 
-        // UX Helper: Sinkronisasi tampilan tombol mode
-        function handleModeSwitch(mode) {
-            if (typeof setVocabMode === "function") setVocabMode(mode);
+        const ACTIVE_BTN_CLASS = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-resort-emerald text-white shadow-sm";
+        const INACTIVE_BTN_CLASS = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900";
+
+        // Deteksi mode mana yang benar-benar tampil saat ini
+        function getActiveVocabMode() {
+            const listEl = document.getElementById("vocab-list");
+            if (listEl && !listEl.classList.contains("hidden")) {
+                return "list";
+            }
+            return "flashcard";
+        }
+
+        // Sinkronkan highlight tombol mode dengan konten yang tampil
+        function syncModeButtonUI(mode) {
             const btnCard = document.getElementById("btn-mode-flashcard");
             const btnList = document.getElementById("btn-mode-list");
-            const activeCls = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-resort-emerald text-white shadow-sm";
-            const inactiveCls = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900";
-            if (mode === "flashcard") {
-                btnCard.className = activeCls;
-                btnList.className = inactiveCls;
+            if (!btnCard || !btnList) return;
+
+            if (mode === "list") {
+                btnList.className = ACTIVE_BTN_CLASS;
+                btnCard.className = INACTIVE_BTN_CLASS;
             } else {
-                btnList.className = activeCls;
-                btnCard.className = inactiveCls;
+                btnCard.className = ACTIVE_BTN_CLASS;
+                btnList.className = INACTIVE_BTN_CLASS;
             }
         }
 
-        // UX Helper: Tombol hapus pencarian
+        // Handler saat tombol mode diklik
+        function handleModeSwitch(mode) {
+            if (typeof setVocabMode === "function") {
+                setVocabMode(mode);
+            } else {
+                const cardArea = document.getElementById("vocab-flashcard-area");
+                const listEl = document.getElementById("vocab-list");
+                if (cardArea && listEl) {
+                    cardArea.classList.toggle("hidden", mode === "list");
+                    listEl.classList.toggle("hidden", mode !== "list");
+                }
+            }
+            syncModeButtonUI(mode);
+        }
+
+        // Tombol hapus pencarian
         function toggleClearBtn() {
             const input = document.getElementById("vocab-search");
             const btn = document.getElementById("vocab-search-clear");
@@ -215,8 +241,10 @@
             syncVocabUX();
         }
 
-        // UX Helper: Update progress bar & badge total kosakata
+        // Update highlight tombol, progress bar flashcard, & badge total kosakata
         function syncVocabUX() {
+            syncModeButtonUI(getActiveVocabMode());
+
             const counterEl = document.getElementById("fc-counter");
             const barEl = document.getElementById("fc-progress-bar");
             if (counterEl && barEl) {
@@ -228,15 +256,16 @@
             }
 
             const totalBadge = document.getElementById("vocab-total-badge");
-            if (totalBadge && typeof window.getAllKauraWords === "function") {
-                const total = window.getAllKauraWords().length;
-                totalBadge.textContent = `${total} kosakata`;
-            } else if (totalBadge && Array.isArray(window.extraWordBank)) {
-                totalBadge.textContent = `+${window.extraWordBank.length} ekstra`;
+            if (totalBadge) {
+                if (typeof window.getAllKauraWords === "function") {
+                    totalBadge.textContent = `${window.getAllKauraWords().length} kosakata`;
+                } else if (Array.isArray(window.extraWordBank)) {
+                    totalBadge.textContent = `+${window.extraWordBank.length} ekstra`;
+                }
             }
         }
 
-        // UX Helper: Navigasi Keyboard untuk Flashcard
+        // Navigasi Keyboard untuk Flashcard
         document.addEventListener("keydown", function (e) {
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
             if (tag === "input" || tag === "textarea" || tag === "select") return;
@@ -256,7 +285,8 @@
             }
         });
 
-        // Jalankan sinkronisasi awal
+        // Jalankan sinkronisasi awal segera & setelah DOM selesai dirender app.js
+        syncVocabUX();
         setTimeout(syncVocabUX, 100);
     </script>
 </body>
