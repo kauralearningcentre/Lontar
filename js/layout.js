@@ -65,7 +65,7 @@ const KAURA_MENU = [
     {
         category: "Weekly Challenge",
         items: [
-            { id: "dnav-kaura-quest", href: "new-page.html", icon: "fa-compass", label: "Weekly Challenge", style: "game", tag: "Baru" }
+            { id: "dnav-Weekly Challenge", href: "weekly-challenge.html", icon: "fa-compass", label: "Weekly Challenge", style: "game", tag: "Baru" }
         ]
     },
     {
