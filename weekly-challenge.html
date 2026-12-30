@@ -256,8 +256,8 @@
                     }
                 }
 
-                // 3. Jika belum mengerjakan minggu ini, muat daftar soal
-                const res = await fetch(API_URL);
+                // 3. Jika belum mengerjakan minggu ini, muat daftar soal dengan ?action=get_soal
+                const res = await fetch(`${API_URL}?action=get_soal`);
                 if (!res.ok) throw new Error('Network error');
                 const soal = await res.json();
                 renderSoal(soal);
